@@ -52,6 +52,14 @@ struct JSONSettings // TODO: remove from puara_filesystem
   // Returns nullptr when the setting does not exist
   const settingsVariables* find_variable(const std::string& varName) const;
 
+  // Create the setting if needed, or replace its value and type. The change stays in
+  // memory until write_settings_json() saves it.
+  void setVarNumber(const std::string& varName, double value);
+  void setVarText(const std::string& varName, const std::string& value);
+  // Returns false when no setting has this name
+  bool removeVar(const std::string& varName);
+  settingsVariables& find_or_create_variable(const std::string& varName);
+
   friend class Webserver;
   friend class Serial;
 

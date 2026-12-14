@@ -58,6 +58,19 @@ public:
   double getVarNumber(std::string varName);
   std::string getVarText(std::string varName);
 
+  /**
+   * Create a setting, or replace its value. Call write_settings_json() to save the
+   * change to settings.json.
+   */
+  void setVarNumber(std::string varName, double value);
+  void setVarText(std::string varName, std::string value);
+
+  /**
+   * Remove a setting. Returns false when no setting has this name. Call
+   * write_settings_json() to save the change to settings.json.
+   */
+  bool removeVar(std::string varName);
+
   bool set_wifi_tx_power(int8_t max_tx_power);
   bool set_wifi_channel(int8_t primary);
   int8_t get_wifi_channel();
