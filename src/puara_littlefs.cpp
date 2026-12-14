@@ -27,12 +27,14 @@ void PuaraFileSystem::unmount()
 std::string PuaraFileSystem::read_file(std::string_view path)
 {
   mount();
-  auto path_c = std::string(path).c_str();
-  ESP_LOGI(PUARA_TAG,"LittleFS: reading file: ");
-  ESP_LOGI(PUARA_TAG,path_c);
+  // path_s must outlive every use of path_c
+  const std::string path_s{path};
+  const char* path_c = path_s.c_str();
+  ESP_LOGI(PUARA_TAG,"LittleFS: reading file: %s", path_c);
   if(!LittleFS.exists(path_c))
   {
     ESP_LOGE(PUARA_TAG,"LittleFS: file not found: %s", path_c);
+    unmount();
     return "";
   }
 
@@ -42,6 +44,7 @@ std::string PuaraFileSystem::read_file(std::string_view path)
   if(!file)
   {
     ESP_LOGE(PUARA_TAG,"LittleFS: failed to open file: %s", path_c);
+    unmount();
     return "";
   }
 
@@ -62,6 +65,7 @@ void PuaraFileSystem::write_file(const std::string& path, const std::string& con
   File file = LittleFS.open(path.c_str(), FILE_WRITE);
   if (!file) {
     ESP_LOGE(PUARA_TAG,"LittleFS: failed to open file: %s", path.c_str());
+    unmount();
     return;
   }
   if (file.print(contents.c_str())) {

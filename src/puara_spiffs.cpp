@@ -87,10 +87,12 @@ std::string PuaraFileSystem::read_file(std::string_view path)
   if(!in)
   {
     ESP_LOGE(PUARA_TAG,"spiffs: Failed to open %s", full_path.c_str());
+    unmount();
     return "";
   }
   ESP_LOGI(PUARA_TAG,"spiffs: Reading %s", full_path.c_str());
   std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  in.close();
   unmount();
   return content;
 }
@@ -104,6 +106,7 @@ void PuaraFileSystem::write_file(const std::string& path, const std::string& con
   if(!f)
   {
     ESP_LOGE(PUARA_TAG,"SPIFFS: Failed to open %s", path.c_str());
+    unmount();
     return;
   }
 

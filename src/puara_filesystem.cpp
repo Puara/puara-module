@@ -9,9 +9,72 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 
 namespace PuaraAPI
 {
+namespace
+{
+// The helpers below leave the target unchanged when the key is absent, and log a
+// warning when the value has the wrong type (for example "device": 1).
+void read_string_field(cJSON* root, const char* key, std::string& target)
+{
+  cJSON* item = cJSON_GetObjectItem(root, key);
+  if(item == nullptr)
+    return;
+  if(!cJSON_IsString(item) || item->valuestring == nullptr)
+  {
+    ESP_LOGW(PUARA_TAG,"json: \"%s\" must be a string, keeping the current value", key);
+    return;
+  }
+  target = item->valuestring;
+}
+
+void read_unsigned_field(cJSON* root, const char* key, unsigned int& target)
+{
+  cJSON* item = cJSON_GetObjectItem(root, key);
+  if(item == nullptr)
+    return;
+  if(!cJSON_IsNumber(item) || item->valuedouble < 0
+     || item->valuedouble > std::numeric_limits<unsigned int>::max())
+  {
+    ESP_LOGW(PUARA_TAG,"json: \"%s\" must be a number between 0 and %u, keeping the current value", key, std::numeric_limits<unsigned int>::max());
+    return;
+  }
+  target = static_cast<unsigned int>(item->valuedouble);
+}
+
+void read_bool_field(cJSON* root, const char* key, bool& target)
+{
+  cJSON* item = cJSON_GetObjectItem(root, key);
+  if(item == nullptr)
+    return;
+  if(cJSON_IsBool(item))
+  {
+    target = cJSON_IsTrue(item);
+  }
+  else if(cJSON_IsNumber(item))
+  {
+    target = item->valueint != 0;
+  }
+  else
+  {
+    ESP_LOGW(PUARA_TAG,"json: \"%s\" must be a boolean or a number, keeping the current value", key);
+  }
+}
+
+// cJSON_Print allocates the returned buffer, which must be released with cJSON_free.
+std::string print_json(cJSON* root)
+{
+  char* printed = cJSON_Print(root);
+  if(printed == nullptr)
+    return {};
+  std::string contents{printed};
+  cJSON_free(printed);
+  return contents;
+}
+}
+
 //// CONFIG ////
 
 // Can be improved
@@ -36,38 +99,26 @@ void JSONSettings::read_config_json_internal(std::string& contents)
 {
   ESP_LOGI(PUARA_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
-  if(cJSON_GetObjectItem(root, "device"))
+  if(root == nullptr)
   {
-    config.device = cJSON_GetObjectItem(root, "device")->valuestring;
+    ESP_LOGE(PUARA_TAG,"json: could not parse the configuration, keeping the current values");
+    return;
   }
-  if(cJSON_GetObjectItem(root, "id"))
+  if(!cJSON_IsObject(root))
   {
-    config.id = cJSON_GetObjectItem(root, "id")->valueint;
+    ESP_LOGE(PUARA_TAG,"json: the configuration must be a JSON object, keeping the current values");
+    cJSON_Delete(root);
+    return;
   }
-  if(cJSON_GetObjectItem(root, "author"))
-  {
-    config.author = cJSON_GetObjectItem(root, "author")->valuestring;
-  }
-  if(cJSON_GetObjectItem(root, "institution"))
-  {
-    config.institution = cJSON_GetObjectItem(root, "institution")->valuestring;
-  }
-  if(cJSON_GetObjectItem(root, "APpasswd"))
-  {
-    config.APpasswd = cJSON_GetObjectItem(root, "APpasswd")->valuestring;
-  }
-  if(cJSON_GetObjectItem(root, "wifiSSID"))
-  {
-    config.wifiSSID = cJSON_GetObjectItem(root, "wifiSSID")->valuestring;
-  }
-  if(cJSON_GetObjectItem(root, "wifiPSK"))
-  {
-    config.wifiPSK = cJSON_GetObjectItem(root, "wifiPSK")->valuestring;
-  }
-  if(cJSON_GetObjectItem(root, "persistentAP"))
-  {
-    config.persistentAP = cJSON_GetObjectItem(root, "persistentAP")->valueint;
-  }
+
+  read_string_field(root, "device", config.device);
+  read_unsigned_field(root, "id", config.id);
+  read_string_field(root, "author", config.author);
+  read_string_field(root, "institution", config.institution);
+  read_string_field(root, "APpasswd", config.APpasswd);
+  read_string_field(root, "wifiSSID", config.wifiSSID);
+  read_string_field(root, "wifiPSK", config.wifiPSK);
+  read_bool_field(root, "persistentAP", config.persistentAP);
 
   std::cout << "device: " << config.device << "\n"
             << "id: " << config.id << "\n"
@@ -98,35 +149,59 @@ void JSONSettings::read_settings_json_internal(std::string& contents, bool merge
   // Now parse the JSON
   ESP_LOGI(PUARA_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
-  cJSON* setting = NULL;
-  cJSON* settings = NULL;
+  if(root == nullptr)
+  {
+    ESP_LOGE(PUARA_TAG,"json: could not parse the settings, keeping the current values");
+    return;
+  }
 
   ESP_LOGI(PUARA_TAG,"json: Parse settings information");
-  settings = cJSON_GetObjectItemCaseSensitive(root, "settings");
+  cJSON* settings = cJSON_GetObjectItemCaseSensitive(root, "settings");
+  if(!cJSON_IsArray(settings))
+  {
+    ESP_LOGE(PUARA_TAG,"json: \"settings\" must be an array, keeping the current values");
+    cJSON_Delete(root);
+    return;
+  }
 
-  settingsVariables temp;
   if(!merge)
   {
+    // variables_fields stores indices into variables, so both are cleared together.
+    // A stale index would point past the end of the vector.
     variables.clear();
+    variables_fields.clear();
   }
   ESP_LOGI(PUARA_TAG,"json: Extract info");
+  cJSON* setting = nullptr;
   cJSON_ArrayForEach(setting, settings)
   {
     cJSON* name = cJSON_GetObjectItemCaseSensitive(setting, "name");
     cJSON* value = cJSON_GetObjectItemCaseSensitive(setting, "value");
-    temp.name = name->valuestring;
-    if(!cJSON_IsNumber(value))
+    if(!cJSON_IsString(name) || name->valuestring == nullptr)
     {
-      temp.textValue = value->valuestring;
+      ESP_LOGW(PUARA_TAG,"json: skipping a setting without a string \"name\"");
+      continue;
+    }
+
+    settingsVariables temp;
+    temp.name = name->valuestring;
+    if(cJSON_IsNumber(value))
+    {
+      temp.type = "number";
+      temp.numberValue = value->valuedouble;
+    }
+    else if(cJSON_IsString(value) && value->valuestring != nullptr)
+    {
       temp.type = "text";
+      temp.textValue = value->valuestring;
       temp.numberValue = 0;
     }
     else
     {
-      temp.textValue.empty();
-      temp.numberValue = value->valuedouble;
-      temp.type = "number";
+      ESP_LOGW(PUARA_TAG,"json: skipping setting \"%s\" (the value must be a number or a string)", temp.name.c_str());
+      continue;
     }
+
     if(variables_fields.find(temp.name) == variables_fields.end())
     {
       variables_fields.insert({temp.name, variables.size()});
@@ -210,12 +285,16 @@ void JSONSettings::write_config_json()
 
   // Save to config.json
   ESP_LOGI(PUARA_TAG,"write_config_json: Serializing json");
-  std::string contents = cJSON_Print(root);
-
-  fs.write_file("/config.json", contents);
-
+  std::string contents = print_json(root);
   ESP_LOGI(PUARA_TAG,"write_config_json: Delete json entity");
   cJSON_Delete(root);
+  if(contents.empty())
+  {
+    ESP_LOGE(PUARA_TAG,"write_config_json: could not serialize the configuration");
+    return;
+  }
+
+  fs.write_file("/config.json", contents);
 
 }
 
@@ -246,13 +325,17 @@ void JSONSettings::write_settings_json()
 
   // Save to settings.json
   ESP_LOGI(PUARA_TAG,"write_settings_json: Serializing json");
-  std::string contents = cJSON_Print(root);
-  ESP_LOGI(PUARA_TAG,"Filesystem: Saving file");
-
-  fs.write_file("/settings.json", contents);
-
+  std::string contents = print_json(root);
   ESP_LOGI(PUARA_TAG,"write_settings_json: Delete json entity");
   cJSON_Delete(root);
+  if(contents.empty())
+  {
+    ESP_LOGE(PUARA_TAG,"write_settings_json: could not serialize the settings");
+    return;
+  }
+
+  ESP_LOGI(PUARA_TAG,"Filesystem: Saving file");
+  fs.write_file("/settings.json", contents);
 
   if(this->on_settings_changed)
     this->on_settings_changed();
