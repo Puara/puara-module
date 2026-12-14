@@ -45,7 +45,10 @@ struct PuaraGlobal
   void start(PuaraAPI::Monitors monitor, esp_log_level_t debug_level)
   {
     // Defaults to ESP_LOG_WARNING so that only warnings and errors are printed.
-    esp_log_level_set("puara-module", debug_level);
+    for(const char* tag : PuaraAPI::PUARA_LOG_TAGS)
+    {
+      esp_log_level_set(tag, debug_level);
+    }
     std::cout << "\n"
               << "Puara Module Manager                                   \n"
               << "Innovation - Société des Arts Technologiques (SAT)     \n"

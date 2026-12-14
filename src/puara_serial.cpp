@@ -245,7 +245,7 @@ void Serial::uart_monitor()
   // In this example we don't even use a buffer for sending data.
   if(uart_is_driver_installed(uart_num0))
   {
-    ESP_LOGI(PUARA_TAG,"UART driver already installed. Skipping installation.");
+    ESP_LOGI(PUARA_SERIAL_TAG,"UART driver already installed. Skipping installation.");
   }
   else
   {
@@ -254,7 +254,7 @@ void Serial::uart_monitor()
     esp_err_t err = uart_driver_install(uart_num0, 2 * PUARA_SERIAL_BUFSIZE, 0, 0, NULL, 0);
     if (err != ESP_OK)
     {
-      ESP_LOGE(PUARA_TAG,"Failed to install UART driver. Error code: %d", err);
+      ESP_LOGE(PUARA_SERIAL_TAG,"Failed to install UART driver. Error code: %d", err);
       return;
     }
   }
@@ -287,7 +287,7 @@ void Serial::jtag_monitor()
   esp_err_t err = usb_serial_jtag_driver_install(&jtag_config);
   if(err != ESP_OK)
   {
-    ESP_LOGE(PUARA_TAG,"Failed to install the USB Serial JTAG driver. Error code: %d", err);
+    ESP_LOGE(PUARA_SERIAL_TAG,"Failed to install the USB Serial JTAG driver. Error code: %d", err);
     return;
   }
 
@@ -305,7 +305,7 @@ void Serial::jtag_monitor()
     }
   }
 #else
-  ESP_LOGE(PUARA_TAG,"JTAG monitor not supported on this target, use the UART monitor");
+  ESP_LOGE(PUARA_SERIAL_TAG,"JTAG monitor not supported on this target, use the UART monitor");
 #endif
 }
 
@@ -336,7 +336,7 @@ void Serial::usb_monitor()
   // // Setup USB interface
   // tinyusb_init(&usb_config);
   // TODO: Read from USB interface
-  ESP_LOGE(PUARA_TAG,"USB OTG monitor not supported, use the USB Serial JTAG or UART interface");
+  ESP_LOGE(PUARA_SERIAL_TAG,"USB OTG monitor not supported, use the USB Serial JTAG or UART interface");
 #endif
 }
 
@@ -344,20 +344,20 @@ bool Serial::start_serial_listening()
 {
   if(listening)
   {
-    ESP_LOGW(PUARA_TAG,"Serial listening already started");
+    ESP_LOGW(PUARA_SERIAL_TAG,"Serial listening already started");
     return true;
   }
   if(module_monitor != UART_MONITOR && module_monitor != JTAG_MONITOR
      && module_monitor != USB_MONITOR)
   {
-    ESP_LOGW(PUARA_TAG,"Invalid Monitor Type");
+    ESP_LOGW(PUARA_SERIAL_TAG,"Invalid Monitor Type");
     return false;
   }
 
   command_queue = xQueueCreate(command_queue_length, sizeof(std::string*));
   if(command_queue == nullptr)
   {
-    ESP_LOGE(PUARA_TAG,"Could not create the serial command queue");
+    ESP_LOGE(PUARA_SERIAL_TAG,"Could not create the serial command queue");
     return false;
   }
 

@@ -17,7 +17,7 @@ void PuaraFileSystem::mount()
 {
   if(!esp_spiffs_mounted(spiffs_config.partition_label))
   {
-    ESP_LOGI(PUARA_TAG,"spiffs: Initializing SPIFFS");
+    ESP_LOGI(PUARA_FILESYSTEM_TAG,"spiffs: Initializing SPIFFS");
 
     spiffs_config.base_path = this->spiffs_base_path.c_str();
     spiffs_config.max_files = PuaraAPI::spiffs_max_files;
@@ -32,15 +32,15 @@ void PuaraFileSystem::mount()
     {
       if(ret == ESP_FAIL)
       {
-        ESP_LOGE(PUARA_TAG,"spiffs: Failed to mount or format filesystem");
+        ESP_LOGE(PUARA_FILESYSTEM_TAG,"spiffs: Failed to mount or format filesystem");
       }
       else if(ret == ESP_ERR_NOT_FOUND)
       {
-        ESP_LOGE(PUARA_TAG,"spiffs: Failed to find SPIFFS partition");
+        ESP_LOGE(PUARA_FILESYSTEM_TAG,"spiffs: Failed to find SPIFFS partition");
       }
       else
       {
-        ESP_LOGE(PUARA_TAG,"spiffs: Failed to initialize SPIFFS. Error code: %d", ret);
+        ESP_LOGE(PUARA_FILESYSTEM_TAG,"spiffs: Failed to initialize SPIFFS. Error code: %d", ret);
       }
       return;
     }
@@ -49,18 +49,18 @@ void PuaraFileSystem::mount()
     ret = esp_spiffs_info(spiffs_config.partition_label, &total, &used);
     if(ret != ESP_OK)
     {
-      ESP_LOGE(PUARA_TAG,"spiffs: Failed to get SPIFFS partition information. Error code: %d", ret);
+      ESP_LOGE(PUARA_FILESYSTEM_TAG,"spiffs: Failed to get SPIFFS partition information. Error code: %d", ret);
     }
     else
     {
 
-      ESP_LOGD(PUARA_TAG,"spiffs: Partition size: total: %d", total);
-      ESP_LOGD(PUARA_TAG,"used: %d", used);
+      ESP_LOGD(PUARA_FILESYSTEM_TAG,"spiffs: Partition size: total: %d", total);
+      ESP_LOGD(PUARA_FILESYSTEM_TAG,"used: %d", used);
     }
   }
   else
   {
-    ESP_LOGW(PUARA_TAG,"spiffs: SPIFFS already initialized");
+    ESP_LOGW(PUARA_FILESYSTEM_TAG,"spiffs: SPIFFS already initialized");
   }
 }
 
@@ -70,11 +70,11 @@ void PuaraFileSystem::unmount()
   if(esp_spiffs_mounted(spiffs_config.partition_label))
   {
     esp_vfs_spiffs_unregister(spiffs_config.partition_label);
-    ESP_LOGI(PUARA_TAG,"spiffs: SPIFFS unmounted");
+    ESP_LOGI(PUARA_FILESYSTEM_TAG,"spiffs: SPIFFS unmounted");
   }
   else
   {
-    ESP_LOGE(PUARA_TAG,"spiffs: SPIFFS not found");
+    ESP_LOGE(PUARA_FILESYSTEM_TAG,"spiffs: SPIFFS not found");
   }
 }
 
@@ -86,11 +86,11 @@ std::string PuaraFileSystem::read_file(std::string_view path)
   std::ifstream in(full_path);
   if(!in)
   {
-    ESP_LOGE(PUARA_TAG,"spiffs: Failed to open %s", full_path.c_str());
+    ESP_LOGE(PUARA_FILESYSTEM_TAG,"spiffs: Failed to open %s", full_path.c_str());
     unmount();
     return "";
   }
-  ESP_LOGI(PUARA_TAG,"spiffs: Reading %s", full_path.c_str());
+  ESP_LOGI(PUARA_FILESYSTEM_TAG,"spiffs: Reading %s", full_path.c_str());
   std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   in.close();
   unmount();
@@ -101,11 +101,11 @@ std::string PuaraFileSystem::read_file(std::string_view path)
 bool PuaraFileSystem::write_file(const std::string& path, const std::string& contents)
 {
   mount();
-  ESP_LOGI(PUARA_TAG,"SPIFFS: Opening %s", path.c_str());
+  ESP_LOGI(PUARA_FILESYSTEM_TAG,"SPIFFS: Opening %s", path.c_str());
   FILE* f = fopen((spiffs_base_path + path).c_str(), "w");
   if(!f)
   {
-    ESP_LOGE(PUARA_TAG,"SPIFFS: Failed to open %s", path.c_str());
+    ESP_LOGE(PUARA_FILESYSTEM_TAG,"SPIFFS: Failed to open %s", path.c_str());
     unmount();
     return false;
   }
@@ -114,11 +114,11 @@ bool PuaraFileSystem::write_file(const std::string& path, const std::string& con
   const bool closed = fclose(f) == 0;
   if(written && closed)
   {
-    ESP_LOGI(PUARA_TAG,"SPIFFS: wrote %s", path.c_str());
+    ESP_LOGI(PUARA_FILESYSTEM_TAG,"SPIFFS: wrote %s", path.c_str());
   }
   else
   {
-    ESP_LOGE(PUARA_TAG,"SPIFFS: failed to write %s", path.c_str());
+    ESP_LOGE(PUARA_FILESYSTEM_TAG,"SPIFFS: failed to write %s", path.c_str());
   }
   unmount();
   return written && closed;

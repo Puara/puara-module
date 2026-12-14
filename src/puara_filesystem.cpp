@@ -26,7 +26,7 @@ bool read_string_field(cJSON* root, const char* key, std::string& target)
     return true;
   if(!cJSON_IsString(item) || item->valuestring == nullptr)
   {
-    ESP_LOGW(PUARA_TAG,"json: \"%s\" must be a string, keeping the current value", key);
+    ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" must be a string, keeping the current value", key);
     return false;
   }
   target = item->valuestring;
@@ -41,7 +41,7 @@ bool read_unsigned_field(cJSON* root, const char* key, unsigned int& target)
   if(!cJSON_IsNumber(item) || item->valuedouble < 0
      || item->valuedouble > std::numeric_limits<unsigned int>::max())
   {
-    ESP_LOGW(PUARA_TAG,"json: \"%s\" must be a number between 0 and %u, keeping the current value", key, std::numeric_limits<unsigned int>::max());
+    ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" must be a number between 0 and %u, keeping the current value", key, std::numeric_limits<unsigned int>::max());
     return false;
   }
   target = static_cast<unsigned int>(item->valuedouble);
@@ -63,7 +63,7 @@ bool read_bool_field(cJSON* root, const char* key, bool& target)
   }
   else
   {
-    ESP_LOGW(PUARA_TAG,"json: \"%s\" must be a boolean or a number, keeping the current value", key);
+    ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" must be a boolean or a number, keeping the current value", key);
     return false;
   }
   return true;
@@ -113,12 +113,12 @@ double JSONSettings::getVarNumber(const std::string& varName)
   const settingsVariables* var = find_variable(varName);
   if(var == nullptr)
   {
-    ESP_LOGE(PUARA_TAG,"getVarNumber: setting \"%s\" not found, returning 0", varName.c_str());
+    ESP_LOGE(PUARA_CONFIG_TAG,"getVarNumber: setting \"%s\" not found, returning 0", varName.c_str());
     return 0;
   }
   if(var->type != "number")
   {
-    ESP_LOGE(PUARA_TAG,"getVarNumber: setting \"%s\" holds text, returning 0", varName.c_str());
+    ESP_LOGE(PUARA_CONFIG_TAG,"getVarNumber: setting \"%s\" holds text, returning 0", varName.c_str());
     return 0;
   }
   return var->numberValue;
@@ -129,12 +129,12 @@ std::string JSONSettings::getVarText(const std::string& varName)
   const settingsVariables* var = find_variable(varName);
   if(var == nullptr)
   {
-    ESP_LOGE(PUARA_TAG,"getVarText: setting \"%s\" not found, returning an empty string", varName.c_str());
+    ESP_LOGE(PUARA_CONFIG_TAG,"getVarText: setting \"%s\" not found, returning an empty string", varName.c_str());
     return {};
   }
   if(var->type != "text")
   {
-    ESP_LOGE(PUARA_TAG,"getVarText: setting \"%s\" holds a number, returning an empty string", varName.c_str());
+    ESP_LOGE(PUARA_CONFIG_TAG,"getVarText: setting \"%s\" holds a number, returning an empty string", varName.c_str());
     return {};
   }
   return var->textValue;
@@ -156,7 +156,7 @@ void JSONSettings::setVarNumber(const std::string& varName, double value)
 {
   if(varName.empty())
   {
-    ESP_LOGE(PUARA_TAG,"setVarNumber: the setting name cannot be empty");
+    ESP_LOGE(PUARA_CONFIG_TAG,"setVarNumber: the setting name cannot be empty");
     return;
   }
   settingsVariables& var = find_or_create_variable(varName);
@@ -169,7 +169,7 @@ void JSONSettings::setVarText(const std::string& varName, const std::string& val
 {
   if(varName.empty())
   {
-    ESP_LOGE(PUARA_TAG,"setVarText: the setting name cannot be empty");
+    ESP_LOGE(PUARA_CONFIG_TAG,"setVarText: the setting name cannot be empty");
     return;
   }
   settingsVariables& var = find_or_create_variable(varName);
@@ -183,7 +183,7 @@ bool JSONSettings::removeVar(const std::string& varName)
   auto it = variables_fields.find(varName);
   if(it == variables_fields.end())
   {
-    ESP_LOGW(PUARA_TAG,"removeVar: setting \"%s\" not found", varName.c_str());
+    ESP_LOGW(PUARA_CONFIG_TAG,"removeVar: setting \"%s\" not found", varName.c_str());
     return false;
   }
   const int index = it->second;
@@ -210,18 +210,18 @@ void JSONSettings::read_config_json()
 JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
 {
   JSONReadResult result;
-  ESP_LOGI(PUARA_TAG,"json: Getting data");
+  ESP_LOGI(PUARA_CONFIG_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
   if(root == nullptr)
   {
-    ESP_LOGE(PUARA_TAG,"json: could not parse the configuration, keeping the current values");
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: could not parse the configuration, keeping the current values");
     result.ok = false;
     result.error = "invalid JSON";
     return result;
   }
   if(!cJSON_IsObject(root))
   {
-    ESP_LOGE(PUARA_TAG,"json: the configuration must be a JSON object, keeping the current values");
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: the configuration must be a JSON object, keeping the current values");
     cJSON_Delete(root);
     result.ok = false;
     result.error = "expected a JSON object";
@@ -242,7 +242,7 @@ JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
     }
     else
     {
-      ESP_LOGW(PUARA_TAG,"json: \"%s\" is not a configuration key, ignoring it", item->string);
+      ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" is not a configuration key, ignoring it", item->string);
       result.ignored.push_back(item->string);
     }
   }
@@ -300,21 +300,21 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
 {
   JSONReadResult result;
   // Now parse the JSON
-  ESP_LOGI(PUARA_TAG,"json: Getting data");
+  ESP_LOGI(PUARA_CONFIG_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
   if(root == nullptr)
   {
-    ESP_LOGE(PUARA_TAG,"json: could not parse the settings, keeping the current values");
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: could not parse the settings, keeping the current values");
     result.ok = false;
     result.error = "invalid JSON";
     return result;
   }
 
-  ESP_LOGI(PUARA_TAG,"json: Parse settings information");
+  ESP_LOGI(PUARA_CONFIG_TAG,"json: Parse settings information");
   cJSON* settings = cJSON_GetObjectItemCaseSensitive(root, "settings");
   if(!cJSON_IsArray(settings))
   {
-    ESP_LOGE(PUARA_TAG,"json: \"settings\" must be an array, keeping the current values");
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: \"settings\" must be an array, keeping the current values");
     cJSON_Delete(root);
     result.ok = false;
     result.error = "expected a \"settings\" array";
@@ -328,7 +328,7 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     variables.clear();
     variables_fields.clear();
   }
-  ESP_LOGI(PUARA_TAG,"json: Extract info");
+  ESP_LOGI(PUARA_CONFIG_TAG,"json: Extract info");
   cJSON* setting = nullptr;
   int entry_index = -1;
   cJSON_ArrayForEach(setting, settings)
@@ -338,7 +338,7 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     cJSON* value = cJSON_GetObjectItemCaseSensitive(setting, "value");
     if(!cJSON_IsString(name) || name->valuestring == nullptr)
     {
-      ESP_LOGW(PUARA_TAG,"json: skipping a setting without a string \"name\"");
+      ESP_LOGW(PUARA_CONFIG_TAG,"json: skipping a setting without a string \"name\"");
       // entries without a name are reported by their position in the array
       result.ignored.push_back("#" + std::to_string(entry_index));
       continue;
@@ -359,7 +359,7 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     }
     else
     {
-      ESP_LOGW(PUARA_TAG,"json: skipping setting \"%s\" (the value must be a number or a string)", temp.name.c_str());
+      ESP_LOGW(PUARA_CONFIG_TAG,"json: skipping setting \"%s\" (the value must be a number or a string)", temp.name.c_str());
       result.ignored.push_back(temp.name);
       continue;
     }
@@ -447,13 +447,13 @@ bool JSONSettings::write_config_json()
             << std::endl;
 
   // Save to config.json
-  ESP_LOGI(PUARA_TAG,"write_config_json: Serializing json");
+  ESP_LOGI(PUARA_CONFIG_TAG,"write_config_json: Serializing json");
   std::string contents = print_json(root);
-  ESP_LOGI(PUARA_TAG,"write_config_json: Delete json entity");
+  ESP_LOGI(PUARA_CONFIG_TAG,"write_config_json: Delete json entity");
   cJSON_Delete(root);
   if(contents.empty())
   {
-    ESP_LOGE(PUARA_TAG,"write_config_json: could not serialize the configuration");
+    ESP_LOGE(PUARA_CONFIG_TAG,"write_config_json: could not serialize the configuration");
     return false;
   }
 
@@ -487,17 +487,17 @@ bool JSONSettings::write_settings_json()
   }
 
   // Save to settings.json
-  ESP_LOGI(PUARA_TAG,"write_settings_json: Serializing json");
+  ESP_LOGI(PUARA_CONFIG_TAG,"write_settings_json: Serializing json");
   std::string contents = print_json(root);
-  ESP_LOGI(PUARA_TAG,"write_settings_json: Delete json entity");
+  ESP_LOGI(PUARA_CONFIG_TAG,"write_settings_json: Delete json entity");
   cJSON_Delete(root);
   if(contents.empty())
   {
-    ESP_LOGE(PUARA_TAG,"write_settings_json: could not serialize the settings");
+    ESP_LOGE(PUARA_CONFIG_TAG,"write_settings_json: could not serialize the settings");
     return false;
   }
 
-  ESP_LOGI(PUARA_TAG,"Filesystem: Saving file");
+  ESP_LOGI(PUARA_CONFIG_TAG,"Filesystem: Saving file");
   if(!fs.write_file("/settings.json", contents))
   {
     return false;
@@ -518,14 +518,14 @@ void JSONSettings::update_variable_from_string(const std::string& field, const s
   auto it = variables_fields.find(field);
   if(it == variables_fields.end())
   {
-    ESP_LOGW(PUARA_TAG,"Field not found in settings: %s", field.c_str());
+    ESP_LOGW(PUARA_CONFIG_TAG,"Field not found in settings: %s", field.c_str());
     return;
   }
 
   const int field_index = it->second;
   if(field_index < 0 || field_index >= variables.size())
   {
-    ESP_LOGW(PUARA_TAG,"Field %d not in range %d", field_index, variables.size());
+    ESP_LOGW(PUARA_CONFIG_TAG,"Field %d not in range %d", field_index, variables.size());
     return;
   }
 
