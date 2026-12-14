@@ -3,6 +3,7 @@
 #include "puara_config.hpp"
 #include "puara_logger.hpp"
 
+#include <esp_idf_version.h>
 #include <nvs_flash.h>
 
 #include <algorithm>
@@ -18,6 +19,13 @@ static constexpr short int max_connection = 5;
 static constexpr short int wifi_maximum_retry = 5;
 static constexpr int wifiScanSize = 20;
 
+// ESP-IDF 6 removed the WIFI_BW_HT20 name (Arduino core 4.0)
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+static constexpr wifi_bandwidth_t bandwidth_20mhz = WIFI_BW20;
+#else
+static constexpr wifi_bandwidth_t bandwidth_20mhz = WIFI_BW_HT20;
+#endif
+
 void WiFi::wifi_init()
 {
   this->s_wifi_event_group = xEventGroupCreate();
@@ -32,8 +40,8 @@ void WiFi::wifi_init()
   wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
   ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
-  esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20);
-  esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20);
+  esp_wifi_set_bandwidth(WIFI_IF_STA, PuaraAPI::bandwidth_20mhz);
+  esp_wifi_set_bandwidth(WIFI_IF_AP, PuaraAPI::bandwidth_20mhz);
 
   // Set device hostname
   esp_err_t setname = esp_netif_set_hostname(ap_netif, config.dmiName.c_str());

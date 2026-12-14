@@ -1,12 +1,16 @@
+// make sure to **always** include puara_logger.hpp before puara_filesystem because somewhere deep inside the dependency chain (esp32_hal.h)
+// the local log level #define overrides our define.
+#include "puara_logger.hpp"
+// puara_filesystem.hpp pulls in the Arduino headers, which must come before
+// esp_http_server.h (included by puara_web.hpp). lwIP defines INADDR_NONE as a macro,
+// and with Arduino core 4.0 that macro breaks the declaration of the Arduino
+// INADDR_NONE constant.
+#include "puara_filesystem.hpp"
+
 #include "puara_web.hpp"
 
 #include "puara_config.hpp"
 #include "puara_device.hpp"
-
-// make sure to **always** include puara_logger.hpp before puara_filesystem because somewhere deep inside the dependency chain (esp32_hal.h)
-// the local log level #define overrides our define.
-#include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
 
 #include "puara_utils.hpp"
 #include "puara_wifi.hpp"

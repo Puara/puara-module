@@ -129,7 +129,9 @@ void Serial::uart_monitor()
   }
   else
   {
-    esp_err_t err = uart_driver_install(uart_num0, UART_FIFO_LEN + 1, 0, 0, NULL, 0);
+    // The RX buffer must be larger than the hardware FIFO (128 bytes). ESP-IDF 6
+    // removed the UART_FIFO_LEN constant used here before (Arduino core 4.0).
+    esp_err_t err = uart_driver_install(uart_num0, 2 * PUARA_SERIAL_BUFSIZE, 0, 0, NULL, 0);
     if (err != ESP_OK)
     {
       ESP_LOGE(PUARA_TAG,"Failed to install UART driver. Error code: %d", err);
