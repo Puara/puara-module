@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 
 // Size of the buffer used for each read from the serial driver, and of the driver RX
 // buffers.
@@ -51,6 +52,10 @@ struct Serial
   // private API
   void interpret_serial();
   void handle_command(const std::string& line);
+  // Sends "<<<OK command>>>" or "<<<ERR command: detail>>>". A non-empty detail
+  // follows the command after ": " in both cases.
+  void send_reply(bool ok, std::string_view command, const std::string& detail = {});
+  void send_read_result(std::string_view command, const JSONReadResult& result);
   void uart_monitor();
   void jtag_monitor();
   void usb_monitor();

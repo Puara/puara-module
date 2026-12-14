@@ -37,6 +37,36 @@ void Serial::send_serial_data(std::string data)
   std::cout << PuaraAPI::data_start << data << PuaraAPI::data_end << std::endl;
 }
 
+void Serial::send_reply(bool ok, std::string_view command, const std::string& detail)
+{
+  std::string reply = ok ? "OK " : "ERR ";
+  reply.append(command);
+  if(!detail.empty())
+  {
+    reply.append(": ");
+    reply.append(detail);
+  }
+  send_serial_data(reply);
+}
+
+void Serial::send_read_result(std::string_view command, const JSONReadResult& result)
+{
+  std::string ignored;
+  for(const auto& key : result.ignored)
+  {
+    ignored.append(ignored.empty() ? "ignored " : ", ");
+    ignored.append(key);
+  }
+  if(result.ok)
+  {
+    send_reply(true, command, ignored);
+  }
+  else
+  {
+    send_reply(false, command, ignored.empty() ? result.error : result.error + ", " + ignored);
+  }
+}
+
 static constexpr UBaseType_t command_queue_length = 8;
 // Read timeout of the monitor tasks. It bounds the latency of the idle check.
 static constexpr TickType_t read_timeout = pdMS_TO_TICKS(20);
@@ -77,8 +107,9 @@ void Serial::emit_line()
 {
   if(line_overflow)
   {
-    std::cout << "\nSerial command discarded: longer than " << PUARA_SERIAL_MAX_LINE
-              << " bytes" << std::endl;
+    send_reply(
+        false, "serial",
+        "command longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes");
     line_buffer.clear();
     line_overflow = false;
     return;
@@ -93,7 +124,7 @@ void Serial::emit_line()
   line_buffer.clear();
   if(xQueueSend(command_queue, &line, pdMS_TO_TICKS(100)) != pdTRUE)
   {
-    std::cout << "\nSerial command discarded: too many pending commands" << std::endl;
+    send_reply(false, "serial", "too many pending commands");
     delete line;
   }
 }
@@ -142,33 +173,45 @@ void Serial::handle_command(const std::string& line)
   }
   else if(command == "sendconfig")
   {
-    settings.read_config_json_internal(payload);
+    send_read_result(command, settings.read_config_json_internal(payload));
   }
   else if(command == "writeconfig")
   {
-    settings.write_config_json();
+    if(settings.write_config_json())
+      send_reply(true, command);
+    else
+      send_reply(false, command, "could not write /config.json");
   }
   else if(command == "readconfig")
   {
     std::string contents = fs.read_file("/config.json");
-    this->send_serial_data(contents);
+    if(contents.empty())
+      send_reply(false, command, "could not read /config.json");
+    else
+      this->send_serial_data(contents);
   }
   else if(command == "sendsettings")
   {
-    settings.read_settings_json_internal(payload, true);
+    send_read_result(command, settings.read_settings_json_internal(payload, true));
   }
   else if(command == "writesettings")
   {
-    settings.write_settings_json();
+    if(settings.write_settings_json())
+      send_reply(true, command);
+    else
+      send_reply(false, command, "could not write /settings.json");
   }
   else if(command == "readsettings")
   {
     std::string contents = fs.read_file("/settings.json");
-    this->send_serial_data(contents);
+    if(contents.empty())
+      send_reply(false, command, "could not read /settings.json");
+    else
+      this->send_serial_data(contents);
   }
   else
   {
-    std::cout << "\nI don't recognize the command \"" << trimmed << "\"" << std::endl;
+    send_reply(false, command, "unknown command");
   }
 }
 

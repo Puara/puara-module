@@ -124,7 +124,7 @@ void Puara::read_config_json()
 }
 void Puara::write_config_json()
 {
-  return g_puara.settings.write_config_json();
+  g_puara.settings.write_config_json();
 }
 void Puara::read_settings_json()
 {
@@ -132,7 +132,7 @@ void Puara::read_settings_json()
 }
 void Puara::write_settings_json()
 {
-  return g_puara.settings.write_settings_json();
+  g_puara.settings.write_settings_json();
 }
 
 void Puara::set_settings_changed_handler(std::function<void()> func)

@@ -58,7 +58,7 @@ std::string PuaraFileSystem::read_file(std::string_view path)
   return contents;
 }
 
-void PuaraFileSystem::write_file(const std::string& path, const std::string& contents) {
+bool PuaraFileSystem::write_file(const std::string& path, const std::string& contents) {
   mount();
   ESP_LOGI(PUARA_TAG,"littleFS: Writing file %s", path.c_str());
 
@@ -66,9 +66,10 @@ void PuaraFileSystem::write_file(const std::string& path, const std::string& con
   if (!file) {
     ESP_LOGE(PUARA_TAG,"LittleFS: failed to open file: %s", path.c_str());
     unmount();
-    return;
+    return false;
   }
-  if (file.print(contents.c_str())) {
+  const bool written = file.print(contents.c_str()) == contents.size();
+  if (written) {
     ESP_LOGI(PUARA_TAG,"LittleFS: wrote %s", path.c_str());
   } else {
     ESP_LOGE(PUARA_TAG,"LittleFS: failed to write %s", path.c_str());
@@ -76,6 +77,7 @@ void PuaraFileSystem::write_file(const std::string& path, const std::string& con
   ESP_LOGI(PUARA_TAG,"closing");
   file.close();
   unmount();
+  return written;
 }
 }
 #endif
