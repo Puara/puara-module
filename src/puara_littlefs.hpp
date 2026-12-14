@@ -1,5 +1,4 @@
 #pragma once
-#include <esp_spi_flash.h>
 
 #include <LittleFS.h>
 #include <fstream>
