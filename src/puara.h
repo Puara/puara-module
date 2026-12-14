@@ -28,7 +28,11 @@ public:
   void stop_webserver(void);
 
   std::string dmi_name();
+  [[deprecated("puara-module no longer stores a firmware version. version() returns 0 "
+               "and will be removed in a future release.")]]
   unsigned int version();
+  [[deprecated("puara-module no longer stores a firmware version. set_version() does "
+               "nothing and will be removed in a future release.")]]
   void set_version(unsigned int user_version);
 
   void mount();

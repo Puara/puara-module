@@ -13,7 +13,6 @@ enum Monitors
 
 struct DeviceConfiguration
 {
-  unsigned int version = 20220906;
   std::string dmiName;
   std::string device;
   unsigned int id;
