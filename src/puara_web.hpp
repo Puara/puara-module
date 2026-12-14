@@ -3,7 +3,6 @@
 #include <esp_http_server.h>
 
 #include <string>
-#include <unordered_map>
 #include <functional>
 
 typedef void* httpd_handle_t;
@@ -55,10 +54,5 @@ struct Webserver
 
   httpd_handle_t webserver;
   httpd_config_t webserver_config = HTTPD_DEFAULT_CONFIG();
-
-  // FIXME frozen::hash_map
-  std::unordered_map<std::string, int> config_fields
-      = {{"SSID", 1},     {"APpasswd", 2}, {"APpasswdValidate", 3},
-         {"password", 4}, {"reboot", 5},   {"persistentAP", 6}};
 };
 }

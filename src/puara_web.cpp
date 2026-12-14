@@ -19,8 +19,44 @@
 #include <iomanip>
 #include <iostream>
 #include <istream>
+#include <string_view>
+#include <utility>
 namespace PuaraAPI
 {
+namespace
+{
+// Fields of the configuration form (data/index.html)
+enum class ConfigField
+{
+  SSID,
+  APpasswd,
+  APpasswdValidate,
+  password,
+  reboot,
+  persistentAP,
+  unknown
+};
+
+ConfigField config_field_from_name(std::string_view name)
+{
+  static constexpr std::pair<std::string_view, ConfigField> fields[] = {
+      {"SSID", ConfigField::SSID},
+      {"APpasswd", ConfigField::APpasswd},
+      {"APpasswdValidate", ConfigField::APpasswdValidate},
+      {"password", ConfigField::password},
+      {"reboot", ConfigField::reboot},
+      {"persistentAP", ConfigField::persistentAP},
+  };
+  for(const auto& [field_name, field] : fields)
+  {
+    if(field_name == name)
+    {
+      return field;
+    }
+  }
+  return ConfigField::unknown;
+}
+}
 
 httpd_handle_t Webserver::start_webserver()
 {
@@ -372,73 +408,65 @@ esp_err_t Webserver::index_post_handler(httpd_req_t* req)
       field_pos = str_buf.find(field_delimiter);
       field = str_token.substr(0, field_pos);
       str_token.erase(0, field_pos + field_delimiter.length());
-      if(config_fields.find(field) != config_fields.end())
+      switch(config_field_from_name(field))
       {
-        switch(config_fields.at(field))
-        {
-          case 1:
-            ESP_LOGI(PUARA_TAG,"SSID: %s", str_token.c_str());
-            if(!str_token.empty())
-            {
-              config.wifiSSID = urlDecode(str_token);
-            }
-            else
-            {
-              ESP_LOGW(PUARA_TAG,"SSID empty! Keeping the stored value");
-            }
-            break;
-          case 2:
-            ESP_LOGI(PUARA_TAG,"APpasswd: %s", str_token.c_str());
-            if(!str_token.empty())
-            {
-              this->APpasswdVal1 = urlDecode(str_token);
-            }
-            else
-            {
-              ESP_LOGW(PUARA_TAG,"APpasswd empty! Keeping the stored value");
-              this->APpasswdVal1.clear();
-            };
-            break;
-          case 3:
-            ESP_LOGI(PUARA_TAG,"APpasswdValidate: %s", str_token.c_str());
-            if(!str_token.empty())
-            {
-              this->APpasswdVal2 = urlDecode(str_token);
-            }
-            else
-            {
-              ESP_LOGW(PUARA_TAG,"APpasswdValidate empty! Keeping the stored value");
-              this->APpasswdVal2.clear();
-            };
-            break;
-          case 4:
-            ESP_LOGI(PUARA_TAG,"password: %s", str_token.c_str());
-            if(!str_token.empty())
-            {
-              config.wifiPSK = urlDecode(str_token);
-            }
-            else
-            {
-              ESP_LOGW(PUARA_TAG,"password empty! Keeping the stored value");
-            }
-            break;
-          case 5:
-            ESP_LOGI(PUARA_TAG,"Rebooting");
-            ret_flag = true;
-            break;
-          case 6:
-            ESP_LOGI(PUARA_TAG,"persistentAP: %s", str_token.c_str());
-            ESP_LOGI(PUARA_TAG,);
-            checkbox_persistentAP = true;
-            break;
-          default:
-            ESP_LOGE(PUARA_TAG,"Error, no match for config field to store received data");
-            break;
-        }
-      }
-      else
-      {
-        ESP_LOGE(PUARA_TAG,"Error, no match for config field to store received data: %s", field.c_str());
+        case ConfigField::SSID:
+          ESP_LOGI(PUARA_TAG,"SSID: %s", str_token.c_str());
+          if(!str_token.empty())
+          {
+            config.wifiSSID = urlDecode(str_token);
+          }
+          else
+          {
+            ESP_LOGW(PUARA_TAG,"SSID empty! Keeping the stored value");
+          }
+          break;
+        case ConfigField::APpasswd:
+          ESP_LOGI(PUARA_TAG,"APpasswd: %s", str_token.c_str());
+          if(!str_token.empty())
+          {
+            this->APpasswdVal1 = urlDecode(str_token);
+          }
+          else
+          {
+            ESP_LOGW(PUARA_TAG,"APpasswd empty! Keeping the stored value");
+            this->APpasswdVal1.clear();
+          }
+          break;
+        case ConfigField::APpasswdValidate:
+          ESP_LOGI(PUARA_TAG,"APpasswdValidate: %s", str_token.c_str());
+          if(!str_token.empty())
+          {
+            this->APpasswdVal2 = urlDecode(str_token);
+          }
+          else
+          {
+            ESP_LOGW(PUARA_TAG,"APpasswdValidate empty! Keeping the stored value");
+            this->APpasswdVal2.clear();
+          }
+          break;
+        case ConfigField::password:
+          ESP_LOGI(PUARA_TAG,"password: %s", str_token.c_str());
+          if(!str_token.empty())
+          {
+            config.wifiPSK = urlDecode(str_token);
+          }
+          else
+          {
+            ESP_LOGW(PUARA_TAG,"password empty! Keeping the stored value");
+          }
+          break;
+        case ConfigField::reboot:
+          ESP_LOGI(PUARA_TAG,"Rebooting");
+          ret_flag = true;
+          break;
+        case ConfigField::persistentAP:
+          ESP_LOGI(PUARA_TAG,"persistentAP: %s", str_token.c_str());
+          checkbox_persistentAP = true;
+          break;
+        case ConfigField::unknown:
+          ESP_LOGE(PUARA_TAG,"Error, no match for config field to store received data: %s", field.c_str());
+          break;
       }
       str_buf.erase(0, pos + delimiter.length());
     }
