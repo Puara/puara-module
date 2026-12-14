@@ -47,11 +47,11 @@ void WiFi::wifi_init()
   esp_err_t setname = esp_netif_set_hostname(ap_netif, config.dmiName.c_str());
   if(setname != ESP_OK)
   {
-    ESP_LOGE(PUARA_TAG,"wifi_init: failed to set hostname: %s", config.dmiName.c_str());
+    ESP_LOGE(PUARA_WIFI_TAG,"wifi_init: failed to set hostname: %s", config.dmiName.c_str());
   }
   else
   {
-    ESP_LOGI(PUARA_TAG,"wifi_init: hostname: %s", config.dmiName.c_str());
+    ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: hostname: %s", config.dmiName.c_str());
   }
 
   esp_event_handler_instance_t instance_any_id;
@@ -61,25 +61,25 @@ void WiFi::wifi_init()
   ESP_ERROR_CHECK(esp_event_handler_instance_register(
       IP_EVENT, IP_EVENT_STA_GOT_IP, &WiFi::sta_event_handler, this, &instance_got_ip));
 
-  ESP_LOGI(PUARA_TAG,"wifi_init: setting wifi mode");
+  ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: setting wifi mode");
   if(config.persistentAP)
   {
-    ESP_LOGI(PUARA_TAG,"wifi_init:     AP-STA mode");
+    ESP_LOGI(PUARA_WIFI_TAG,"wifi_init:     AP-STA mode");
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
-    ESP_LOGI(PUARA_TAG,"wifi_init: loading AP config");
+    ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: loading AP config");
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &this->wifi_config_ap));
   }
   else
   {
-    ESP_LOGI(PUARA_TAG,"wifi_init:     STA mode");
+    ESP_LOGI(PUARA_WIFI_TAG,"wifi_init:     STA mode");
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
   }
-  ESP_LOGI(PUARA_TAG,"wifi_init: loading STA config");
+  ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: loading STA config");
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &this->wifi_config_sta));
-  ESP_LOGI(PUARA_TAG,"wifi_init: esp_wifi_start");
+  ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: esp_wifi_start");
   ESP_ERROR_CHECK(esp_wifi_start());
 
-  ESP_LOGI(PUARA_TAG,"wifi_init: wifi_init finished.");
+  ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: wifi_init finished.");
 
   /* Waiting until either the connection is established (this->wifi_connected_bit)
    * or connection failed for the maximum number of re-tries (this->wifi_fail_bit).
@@ -92,21 +92,21 @@ void WiFi::wifi_init()
    * can test which event actually happened. */
   if(bits & this->wifi_connected_bit)
   {
-    ESP_LOGI(PUARA_TAG,"wifi_init: Connected to SSID: %s", config.wifiSSID.c_str());
+    ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: Connected to SSID: %s", config.wifiSSID.c_str());
     currentSSID = config.wifiSSID;
     this->StaIsConnected = true;
   }
   else if(bits & this->wifi_fail_bit)
   {
-    ESP_LOGW(PUARA_TAG,"wifi_init: Failed to connect to SSID: %s", config.wifiSSID.c_str());
+    ESP_LOGW(PUARA_WIFI_TAG,"wifi_init: Failed to connect to SSID: %s", config.wifiSSID.c_str());
     if(!config.persistentAP)
     {
-      ESP_LOGW(PUARA_TAG,"wifi_init: Failed to connect to SSID: %s", config.wifiSSID.c_str());
-      ESP_LOGI(PUARA_TAG,"Switching to AP/STA mode");
+      ESP_LOGW(PUARA_WIFI_TAG,"wifi_init: Failed to connect to SSID: %s", config.wifiSSID.c_str());
+      ESP_LOGI(PUARA_WIFI_TAG,"Switching to AP/STA mode");
       ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
-      ESP_LOGI(PUARA_TAG,"wifi_init: loading AP config");
+      ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: loading AP config");
       ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &this->wifi_config_ap));
-      ESP_LOGW(PUARA_TAG,"wifi_init: Trying to connect one more time to SSID before giving up.");
+      ESP_LOGW(PUARA_WIFI_TAG,"wifi_init: Trying to connect one more time to SSID before giving up.");
       ESP_ERROR_CHECK(esp_wifi_start());
     }
     else
@@ -116,7 +116,7 @@ void WiFi::wifi_init()
   }
   else
   {
-    ESP_LOGE(PUARA_TAG,"wifi_init: UNEXPECTED EVENT");
+    ESP_LOGE(PUARA_WIFI_TAG,"wifi_init: UNEXPECTED EVENT");
   }
 
   /* The event will not be processed after unregister */
@@ -169,7 +169,7 @@ void WiFi::wifi_scan(void)
   esp_wifi_scan_start(NULL, true);
   ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
   ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
-  ESP_LOGI(PUARA_TAG,"wifi_scan: Total APs scanned = %d", ap_count);
+  ESP_LOGI(PUARA_WIFI_TAG,"wifi_scan: Total APs scanned = %d", ap_count);
   wifiAvailableSsid.clear();
   for(int i = 0; (i < PuaraAPI::wifiScanSize) && (i < ap_count); i++)
   {
@@ -190,23 +190,23 @@ void WiFi::start_wifi()
   // Check if wifiSSID is empty and wifiPSK have less than 8 characteres
   if(config.dmiName.empty())
   {
-    ESP_LOGW(PUARA_TAG,"start_wifi: Module name unpopulated. Using default name: Puara");
+    ESP_LOGW(PUARA_WIFI_TAG,"start_wifi: Module name unpopulated. Using default name: Puara");
     config.dmiName = "Puara";
   }
   if(config.APpasswd.empty() || config.APpasswd.length() < 8
      || config.APpasswd == "password")
   {
-    ESP_LOGW(PUARA_TAG,"startWifi: AP password error. Possible causes:");
-    ESP_LOGW(PUARA_TAG,"startWifi:   - no AP password");
-    ESP_LOGW(PUARA_TAG,"startWifi:   - password is less than 8 characters long");
-    ESP_LOGW(PUARA_TAG,"startWifi:   - password is set to \"password\"");
-    ESP_LOGW(PUARA_TAG,"startWifi: Using default AP password: password");
-    ESP_LOGW(PUARA_TAG,"startWifi: It is strongly recommended to change the password");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi: AP password error. Possible causes:");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - no AP password");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - password is less than 8 characters long");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - password is set to \"password\"");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi: Using default AP password: password");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi: It is strongly recommended to change the password");
     config.APpasswd = "password";
   }
   if(config.wifiSSID.empty())
   {
-    ESP_LOGW(PUARA_TAG,"start_wifi: No blank SSID allowed. Using default name: Puara");
+    ESP_LOGW(PUARA_WIFI_TAG,"start_wifi: No blank SSID allowed. Using default name: Puara");
     config.wifiSSID = "Puara";
   }
 
@@ -236,7 +236,7 @@ void WiFi::start_wifi()
   }
   ESP_ERROR_CHECK(ret);
 
-  ESP_LOGI(PUARA_TAG,"startWifi: Starting WiFi config");
+  ESP_LOGI(PUARA_WIFI_TAG,"startWifi: Starting WiFi config");
   this->connect_counter = 0;
   wifi_init();
   this->ApStarted = true;
@@ -300,7 +300,7 @@ bool WiFi::set_wifi_tx_power(int8_t max_tx_power) {
     if(result == ESP_OK) {
         return true;
     } else {
-        ESP_LOGE(PUARA_TAG,"set_wifi_tx_power: Failed to set WiFi TX power. Error code: %d", result);
+        ESP_LOGE(PUARA_WIFI_TAG,"set_wifi_tx_power: Failed to set WiFi TX power. Error code: %d", result);
         return false;
     }
 }
@@ -318,7 +318,7 @@ bool WiFi::set_wifi_channel(int8_t primary) {
     if(result == ESP_OK) {
         return true;
     } else {
-        ESP_LOGE(PUARA_TAG,"set_wifi_channels: Failed to set WiFi channels. Error code: %s", esp_err_to_name(result));
+        ESP_LOGE(PUARA_WIFI_TAG,"set_wifi_channels: Failed to set WiFi channels. Error code: %s", esp_err_to_name(result));
         return false;
     }
 }
@@ -330,7 +330,7 @@ int8_t WiFi::get_wifi_channel() {
     if(result == ESP_OK) {
         return primary;
     } else {
-        ESP_LOGE(PUARA_TAG,"get_wifi_channels: Failed to get WiFi channels. Error code: %d", result);
+        ESP_LOGE(PUARA_WIFI_TAG,"get_wifi_channels: Failed to get WiFi channels. Error code: %d", result);
         return -1;
     }
 }

@@ -146,3 +146,25 @@ The second parameter of `start()` sets the ESP-IDF logging level:
 | `ESP_LOG_INFO` | Informational messages, warnings, and errors. |
 | `ESP_LOG_DEBUG` | Debug messages and all above. |
 | `ESP_LOG_VERBOSE` | All messages including verbose output. |
+
+### Log Tags
+
+Each module logs with its own tag, and `start()` applies the debug level to all of them:
+
+| Tag | Module |
+|-----|--------|
+| `puara-module` | Startup (`puara.cpp`) |
+| `puara-config` | `config.json` and `settings.json` |
+| `puara-filesystem` | LittleFS and SPIFFS |
+| `puara-mdns` | mDNS |
+| `puara-serial` | Serial monitor and commands |
+| `puara-web` | Web server and pages |
+| `puara-wifi` | WiFi |
+
+To change the level of one module after `start()`, call `esp_log_level_set()` with its tag:
+
+```cpp
+puara.start(PuaraAPI::UART_MONITOR, ESP_LOG_WARN);
+// show the WiFi debug messages only
+esp_log_level_set("puara-wifi", ESP_LOG_DEBUG);
+```

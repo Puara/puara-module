@@ -62,7 +62,7 @@ httpd_handle_t Webserver::start_webserver()
 {
   if(!wifi.ApStarted)
   {
-    ESP_LOGE(PUARA_TAG,"Start_webserver: Cannot start webserver: AP and STA not initializated");
+    ESP_LOGE(PUARA_WEB_TAG,"Start_webserver: Cannot start webserver: AP and STA not initializated");
     return NULL;
   }
   this->webserver = NULL;
@@ -141,12 +141,12 @@ httpd_handle_t Webserver::start_webserver()
   this->settingspost.user_ctx = this;
 
   // Start the httpd server
-  ESP_LOGI(PUARA_TAG,"webserver: Starting server on port: %d", webserver_config.server_port);
+  ESP_LOGI(PUARA_WEB_TAG,"webserver: Starting server on port: %d", webserver_config.server_port);
   auto error_code = httpd_start(&webserver, &webserver_config);
   if(error_code == ESP_OK)
   {
     // Set URI handlers
-    ESP_LOGI(PUARA_TAG,"webserver: Registering URI handlers");
+    ESP_LOGI(PUARA_WEB_TAG,"webserver: Registering URI handlers");
     httpd_register_uri_handler(webserver, &this->index);
     httpd_register_uri_handler(webserver, &this->indexpost);
     httpd_register_uri_handler(webserver, &this->style);
@@ -159,7 +159,7 @@ httpd_handle_t Webserver::start_webserver()
     return webserver;
   }
 
-  ESP_LOGE(PUARA_TAG,"webserver: Error starting server! Error code %d", error_code);
+  ESP_LOGE(PUARA_WEB_TAG,"webserver: Error starting server! Error code %d", error_code);
   return NULL;
 }
 
@@ -171,7 +171,7 @@ void Webserver::stop_webserver()
 
 std::string Webserver::prepare_index()
 {
-  ESP_LOGI(PUARA_TAG,"http : Reading index file");
+  ESP_LOGI(PUARA_WEB_TAG,"http : Reading index file");
   std::string contents = fs.read_file("/index.html");
   // Put the module info on the HTML before send response
   find_and_replace("%DMINAME%", config.dmiName, contents);
@@ -219,10 +219,10 @@ esp_err_t Webserver::index_get_handler(httpd_req_t* req)
 
 esp_err_t Webserver::settings_get_handler(httpd_req_t* req)
 {
-  ESP_LOGI(PUARA_TAG,"http : Reading settings file");
+  ESP_LOGI(PUARA_WEB_TAG,"http : Reading settings file");
   std::string contents = fs.read_file("/settings.html");
 
-  ESP_LOGI(PUARA_TAG,"settings_get_handler: Adding variables to HTML");
+  ESP_LOGI(PUARA_WEB_TAG,"settings_get_handler: Adding variables to HTML");
   std::string settings;
   for(const auto& it : this->settings.variables)
   {
@@ -305,7 +305,7 @@ esp_err_t Webserver::settings_post_handler(httpd_req_t* req)
     // adding delimiter to process last variable in the loop
     str_buf.append(delimiter);
 
-    ESP_LOGD(PUARA_TAG,"Settings stored:");
+    ESP_LOGD(PUARA_WEB_TAG,"Settings stored:");
     while((pos = str_buf.find(delimiter)) != std::string::npos)
     {
       str_token = str_buf.substr(0, pos);
@@ -315,20 +315,20 @@ esp_err_t Webserver::settings_post_handler(httpd_req_t* req)
 
       // Decode the field name (key) to handle spaces/special chars
       field = urlDecode(field);
-      ESP_LOGD(PUARA_TAG, "%s", field.c_str());
+      ESP_LOGD(PUARA_WEB_TAG, "%s", field.c_str());
 
       // Change the value in the backend
       settings.update_variable_from_string(field, str_token);
 
-      ESP_LOGD(PUARA_TAG, "%s", str_token.c_str());
+      ESP_LOGD(PUARA_WEB_TAG, "%s", str_token.c_str());
       str_buf.erase(0, pos + delimiter.length());
     }
-    ESP_LOGD(PUARA_TAG,"");
+    ESP_LOGD(PUARA_WEB_TAG,"");
     remaining -= api_return;
   }
 
   settings.write_settings_json();
-  ESP_LOGI(PUARA_TAG,"http : Reading saved.html file");
+  ESP_LOGI(PUARA_WEB_TAG,"http : Reading saved.html file");
   std::string contents = fs.read_file("/saved.html");
   httpd_resp_sendstr(req, contents.c_str());
 
@@ -339,7 +339,7 @@ esp_err_t Webserver::get_handler(httpd_req_t* req)
 {
   const char* resp_str = (const char*)req->user_ctx;
   std::string requested_path = std::string{resp_str};
-  ESP_LOGI(PUARA_TAG,"http : Reading requested file %s", requested_path.c_str());
+  ESP_LOGI(PUARA_WEB_TAG,"http : Reading requested file %s", requested_path.c_str());
   std::string contents = fs.read_file(requested_path);
   httpd_resp_sendstr(req, contents.c_str());
 
@@ -350,7 +350,7 @@ esp_err_t Webserver::style_get_handler(httpd_req_t* req)
 {
   const char* resp_str = (const char*)req->user_ctx;
   std::string requested_path = std::string{resp_str};
-  ESP_LOGI(PUARA_TAG,"http : Reading style.css file");
+  ESP_LOGI(PUARA_WEB_TAG,"http : Reading style.css file");
   std::string contents = fs.read_file(requested_path);
   httpd_resp_set_type(req, "text/css");
   httpd_resp_sendstr(req, contents.c_str());
@@ -362,7 +362,7 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
 {
   const char* resp_str = (const char*)req->user_ctx;
   std::string requested_path = std::string{resp_str};
-  ESP_LOGI(PUARA_TAG,"http : Reading scan.html file");
+  ESP_LOGI(PUARA_WEB_TAG,"http : Reading scan.html file");
   std::ifstream in(resp_str);
   std::string contents = fs.read_file(requested_path);
   wifi.wifi_scan();
@@ -413,61 +413,61 @@ esp_err_t Webserver::index_post_handler(httpd_req_t* req)
       switch(config_field_from_name(field))
       {
         case ConfigField::SSID:
-          ESP_LOGI(PUARA_TAG,"SSID: %s", str_token.c_str());
+          ESP_LOGI(PUARA_WEB_TAG,"SSID: %s", str_token.c_str());
           if(!str_token.empty())
           {
             config.wifiSSID = urlDecode(str_token);
           }
           else
           {
-            ESP_LOGW(PUARA_TAG,"SSID empty! Keeping the stored value");
+            ESP_LOGW(PUARA_WEB_TAG,"SSID empty! Keeping the stored value");
           }
           break;
         case ConfigField::APpasswd:
-          ESP_LOGI(PUARA_TAG,"APpasswd: %s", str_token.c_str());
+          ESP_LOGI(PUARA_WEB_TAG,"APpasswd: %s", str_token.c_str());
           if(!str_token.empty())
           {
             this->APpasswdVal1 = urlDecode(str_token);
           }
           else
           {
-            ESP_LOGW(PUARA_TAG,"APpasswd empty! Keeping the stored value");
+            ESP_LOGW(PUARA_WEB_TAG,"APpasswd empty! Keeping the stored value");
             this->APpasswdVal1.clear();
           }
           break;
         case ConfigField::APpasswdValidate:
-          ESP_LOGI(PUARA_TAG,"APpasswdValidate: %s", str_token.c_str());
+          ESP_LOGI(PUARA_WEB_TAG,"APpasswdValidate: %s", str_token.c_str());
           if(!str_token.empty())
           {
             this->APpasswdVal2 = urlDecode(str_token);
           }
           else
           {
-            ESP_LOGW(PUARA_TAG,"APpasswdValidate empty! Keeping the stored value");
+            ESP_LOGW(PUARA_WEB_TAG,"APpasswdValidate empty! Keeping the stored value");
             this->APpasswdVal2.clear();
           }
           break;
         case ConfigField::password:
-          ESP_LOGI(PUARA_TAG,"password: %s", str_token.c_str());
+          ESP_LOGI(PUARA_WEB_TAG,"password: %s", str_token.c_str());
           if(!str_token.empty())
           {
             config.wifiPSK = urlDecode(str_token);
           }
           else
           {
-            ESP_LOGW(PUARA_TAG,"password empty! Keeping the stored value");
+            ESP_LOGW(PUARA_WEB_TAG,"password empty! Keeping the stored value");
           }
           break;
         case ConfigField::reboot:
-          ESP_LOGI(PUARA_TAG,"Rebooting");
+          ESP_LOGI(PUARA_WEB_TAG,"Rebooting");
           ret_flag = true;
           break;
         case ConfigField::persistentAP:
-          ESP_LOGI(PUARA_TAG,"persistentAP: %s", str_token.c_str());
+          ESP_LOGI(PUARA_WEB_TAG,"persistentAP: %s", str_token.c_str());
           checkbox_persistentAP = true;
           break;
         case ConfigField::unknown:
-          ESP_LOGE(PUARA_TAG,"Error, no match for config field to store received data: %s", field.c_str());
+          ESP_LOGE(PUARA_WEB_TAG,"Error, no match for config field to store received data: %s", field.c_str());
           break;
       }
       str_buf.erase(0, pos + delimiter.length());
@@ -478,11 +478,11 @@ esp_err_t Webserver::index_post_handler(httpd_req_t* req)
        && APpasswdVal1.length() > 7)
     {
       config.APpasswd = APpasswdVal1;
-      ESP_LOGI(PUARA_TAG,"Puara password changed!");
+      ESP_LOGI(PUARA_WEB_TAG,"Puara password changed!");
     }
     else
     {
-      ESP_LOGW(PUARA_TAG,"Puara password doesn't match or shorter than 8 characteres. Passwork not changed.");
+      ESP_LOGW(PUARA_WEB_TAG,"Puara password doesn't match or shorter than 8 characteres. Passwork not changed.");
     }
     config.persistentAP = checkbox_persistentAP;
     APpasswdVal1.clear();
@@ -492,16 +492,16 @@ esp_err_t Webserver::index_post_handler(httpd_req_t* req)
 
   if(ret_flag)
   {
-    ESP_LOGI(PUARA_TAG,"http : Reading reboot.html file");
+    ESP_LOGI(PUARA_WEB_TAG,"http : Reading reboot.html file");
     std::string contents = fs.read_file("/reboot.html");
     httpd_resp_sendstr(req, contents.c_str());
-    ESP_LOGI(PUARA_TAG,"Rebooting...");
+    ESP_LOGI(PUARA_WEB_TAG,"Rebooting...");
     createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
   }
   else
   {
     settings.write_config_json();
-    ESP_LOGI(PUARA_TAG,"http : Reading saved.html file");
+    ESP_LOGI(PUARA_WEB_TAG,"http : Reading saved.html file");
     std::string contents = fs.read_file("/saved.html");
     httpd_resp_sendstr(req, contents.c_str());
   }
