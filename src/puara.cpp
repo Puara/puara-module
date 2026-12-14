@@ -50,7 +50,6 @@ struct PuaraGlobal
               << "Puara Module Manager                                   \n"
               << "Innovation - Société des Arts Technologiques (SAT)     \n"
               << "Input Devices and Music Interaction Laboratory (IDMIL) \n"
-              << "Firmware version: " << config.version << "\n"
               << std::endl;
 
     settings.read_config_json();
@@ -99,11 +98,10 @@ std::string Puara::dmi_name()
 }
 unsigned int Puara::version()
 {
-  return g_puara.config.version;
+  return 0;
 }
-void Puara::set_version(unsigned int user_version)
+void Puara::set_version(unsigned int)
 {
-  g_puara.config.version = user_version;
 }
 
 std::string Puara::staIP()

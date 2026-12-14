@@ -166,7 +166,9 @@ std::string Webserver::prepare_index()
   find_and_replace("%MODULEID%", tempBuf.str(), contents);
   find_and_replace("%MODULEAUTH%", config.author, contents);
   find_and_replace("%MODULEINST%", config.institution, contents);
-  find_and_replace("%MODULEVER%", config.version, contents);
+  // Pages written for older versions (such as the template data folders) may still
+  // show the firmware version, which no longer exists.
+  find_and_replace("%MODULEVER%", "", contents);
 
   return contents;
 }

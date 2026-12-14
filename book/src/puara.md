@@ -87,26 +87,21 @@ Returns the DMI (Device/Module Identifier) name of the device, which is a combin
 
 **Returns:** The device's DMI name as a `std::string`.
 
-#### `version()`
+#### `version()` (deprecated)
 
 ```cpp
 unsigned int version();
 ```
 
-Returns the current firmware version number.
+puara-module no longer stores a firmware version, so this function always returns `0`. It will be removed in a future release. Firmware that needs a version number can define it as a constant in its own code.
 
-**Returns:** The version as an `unsigned int`.
-
-#### `set_version()`
+#### `set_version()` (deprecated)
 
 ```cpp
 void set_version(unsigned int user_version);
 ```
 
-Sets a custom firmware version number.
-
-**Parameters:**
-- `user_version`: The version number to set.
+This function does nothing and will be removed in a future release (see `version()`).
 
 ---
 
