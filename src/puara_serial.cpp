@@ -25,6 +25,7 @@
 #include <fstream>
 #include <iostream>
 #include <istream>
+#include <memory>
 
 namespace PuaraAPI
 {
@@ -36,62 +37,138 @@ void Serial::send_serial_data(std::string data)
   std::cout << PuaraAPI::data_start << data << PuaraAPI::data_end << std::endl;
 }
 
+static constexpr UBaseType_t command_queue_length = 8;
+// Read timeout of the monitor tasks. It bounds the latency of the idle check.
+static constexpr TickType_t read_timeout = pdMS_TO_TICKS(20);
+
+void Serial::receive_bytes(const char* data, std::size_t length)
+{
+  for(std::size_t i = 0; i < length; i++)
+  {
+    const char c = data[i];
+    if(c == '\n' || c == '\r')
+    {
+      emit_line();
+      continue;
+    }
+    if(line_buffer.size() >= PUARA_SERIAL_MAX_LINE)
+    {
+      // keep discarding until the end of the line
+      line_overflow = true;
+      continue;
+    }
+    line_buffer.push_back(c);
+  }
+  last_byte_tick = xTaskGetTickCount();
+}
+
+void Serial::check_idle()
+{
+#if PUARA_SERIAL_IDLE_MS > 0
+  if((!line_buffer.empty() || line_overflow)
+     && (xTaskGetTickCount() - last_byte_tick) >= pdMS_TO_TICKS(PUARA_SERIAL_IDLE_MS))
+  {
+    emit_line();
+  }
+#endif
+}
+
+void Serial::emit_line()
+{
+  if(line_overflow)
+  {
+    std::cout << "\nSerial command discarded: longer than " << PUARA_SERIAL_MAX_LINE
+              << " bytes" << std::endl;
+    line_buffer.clear();
+    line_overflow = false;
+    return;
+  }
+  if(line_buffer.empty())
+  {
+    // empty line, such as the "\n" of a "\r\n" line ending
+    return;
+  }
+
+  auto* line = new std::string(std::move(line_buffer));
+  line_buffer.clear();
+  if(xQueueSend(command_queue, &line, pdMS_TO_TICKS(100)) != pdTRUE)
+  {
+    std::cout << "\nSerial command discarded: too many pending commands" << std::endl;
+    delete line;
+  }
+}
+
 void Serial::interpret_serial()
 {
-  while(1)
+  while(true)
   {
-    vTaskDelay(1000 / portTICK_RATE_MS);
-    if(serial_data_str.empty())
+    std::string* line = nullptr;
+    if(xQueueReceive(command_queue, &line, portMAX_DELAY) != pdTRUE)
     {
       continue;
     }
-    if(serial_data_str.compare("reset") == 0 || serial_data_str.compare("reboot") == 0)
-    {
-      std::cout << "\nRebooting...\n" << std::endl;
-      createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
-    }
-    else if(serial_data_str.compare("ping") == 0)
-    {
-      std::cout << "pong\n";
-    }
-    else if(serial_data_str.compare("whatareyou") == 0)
-    {
-      this->send_serial_data(config.dmiName);
-    }
-    else if(serial_data_str.rfind("sendconfig", 0) == 0)
-    {
-      serial_data_str_buffer = serial_data_str.substr(serial_data_str.find(" ") + 1);
-      settings.read_config_json_internal(serial_data_str_buffer);
-    }
-    else if(serial_data_str.rfind("writeconfig") == 0)
-    {
-      settings.write_config_json();
-    }
-    else if(serial_data_str.compare("readconfig") == 0)
-    {
-      std::string contents = fs.read_file("/config.json");
-      this->send_serial_data(contents);
-    }
-    else if(serial_data_str.rfind("sendsettings", 0) == 0)
-    {
-      serial_data_str_buffer = serial_data_str.substr(serial_data_str.find(" ") + 1);
-      settings.read_settings_json_internal(serial_data_str_buffer, true);
-    }
-    else if(serial_data_str.rfind("writesettings") == 0)
-    {
-      settings.write_settings_json();
-    }
-    else if(serial_data_str.compare("readsettings") == 0)
-    {
-      std::string contents = fs.read_file("/settings.json");
-      this->send_serial_data(contents);
-    }
-    else
-    {
-      std::cout << "\nI don´t recognize the command \"" << serial_data_str << "\""
-                << std::endl;
-    }
-    serial_data_str.clear();
+    std::unique_ptr<std::string> owned_line{line};
+    handle_command(*owned_line);
+  }
+}
+
+void Serial::handle_command(const std::string& line)
+{
+  // A command is a word, optionally followed by a space and a payload (for example
+  // sendconfig {"id": 2}). Surrounding spaces and tabs are ignored.
+  const std::size_t first = line.find_first_not_of(" \t");
+  if(first == std::string::npos)
+  {
+    return;
+  }
+  const std::size_t last = line.find_last_not_of(" \t");
+  const std::string trimmed = line.substr(first, last - first + 1);
+  const std::size_t space = trimmed.find(' ');
+  const std::string command = trimmed.substr(0, space);
+  std::string payload = (space == std::string::npos) ? std::string{} : trimmed.substr(space + 1);
+
+  if(command == "reset" || command == "reboot")
+  {
+    std::cout << "\nRebooting...\n" << std::endl;
+    createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
+  }
+  else if(command == "ping")
+  {
+    std::cout << "pong\n";
+  }
+  else if(command == "whatareyou")
+  {
+    this->send_serial_data(config.dmiName);
+  }
+  else if(command == "sendconfig")
+  {
+    settings.read_config_json_internal(payload);
+  }
+  else if(command == "writeconfig")
+  {
+    settings.write_config_json();
+  }
+  else if(command == "readconfig")
+  {
+    std::string contents = fs.read_file("/config.json");
+    this->send_serial_data(contents);
+  }
+  else if(command == "sendsettings")
+  {
+    settings.read_settings_json_internal(payload, true);
+  }
+  else if(command == "writesettings")
+  {
+    settings.write_settings_json();
+  }
+  else if(command == "readsettings")
+  {
+    std::string contents = fs.read_file("/settings.json");
+    this->send_serial_data(contents);
+  }
+  else
+  {
+    std::cout << "\nI don't recognize the command \"" << trimmed << "\"" << std::endl;
   }
 }
 
@@ -139,16 +216,17 @@ void Serial::uart_monitor()
     }
   }
 
-  while(1)
+  while(true)
   {
-    // Read data from UART
-    serial_data_length = uart_read_bytes(
-        uart_num0, serial_data, PUARA_SERIAL_BUFSIZE, 500 / portTICK_RATE_MS);
-    if(serial_data_length > 0)
+    const int length
+        = uart_read_bytes(uart_num0, serial_data, sizeof(serial_data), read_timeout);
+    if(length > 0)
     {
-      serial_data_str = std::string(serial_data);
-      memset(serial_data, 0, sizeof serial_data);
-      uart_flush(uart_num0);
+      receive_bytes(serial_data, length);
+    }
+    else
+    {
+      check_idle();
     }
   }
 }
@@ -159,29 +237,32 @@ void Serial::jtag_monitor()
   // Setup jtag module for USB Serial reads
   usb_serial_jtag_driver_config_t jtag_config{
       .tx_buffer_size = 256,
-      .rx_buffer_size = 256,
+      .rx_buffer_size = PUARA_SERIAL_BUFSIZE,
   };
 
   // Install jtag module
-  usb_serial_jtag_driver_install(&jtag_config);
-
-  while(1)
+  esp_err_t err = usb_serial_jtag_driver_install(&jtag_config);
+  if(err != ESP_OK)
   {
-    // serial_data_length = USBSerial.read();
-    // Only read if connected to PC
-    serial_data_length = usb_serial_jtag_read_bytes(
-        serial_data, PUARA_SERIAL_BUFSIZE, 500 / portTICK_RATE_MS);
-    if(serial_data_length > 0)
+    ESP_LOGE(PUARA_TAG,"Failed to install the USB Serial JTAG driver. Error code: %d", err);
+    return;
+  }
+
+  while(true)
+  {
+    const int length
+        = usb_serial_jtag_read_bytes(serial_data, sizeof(serial_data), read_timeout);
+    if(length > 0)
     {
-      serial_data_str = std::string(serial_data);
-      // remove new line character at end
-      if(serial_data_str[serial_data_str.size() - 1] == '\n')
-        serial_data_str.erase(serial_data_str.size() - 1);
-      if(serial_data_str[serial_data_str.size() - 1] == '\r')
-        serial_data_str.erase(serial_data_str.size() - 1);
-      memset(serial_data, 0, sizeof serial_data);
+      receive_bytes(serial_data, length);
+    }
+    else
+    {
+      check_idle();
     }
   }
+#else
+  ESP_LOGE(PUARA_TAG,"JTAG monitor not supported on this target, use the UART monitor");
 #endif
 }
 
@@ -218,25 +299,39 @@ void Serial::usb_monitor()
 
 bool Serial::start_serial_listening()
 {
+  if(listening)
+  {
+    ESP_LOGW(PUARA_TAG,"Serial listening already started");
+    return true;
+  }
+  if(module_monitor != UART_MONITOR && module_monitor != JTAG_MONITOR
+     && module_monitor != USB_MONITOR)
+  {
+    ESP_LOGW(PUARA_TAG,"Invalid Monitor Type");
+    return false;
+  }
+
+  command_queue = xQueueCreate(command_queue_length, sizeof(std::string*));
+  if(command_queue == nullptr)
+  {
+    ESP_LOGE(PUARA_TAG,"Could not create the serial command queue");
+    return false;
+  }
+
   if(module_monitor == UART_MONITOR)
   {
-    createTask<&Serial::uart_monitor>(this, "serial_monitor", 2048);
-    createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
+    createTask<&Serial::uart_monitor>(this, "serial_monitor", 4096);
   }
   else if(module_monitor == JTAG_MONITOR)
   {
-    createTask<&Serial::jtag_monitor>(this, "serial_monitor", 2048);
-    createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
-  }
-  else if(module_monitor == USB_MONITOR)
-  {
-    createTask<&Serial::usb_monitor>(this, "serial_monitor", 2048);
-    createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
+    createTask<&Serial::jtag_monitor>(this, "serial_monitor", 4096);
   }
   else
   {
-    ESP_LOGW(PUARA_TAG,"Invalid Monitor Type");
+    createTask<&Serial::usb_monitor>(this, "serial_monitor", 4096);
   }
-  return 1;
+  createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
+  listening = true;
+  return true;
 }
 }
