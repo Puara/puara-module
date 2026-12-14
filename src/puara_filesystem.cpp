@@ -140,6 +140,66 @@ std::string JSONSettings::getVarText(const std::string& varName)
   return var->textValue;
 }
 
+settingsVariables& JSONSettings::find_or_create_variable(const std::string& varName)
+{
+  auto it = variables_fields.find(varName);
+  if(it != variables_fields.end())
+  {
+    return variables.at(it->second);
+  }
+  variables_fields.insert({varName, static_cast<int>(variables.size())});
+  variables.push_back(settingsVariables{varName, "number", "", 0});
+  return variables.back();
+}
+
+void JSONSettings::setVarNumber(const std::string& varName, double value)
+{
+  if(varName.empty())
+  {
+    ESP_LOGE(PUARA_TAG,"setVarNumber: the setting name cannot be empty");
+    return;
+  }
+  settingsVariables& var = find_or_create_variable(varName);
+  var.type = "number";
+  var.textValue.clear();
+  var.numberValue = value;
+}
+
+void JSONSettings::setVarText(const std::string& varName, const std::string& value)
+{
+  if(varName.empty())
+  {
+    ESP_LOGE(PUARA_TAG,"setVarText: the setting name cannot be empty");
+    return;
+  }
+  settingsVariables& var = find_or_create_variable(varName);
+  var.type = "text";
+  var.textValue = value;
+  var.numberValue = 0;
+}
+
+bool JSONSettings::removeVar(const std::string& varName)
+{
+  auto it = variables_fields.find(varName);
+  if(it == variables_fields.end())
+  {
+    ESP_LOGW(PUARA_TAG,"removeVar: setting \"%s\" not found", varName.c_str());
+    return false;
+  }
+  const int index = it->second;
+  variables_fields.erase(it);
+  variables.erase(variables.begin() + index);
+  // the settings after the removed one move down by one position
+  for(auto& field : variables_fields)
+  {
+    if(field.second > index)
+    {
+      field.second--;
+    }
+  }
+  return true;
+}
+
 void JSONSettings::read_config_json()
 { // Deserialize
 

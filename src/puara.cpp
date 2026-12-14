@@ -148,6 +148,18 @@ std::string Puara::getVarText(std::string varName)
 {
   return g_puara.settings.getVarText(varName);
 }
+void Puara::setVarNumber(std::string varName, double value)
+{
+  return g_puara.settings.setVarNumber(varName, value);
+}
+void Puara::setVarText(std::string varName, std::string value)
+{
+  return g_puara.settings.setVarText(varName, value);
+}
+bool Puara::removeVar(std::string varName)
+{
+  return g_puara.settings.removeVar(varName);
+}
 
 bool Puara::start_serial_listening()
 {

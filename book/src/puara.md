@@ -292,3 +292,39 @@ Retrieves the value of a text setting variable by name from the settings.
 
 **Returns:** The value of the variable as a `std::string`. If no setting has this name, or if the setting holds a number, the function returns an empty string and logs an error.
 
+#### `setVarNumber()` and `setVarText()`
+
+```cpp
+void setVarNumber(std::string varName, double value);
+void setVarText(std::string varName, std::string value);
+```
+
+Set the value of a setting. If no setting has this name, the function creates it. If the setting exists with the other type, it takes the new type and value.
+
+The change stays in memory, and the settings page of the web interface shows it. To keep it after a reboot, call `write_settings_json()`, which saves every setting to `settings.json` and calls the handler registered with `set_settings_changed_handler()`.
+
+```cpp
+// keep a calibration value between sessions
+puara.setVarNumber("accel_offset", offset);
+puara.write_settings_json();
+```
+
+Writing to flash takes time and wears the memory, so save after a change (at the end of a calibration, for example) and avoid saving in `loop()`.
+
+**Parameters:**
+- `varName`: The name of the setting.
+- `value`: The new value.
+
+#### `removeVar()`
+
+```cpp
+bool removeVar(std::string varName);
+```
+
+Removes a setting. Call `write_settings_json()` to remove it from `settings.json` too.
+
+**Parameters:**
+- `varName`: The name of the setting to remove.
+
+**Returns:** `true` if the setting existed, `false` otherwise.
+
