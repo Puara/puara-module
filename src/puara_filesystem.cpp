@@ -77,15 +77,47 @@ std::string print_json(cJSON* root)
 
 //// CONFIG ////
 
-// Can be improved
+const settingsVariables* JSONSettings::find_variable(const std::string& varName) const
+{
+  auto it = variables_fields.find(varName);
+  if(it == variables_fields.end() || it->second < 0
+     || static_cast<std::size_t>(it->second) >= variables.size())
+  {
+    return nullptr;
+  }
+  return &variables[it->second];
+}
+
 double JSONSettings::getVarNumber(const std::string& varName)
 {
-  return variables.at(variables_fields.at(varName)).numberValue;
+  const settingsVariables* var = find_variable(varName);
+  if(var == nullptr)
+  {
+    ESP_LOGE(PUARA_TAG,"getVarNumber: setting \"%s\" not found, returning 0", varName.c_str());
+    return 0;
+  }
+  if(var->type != "number")
+  {
+    ESP_LOGE(PUARA_TAG,"getVarNumber: setting \"%s\" holds text, returning 0", varName.c_str());
+    return 0;
+  }
+  return var->numberValue;
 }
 
 std::string JSONSettings::getVarText(const std::string& varName)
 {
-  return variables.at(variables_fields.at(varName)).textValue;
+  const settingsVariables* var = find_variable(varName);
+  if(var == nullptr)
+  {
+    ESP_LOGE(PUARA_TAG,"getVarText: setting \"%s\" not found, returning an empty string", varName.c_str());
+    return {};
+  }
+  if(var->type != "text")
+  {
+    ESP_LOGE(PUARA_TAG,"getVarText: setting \"%s\" holds a number, returning an empty string", varName.c_str());
+    return {};
+  }
+  return var->textValue;
 }
 
 void JSONSettings::read_config_json()

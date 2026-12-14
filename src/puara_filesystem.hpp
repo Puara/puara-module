@@ -44,8 +44,13 @@ struct JSONSettings // TODO: remove from puara_filesystem
   // Updates a variable from a string obtained from a web request
   void update_variable_from_string(const std::string& field, const std::string& str_token);
 
+  // Return 0 or an empty string, and log an error, when the setting does not exist
+  // or has the other type.
   double getVarNumber(const std::string& varName);
   std::string getVarText(const std::string& varName);
+
+  // Returns nullptr when the setting does not exist
+  const settingsVariables* find_variable(const std::string& varName) const;
 
   friend class Webserver;
   friend class Serial;

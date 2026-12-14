@@ -282,7 +282,7 @@ Retrieves the value of a numeric setting variable by name from the settings.
 **Parameters:**
 - `varName`: The name of the variable to retrieve.
 
-**Returns:** The value of the variable as a `double`.
+**Returns:** The value of the variable as a `double`. If no setting has this name, or if the setting holds text, the function returns `0` and logs an error.
 
 #### `getVarText()`
 
@@ -295,5 +295,5 @@ Retrieves the value of a text setting variable by name from the settings.
 **Parameters:**
 - `varName`: The name of the variable to retrieve.
 
-**Returns:** The value of the variable as a `std::string`.
+**Returns:** The value of the variable as a `std::string`. If no setting has this name, or if the setting holds a number, the function returns an empty string and logs an error.
 
