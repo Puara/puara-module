@@ -98,7 +98,7 @@ std::string PuaraFileSystem::read_file(std::string_view path)
 }
 
 // TODO: the body is the body of read_file.
-void PuaraFileSystem::write_file(const std::string& path, const std::string& contents)
+bool PuaraFileSystem::write_file(const std::string& path, const std::string& contents)
 {
   mount();
   ESP_LOGI(PUARA_TAG,"SPIFFS: Opening %s", path.c_str());
@@ -107,14 +107,21 @@ void PuaraFileSystem::write_file(const std::string& path, const std::string& con
   {
     ESP_LOGE(PUARA_TAG,"SPIFFS: Failed to open %s", path.c_str());
     unmount();
-    return;
+    return false;
   }
 
-  fprintf(f, "%s", contents.c_str());
-  ESP_LOGI(PUARA_TAG,"SPIFFS: wrote %s", path.c_str());
-  ESP_LOGI(PUARA_TAG,"closing");
-  fclose(f);
+  const bool written = fputs(contents.c_str(), f) >= 0;
+  const bool closed = fclose(f) == 0;
+  if(written && closed)
+  {
+    ESP_LOGI(PUARA_TAG,"SPIFFS: wrote %s", path.c_str());
+  }
+  else
+  {
+    ESP_LOGE(PUARA_TAG,"SPIFFS: failed to write %s", path.c_str());
+  }
   unmount();
+  return written && closed;
 }
 }
 #endif

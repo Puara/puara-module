@@ -28,6 +28,17 @@ struct settingsVariables
   std::string textValue;
   double numberValue;
 };
+// Outcome of reading a configuration or settings payload
+struct JSONReadResult
+{
+  // false when the payload was not applied at all
+  bool ok = true;
+  // reason, when ok is false
+  std::string error;
+  // keys (config) or entries (settings) that were skipped
+  std::vector<std::string> ignored;
+};
+
 struct JSONSettings // TODO: remove from puara_filesystem
 {
   DeviceConfiguration& config;
@@ -35,9 +46,10 @@ struct JSONSettings // TODO: remove from puara_filesystem
 
   // public API:
   void read_config_json();
-  void write_config_json();
+  // Return false when the file could not be serialized or written
+  bool write_config_json();
   void read_settings_json();
-  void write_settings_json();
+  bool write_settings_json();
 
   void set_settings_changed_handler(std::function<void()>);
 
@@ -56,8 +68,8 @@ struct JSONSettings // TODO: remove from puara_filesystem
   std::function<void()> on_settings_changed;
 
   // Private API used by puara_serial
-  void read_settings_json_internal(std::string& contents, bool merge = false);
-  void read_config_json_internal(std::string& contents);
+  JSONReadResult read_settings_json_internal(std::string& contents, bool merge = false);
+  JSONReadResult read_config_json_internal(std::string& contents);
   void merge_settings_json(std::string& new_contents);
 };
 }
