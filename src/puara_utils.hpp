@@ -18,6 +18,8 @@ void createTask(T* object, std::string_view name, uint32_t stack_depth)
 {
   xTaskCreate(+[](void* p) {
     (static_cast<T*>(p)->*Method)();
+    // A FreeRTOS task must not return, so the task deletes itself when the method ends.
+    vTaskDelete(NULL);
   }, name.data(), stack_depth, object, 10, NULL);
 }
 }
