@@ -7,10 +7,18 @@
 #include <esp_wifi.h>
 
 #include <string>
+#include <vector>
 
 namespace PuaraAPI
 {
 struct DeviceConfiguration;
+
+struct WiFiNetwork
+{
+  std::string ssid;
+  int rssi;
+  int channel;
+};
 
 struct WiFi
 {
@@ -31,7 +39,7 @@ struct WiFi
   std::string currentAP_IP;
   std::string currentAP_MAC;
 
-  std::string wifiAvailableSsid;
+  std::vector<WiFiNetwork> scan_results;
 
   // Internal API
   static void sta_event_handler(

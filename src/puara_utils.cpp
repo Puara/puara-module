@@ -93,4 +93,38 @@ std::string urlDecode(std::string text)
   }
   return escaped;
 }
+
+std::string htmlEscape(std::string_view text)
+{
+  std::string escaped;
+  escaped.reserve(text.size());
+  for(const char c : text)
+  {
+    switch(c)
+    {
+      case '&':
+        escaped += "&amp;";
+        break;
+      case '<':
+        escaped += "&lt;";
+        break;
+      case '>':
+        escaped += "&gt;";
+        break;
+      case '"':
+        escaped += "&quot;";
+        break;
+      case '\'':
+        escaped += "&#39;";
+        break;
+      // An escaped value cannot form a %PLACEHOLDER% for a later find_and_replace.
+      case '%':
+        escaped += "&#37;";
+        break;
+      default:
+        escaped += c;
+    }
+  }
+  return escaped;
+}
 }
