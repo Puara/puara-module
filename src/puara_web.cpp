@@ -179,14 +179,14 @@ std::string Webserver::prepare_index()
   {
     find_and_replace(
         "%STATUS%",
-        "Currently connected on "
-        "<strong style=\"color:Tomato;\">"
-            + htmlEscape(config.wifiSSID) + "</strong> network",
+        "<span class=\"dot on\"></span>Connected to <strong>"
+            + htmlEscape(config.wifiSSID) + "</strong>",
         contents);
   }
   else
   {
-    find_and_replace("%STATUS%", "Currently not connected to any network", contents);
+    find_and_replace(
+        "%STATUS%", "<span class=\"dot\"></span>Not connected to a network", contents);
   }
   find_and_replace("%CURRENTSSID%", htmlEscape(wifi.currentSSID), contents);
   find_and_replace("%CURRENTPSK%", htmlEscape(config.wifiPSK), contents);
@@ -372,9 +372,11 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
     {
       continue;
     }
-    networks += "<strong>SSID: </strong>" + htmlEscape(network.ssid)
-                + "<br>      (RSSI: " + std::to_string(network.rssi)
-                + ", Channel: " + std::to_string(network.channel) + ")<br>";
+    // The <br> keeps one network per line on pages that use an older style.css.
+    networks += "<a class=\"network\" href=\"/\"><span class=\"ssid\">"
+                + htmlEscape(network.ssid) + "</span> <span class=\"meta\">(RSSI "
+                + std::to_string(network.rssi) + " dBm, channel "
+                + std::to_string(network.channel) + ")</span></a><br>";
   }
   if(networks.empty())
   {
