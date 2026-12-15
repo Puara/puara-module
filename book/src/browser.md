@@ -25,7 +25,7 @@ The **Config Page** is the main page of the web interface, allowing you to manag
 
 ### `config.json`
 
-You can modify configuration values directly in the source file, then build and upload the filesystem. The `/data/config.json` file stores the main configuration of your device:
+You can modify configuration values directly in the source file, then build and upload the filesystem. The `/data/config.json` file gives the default configuration of your device, and the values saved from the config page replace it (see [Filesystem](filesystem.md)):
 
 ```json
 {
@@ -76,7 +76,7 @@ The **Settings Page** allows you to view and modify custom application variables
 ### Features
 
 - **View variables**: See all user-defined settings from `settings.json`.
-- **Modify values**: Change values directly via the web interface. Changes persist after reboot.
+- **Modify values**: Change values directly via the web interface. Changes persist after a reboot and after an upload of the filesystem.
 - **Add/remove fields**: Edit the [settings.json](../../data/settings.json) file directly, maintaining the `name:value` structure, then rebuild and upload the filesystem.
 
 ### Accessing Variables in Code

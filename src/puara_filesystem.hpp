@@ -6,6 +6,8 @@
 #include "puara_littlefs.hpp"
 #endif
 
+#include "puara_storage.hpp"
+
 #include <esp_err.h>
 
 #include <functional>
@@ -43,13 +45,21 @@ struct JSONSettings // TODO: remove from puara_filesystem
 {
   DeviceConfiguration& config;
   PuaraFileSystem& fs;
+  PuaraStorage& storage;
 
   // public API:
+  // Read config.json or settings.json from the filesystem as defaults, then apply the
+  // values saved in NVS over them.
   void read_config_json();
-  // Return false when the file could not be serialized or written
+  // Save in NVS. Return false when the values could not be serialized or saved.
   bool write_config_json();
   void read_settings_json();
   bool write_settings_json();
+
+  // The configuration and the settings that read_config_json() and
+  // read_settings_json() would load, as JSON. Empty when there is none.
+  std::string saved_config_json();
+  std::string saved_settings_json();
 
   void set_settings_changed_handler(std::function<void()>);
 
@@ -84,5 +94,18 @@ struct JSONSettings // TODO: remove from puara_filesystem
   JSONReadResult read_settings_json_internal(std::string& contents, bool merge = false);
   JSONReadResult read_config_json_internal(std::string& contents);
   void merge_settings_json(std::string& new_contents);
+
+  // Apply a document without printing it. Return false, and change nothing, when the
+  // document is not valid JSON of the expected shape.
+  bool apply_config_json(const std::string& contents, JSONReadResult& result);
+  bool apply_settings_json(const std::string& contents, bool merge, JSONReadResult& result);
+  // Apply the defaults of the filesystem, then the values saved in NVS. Return false
+  // when neither could be applied.
+  bool load_config();
+  bool load_settings();
+  void print_config() const;
+  void print_settings() const;
+  std::string config_to_json() const;
+  std::string settings_to_json() const;
 };
 }

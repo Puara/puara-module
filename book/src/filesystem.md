@@ -15,14 +15,18 @@ puara.unmount();
 
 ---
 
-## Reading and Writing Files
+## Configuration and Settings
 
-You can read and write configuration files using the following methods:
+The configuration (`config.json`) and the settings (`settings.json`) load in two layers. The files of the filesystem give the default values, and the values saved on the device replace them:
 
-- `read_config_json()` / `write_config_json()` - Manage the `config.json` file (device configuration)
-- `read_settings_json()` / `write_settings_json()` - Manage the `settings.json` file (user settings)
+- `read_config_json()` / `read_settings_json()` load the defaults from the filesystem, then the saved values
+- `write_config_json()` / `write_settings_json()` save the current values in NVS (the key-value storage of ESP-IDF, in the `nvs` partition)
 
-For working with other files, you can use the standard `LittleFS` or `SPIFFS` APIs directly.
+The saved values therefore survive an upload of the filesystem, and a device flashed without its filesystem still starts with the values it saved before. A setting added to `settings.json` appears on the device after an upload of the filesystem, with its default value.
+
+A saved value takes precedence over the file. Changing a default in `config.json` or `settings.json` therefore does not change a device that already saved its configuration from the web page or the serial port. To return to the values of the files, erase the flash (PlatformIO "Erase Flash", or "Erase All Flash Before Sketch Upload" in the Arduino IDE), then upload the firmware and the filesystem again.
+
+The web pages stay in the filesystem. For working with other files, you can use the standard `LittleFS` or `SPIFFS` APIs directly.
 
 ---
 

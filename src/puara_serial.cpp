@@ -180,13 +180,13 @@ void Serial::handle_command(const std::string& line)
     if(settings.write_config_json())
       send_reply(true, command);
     else
-      send_reply(false, command, "could not write /config.json");
+      send_reply(false, command, "could not save the configuration");
   }
   else if(command == "readconfig")
   {
-    std::string contents = fs.read_file("/config.json");
+    std::string contents = settings.saved_config_json();
     if(contents.empty())
-      send_reply(false, command, "could not read /config.json");
+      send_reply(false, command, "no saved configuration");
     else
       this->send_serial_data(contents);
   }
@@ -199,13 +199,13 @@ void Serial::handle_command(const std::string& line)
     if(settings.write_settings_json())
       send_reply(true, command);
     else
-      send_reply(false, command, "could not write /settings.json");
+      send_reply(false, command, "could not save the settings");
   }
   else if(command == "readsettings")
   {
-    std::string contents = fs.read_file("/settings.json");
+    std::string contents = settings.saved_settings_json();
     if(contents.empty())
-      send_reply(false, command, "could not read /settings.json");
+      send_reply(false, command, "no saved settings");
     else
       this->send_serial_data(contents);
   }

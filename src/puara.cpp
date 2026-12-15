@@ -34,7 +34,8 @@ struct PuaraGlobal
   PuaraAPI::DeviceConfiguration config;
   PuaraAPI::Device device;
   PuaraAPI::PuaraFileSystem fs;
-  PuaraAPI::JSONSettings settings{config, fs};
+  PuaraAPI::PuaraStorage storage;
+  PuaraAPI::JSONSettings settings{config, fs, storage};
   PuaraAPI::Serial serial{config, device, fs, settings};
   PuaraAPI::WiFi wifi{config};
   PuaraAPI::Webserver webserver{config, device, fs, settings, wifi};
@@ -55,6 +56,8 @@ struct PuaraGlobal
               << "Input Devices and Music Interaction Laboratory (IDMIL) \n"
               << std::endl;
 
+    // NVS holds the saved configuration and settings
+    PuaraAPI::PuaraStorage::init();
     settings.read_config_json();
     settings.read_settings_json();
     wifi.start_wifi();
