@@ -2,6 +2,8 @@
 
 This document explains the browser-accessible pages available for configuring, scanning, and managing settings on your device. For technical details on the web server itself, see [Web Server](web.md).
 
+The pages follow the light or dark appearance of the operating system, and they adapt to phone screens.
+
 ---
 
 ## Config Page
@@ -62,7 +64,8 @@ The **Scan Page** displays WiFi networks detected by your device, helping you id
 ### Features
 
 - View a list of available WiFi networks with signal strength.
-- Use this information to select a network for the Config Page.
+- Click a network to open the Config Page with its name in the SSID field and an empty password field. The **Scan** button next to the SSID field opens this page.
+- Hidden networks (networks that do not broadcast their name) are not listed.
 - After updating the configuration, reboot the device to apply changes.
 
 ---

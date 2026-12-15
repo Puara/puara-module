@@ -170,16 +170,12 @@ void WiFi::wifi_scan(void)
   ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
   ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
   ESP_LOGI(PUARA_WIFI_TAG,"wifi_scan: Total APs scanned = %d", ap_count);
-  wifiAvailableSsid.clear();
-  for(int i = 0; (i < PuaraAPI::wifiScanSize) && (i < ap_count); i++)
+  scan_results.clear();
+  for(int i = 0; i < number; i++)
   {
-    wifiAvailableSsid.append("<strong>SSID: </strong>");
-    wifiAvailableSsid.append(reinterpret_cast<const char*>(ap_info[i].ssid));
-    wifiAvailableSsid.append("<br>      (RSSI: ");
-    wifiAvailableSsid.append(std::to_string(ap_info[i].rssi));
-    wifiAvailableSsid.append(", Channel: ");
-    wifiAvailableSsid.append(std::to_string(ap_info[i].primary));
-    wifiAvailableSsid.append(")<br>");
+    scan_results.push_back(
+        {reinterpret_cast<const char*>(ap_info[i].ssid), ap_info[i].rssi,
+         ap_info[i].primary});
   }
 }
 

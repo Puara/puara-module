@@ -1,137 +1,106 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>%DMINAME%</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 
 <body>
-    <p><a href="/">Config</a> &nbsp;&nbsp; <a href="/scan.html">Scan</a> &nbsp;&nbsp; <a href="/settings.html">Settings</a>
+    <nav>
+        <a class="brand" href="/">puara</a>
+        <a class="active" href="/">Config</a>
+        <a href="/settings.html">Settings</a>
+        <a href="/scan.html">Scan</a>
+    </nav>
 
-    <h1>%DMINAME%<h1>
-            <p>%STATUS%</p>
-            <h2>Config:</h2>
-            <div class="container">
+    <main>
+        <h1>%DMINAME%</h1>
+        <p class="status">%STATUS%</p>
 
-                <form method="post" action="/#">
-                    <div class="row">
-                        <h3>Network: </h3>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-25">
-                            <label for="SSID">SSID</label>
-                        </div>
-                        <div class="col-75">
-                            <input type="text" id="SSID" name="SSID" placeholder="Network SSID..."
-                                value="%CURRENTSSID%">
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-25">
-                            <label for="password">SSID Password</label>
-                        </div>
-                        <div class="col-75">
-                            <input type="password" id="password" name="password" placeholder="Network password..." value="%CURRENTPSK%">
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <h3>%DEVICENAME% password:</h3>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-25">
-                            <label for="APpasswd">New password</label>
-                        </div>
-                        <div class="col-75">
-                            <input type="password" id="APpasswd" name="APpasswd"
-                                placeholder="(leave empty to keep current password)">
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-25">
-                            <label for="APpasswdValidate">Retype new password</label>
-                        </div>
-                        <div class="col-75">
-                            <input type="password" id="APpasswdValidate" name="APpasswdValidate"
-                                placeholder="(leave empty to keep current password)">
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-25">
-                        </div>
-                        <div class="col-75">
-                            <input type="checkbox" id="persistentAP" name="persistentAP" value="true" %CURRENTPERSISTENT%>
-                            <label for="PersistentAP"> Persistent AP mode</label><br>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <input type="submit" value="Save" action="/">
-                    </div>
-                </form>
-
+        <form method="post" action="/">
+            <h2>Network</h2>
+            <div class="row">
+                <div class="col-25"><label for="SSID">SSID</label></div>
+                <div class="col-75">
+                    <input type="text" id="SSID" name="SSID" placeholder="Network name" value="%CURRENTSSID%">
+                    <a class="button" href="/scan.html">Scan</a>
+                </div>
             </div>
-
-            <h2>Network info:</h2>
-            <div class="container">
-                <div>
-                    <table>
-                        <tr>
-                            <td>Current stored SSID:</td>
-                            <td>%CURRENTSSID2%</td>
-                        </tr>
-                        <tr>
-                            <td>Current IP address (STA):</td>
-                            <td>%CURRENTIP%</td>
-                        </tr>
-                        <tr>
-                            <td>Access Point IP:</td>
-                            <td>%CURRENTAPIP%</td>
-                        </tr>
-                        <tr>
-                            <td>Station (STA) MAC:</td>
-                            <td>%CURRENTSTAMAC%</td>
-                        </tr>
-                        <tr>
-                            <td>Access Point MAC:</td>
-                            <td>%CURRENTAPMAC%</td>
-                        </tr>
-                    </table>
+            <div class="row">
+                <div class="col-25"><label for="password">Password</label></div>
+                <div class="col-75">
+                    <input type="password" id="password" name="password" placeholder="Network password" value="%CURRENTPSK%">
                 </div>
             </div>
 
-            <p><a href="/scan.html"><button class="button">scan for networks</button></a></p>
-
-            <h2>Instrument info:</h2>
-            <div class="container">
-                <table>
-                    <tr>
-                        <td>ID (serial #):</td>
-                        <td>%MODULEID%</td>
-                    </tr>
-                    <tr>
-                        <td>Device author:</td>
-                        <td>%MODULEAUTH%</td>
-                    </tr>
-                    <tr>
-                        <td>Institution:</td>
-                        <td>%MODULEINST%</td>
-                    </tr>
-                </table>
+            <h2>%DEVICENAME% access point</h2>
+            <div class="row">
+                <div class="col-25"><label for="APpasswd">New password</label></div>
+                <div class="col-75">
+                    <input type="password" id="APpasswd" name="APpasswd" minlength="8"
+                        placeholder="Leave empty to keep the current password">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-25"><label for="APpasswdValidate">Retype password</label></div>
+                <div class="col-75">
+                    <input type="password" id="APpasswdValidate" name="APpasswdValidate" minlength="8"
+                        placeholder="Leave empty to keep the current password">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-25"><label for="persistentAP">Persistent AP mode</label></div>
+                <div class="col-75">
+                    <input type="checkbox" id="persistentAP" name="persistentAP" value="true" %CURRENTPERSISTENT%>
+                </div>
             </div>
 
-            <br><br>
-                <form action="" method="post">
-                    <input type="submit" float="center" name="reboot" value="Close and reboot">
-                </form>
+            <div class="actions">
+                <input type="submit" value="Save">
+            </div>
+        </form>
 
-            <br><br>
+        <h2>Network info</h2>
+        <table>
+            <tr><td>Stored SSID</td><td>%CURRENTSSID2%</td></tr>
+            <tr><td>IP address (STA)</td><td>%CURRENTIP%</td></tr>
+            <tr><td>Access point IP</td><td>%CURRENTAPIP%</td></tr>
+            <tr><td>Station (STA) MAC</td><td>%CURRENTSTAMAC%</td></tr>
+            <tr><td>Access point MAC</td><td>%CURRENTAPMAC%</td></tr>
+        </table>
 
+        <h2>Device info</h2>
+        <table>
+            <tr><td>ID (serial #)</td><td>%MODULEID%</td></tr>
+            <tr><td>Author</td><td>%MODULEAUTH%</td></tr>
+            <tr><td>Institution</td><td>%MODULEINST%</td></tr>
+        </table>
+
+        <h2>Reboot</h2>
+        <p class="hint">The device applies network changes after a reboot.</p>
+        <form method="post" action="/">
+            <div class="actions">
+                <input type="submit" class="danger" name="reboot" value="Close and reboot">
+            </div>
+        </form>
+    </main>
+
+    <script>
+        // A network picked on the scan page fills the SSID field.
+        try {
+            var ssid = sessionStorage.getItem("ssid");
+            if (ssid !== null) {
+                sessionStorage.removeItem("ssid");
+                document.getElementById("SSID").value = ssid;
+                var password = document.getElementById("password");
+                password.value = "";
+                password.focus();
+            }
+        } catch (e) {}
+    </script>
 </body>
 
 </html>
