@@ -84,9 +84,9 @@ bool is_config_key(const char* key)
 }
 
 // cJSON_Print allocates the returned buffer, which must be released with cJSON_free.
-std::string print_json(cJSON* root)
+std::string print_json(cJSON* root, bool indent)
 {
-  char* printed = cJSON_Print(root);
+  char* printed = indent ? cJSON_Print(root) : cJSON_PrintUnformatted(root);
   if(printed == nullptr)
     return {};
   std::string contents{printed};
@@ -320,7 +320,7 @@ std::string JSONSettings::saved_config_json()
   JSONSettings saved{saved_config, fs, storage};
   if(!saved.load_config())
     return {};
-  return saved.config_to_json();
+  return saved.config_to_json(true);
 }
 
 void JSONSettings::read_settings_json()
@@ -461,10 +461,10 @@ std::string JSONSettings::saved_settings_json()
   JSONSettings saved{unused, fs, storage};
   if(!saved.load_settings())
     return {};
-  return saved.settings_to_json();
+  return saved.settings_to_json(true);
 }
 
-std::string JSONSettings::config_to_json() const
+std::string JSONSettings::config_to_json(bool indent) const
 {
   cJSON* root = cJSON_CreateObject();
   cJSON_AddItemToObject(root, "device", cJSON_CreateString(config.device.c_str()));
@@ -475,12 +475,12 @@ std::string JSONSettings::config_to_json() const
   cJSON_AddItemToObject(root, "wifiSSID", cJSON_CreateString(config.wifiSSID.c_str()));
   cJSON_AddItemToObject(root, "wifiPSK", cJSON_CreateString(config.wifiPSK.c_str()));
   cJSON_AddItemToObject(root, "persistentAP", cJSON_CreateNumber(config.persistentAP));
-  std::string contents = print_json(root);
+  std::string contents = print_json(root, indent);
   cJSON_Delete(root);
   return contents;
 }
 
-std::string JSONSettings::settings_to_json() const
+std::string JSONSettings::settings_to_json(bool indent) const
 {
   cJSON* root = cJSON_CreateObject();
   cJSON* settings = cJSON_CreateArray();
@@ -495,7 +495,7 @@ std::string JSONSettings::settings_to_json() const
     else
       cJSON_AddItemToObject(setting, "value", cJSON_CreateNumber(it.numberValue));
   }
-  std::string contents = print_json(root);
+  std::string contents = print_json(root, indent);
   cJSON_Delete(root);
   return contents;
 }

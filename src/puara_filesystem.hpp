@@ -105,7 +105,10 @@ struct JSONSettings // TODO: remove from puara_filesystem
   bool load_settings();
   void print_config() const;
   void print_settings() const;
-  std::string config_to_json() const;
-  std::string settings_to_json() const;
+  // NVS gets compact JSON, because the 20 KB NVS partition of our templates can rewrite
+  // a settings document of about 4.7 KB only (measured on a TinyPico). The serial
+  // replies are indented.
+  std::string config_to_json(bool indent = false) const;
+  std::string settings_to_json(bool indent = false) const;
 };
 }

@@ -26,6 +26,8 @@ The saved values therefore survive an upload of the filesystem, and a device fla
 
 A saved value takes precedence over the file. Changing a default in `config.json` or `settings.json` therefore does not change a device that already saved its configuration from the web page or the serial port. To return to the values of the files, erase the flash (PlatformIO "Erase Flash", or "Erase All Flash Before Sketch Upload" in the Arduino IDE), then upload the firmware and the filesystem again.
 
+NVS has less room than the filesystem. The `nvs` partition of our templates holds 20 KB, the WiFi driver uses part of it, and NVS keeps the previous copy of a document until the new one is written. On a TinyPico, we measured that the settings can be saved again and again up to about 4.7 KB (about 75 text settings with short names and values). A larger document saves once, then every later save fails with `ESP_ERR_NVS_NOT_ENOUGH_SPACE`, and the device keeps the values it saved before. The settings of our templates take a few hundred bytes.
+
 The web pages stay in the filesystem. For working with other files, you can use the standard `LittleFS` or `SPIFFS` APIs directly.
 
 ---
