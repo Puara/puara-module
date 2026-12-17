@@ -80,7 +80,7 @@ Browser-accessible pages available for configuring, scanning, and managing setti
 
 Once the web server is running, you can access it in two ways:
 
-1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`).
+1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`). The serial monitor prints these addresses at boot. On the device network, `http://192.168.4.1` is the fastest and the most reliable address.
 
 2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). Default `config.json`values enable mDNS with the Puara_001, and browser is accessible with `puara_001.local`. 
 

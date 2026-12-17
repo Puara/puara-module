@@ -17,11 +17,11 @@ puara.stop_webserver();
 
 ## Accessing the Web Interface
 
-Once the web server is running, you can access it in two ways:
+Once the web server is running, you can access it in two ways. The serial monitor prints both addresses at boot.
 
-1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA mode which can be retrieved using `puara.staIP()`).
+1. **Via IP Address**: On the device network, open `http://192.168.4.1/`. This address needs no name lookup, so it is the fastest and the most reliable one. On an external network, use the address the device received (printed at boot, or returned by `puara.staIP()`).
 
-2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`).
+2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). This works only where the computer and the network support mDNS (see [mDNS](mdns.md)).
 
 ---
 

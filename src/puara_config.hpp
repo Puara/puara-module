@@ -4,6 +4,8 @@
 namespace PuaraAPI
 {
 
+inline constexpr unsigned short webserver_port = 80;
+
 enum Monitors
 {
   UART_MONITOR = 0,
