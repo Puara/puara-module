@@ -38,6 +38,10 @@ public:
   void mount();
   void unmount();
 
+  /**
+   * The read functions load config.json or settings.json from the filesystem as
+   * defaults, then the values saved in NVS. The write functions save in NVS.
+   */
   void read_config_json();
   void write_config_json();
   void read_settings_json();
@@ -64,14 +68,15 @@ public:
 
   /**
    * Create a setting, or replace its value. Call write_settings_json() to save the
-   * change to settings.json.
+   * change.
    */
   void setVarNumber(std::string varName, double value);
   void setVarText(std::string varName, std::string value);
 
   /**
    * Remove a setting. Returns false when no setting has this name. Call
-   * write_settings_json() to save the change to settings.json.
+   * write_settings_json() to save the change. A setting defined in settings.json comes
+   * back with its default value at the next boot.
    */
   bool removeVar(std::string varName);
 
