@@ -68,7 +68,6 @@ For example:
 - **mDNS support**: Some networks (especially corporate/enterprise) block mDNS traffic. Try using the IP address directly instead.
 - **Windows**: Older Windows versions may require [Bonjour](https://support.apple.com/bonjour) to be installed for `.local` resolution.
 - **Firewall**: Check that your firewall allows mDNS traffic (UDP port 5353).
-- **WiFi clients**: Some WiFi networks filter multicast traffic between wireless clients. In our tests, the `.local` address did not resolve from a wireless client, while a wired computer on the same subnet resolved it in a few milliseconds.
-- **Device network**: On the network of the device, `http://192.168.4.1/` loaded much faster than the `.local` address on the devices we tested.
+- **VPN**: A VPN on the computer can send name lookups and local traffic through the tunnel. In our tests, the `.local` address resolved only after we disconnected the VPN.
 
 > **Tip:** If you're having trouble with mDNS, you can always access the device via its IP address. The serial monitor prints the addresses at boot, `puara.staIP()` returns the address on the external network, and a router that lists its connected devices can show the device under its name.
