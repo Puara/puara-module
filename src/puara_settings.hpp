@@ -105,9 +105,10 @@ struct JSONSettings
   bool load_settings();
   void print_config() const;
   void print_settings() const;
-  // NVS gets compact JSON, because the 20 KB NVS partition of our templates can rewrite
-  // a settings document of about 4.7 KB only (measured on a TinyPico). The serial
-  // replies are indented.
+  // NVS gets compact JSON. On a TinyPico, the 64 KB "puara" partition of our templates
+  // can rewrite a settings document of about 29 KB, and a 20 KB default partition (for
+  // example in the schemes of the Arduino IDE) about 4.7 KB. The serial replies are
+  // indented.
   std::string config_to_json(bool indent = false) const;
   std::string settings_to_json(bool indent = false) const;
 };

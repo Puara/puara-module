@@ -13,6 +13,7 @@
 #include "puara_wifi.hpp"
 
 #include <iomanip>
+#include <new>
 #include <iostream>
 #include <string_view>
 #include <utility>
@@ -52,9 +53,10 @@ ConfigField config_field_from_name(std::string_view name)
   return ConfigField::unknown;
 }
 
-// The settings form of a device near the NVS limit (about 4.7 KB of settings, see
-// puara_settings.hpp) stays below this size.
-constexpr std::size_t max_form_body = 8192;
+// The settings form of a device at the limit of the "puara" partition (about 29 KB of
+// settings, see puara_settings.hpp) stays below this size, unless many characters of the
+// values need URL encoding.
+constexpr std::size_t max_form_body = 32768;
 
 // Reads the whole body of a form submission. On failure, the caller returns ESP_FAIL,
 // which closes the connection.
@@ -66,7 +68,16 @@ bool read_form_body(httpd_req_t* req, std::string& body)
     httpd_resp_send_err(req, HTTPD_413_CONTENT_TOO_LARGE, "Form too large");
     return false;
   }
-  body.resize(req->content_len);
+  try
+  {
+    body.resize(req->content_len);
+  }
+  catch(const std::bad_alloc&)
+  {
+    ESP_LOGE(PUARA_WEB_TAG,"http : no memory for a form body of %u bytes", (unsigned)req->content_len);
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Out of memory");
+    return false;
+  }
   std::size_t received = 0;
   while(received < body.size())
   {
