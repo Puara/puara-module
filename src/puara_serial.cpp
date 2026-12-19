@@ -194,6 +194,20 @@ void Serial::handle_command(const std::string& line)
     else
       send_reply(false, command, "could not save the settings");
   }
+  else if(command == "factoryreset")
+  {
+    if(settings.factory_reset())
+    {
+      send_reply(true, command);
+      // the network and the AP password of the defaults apply after a reboot
+      std::cout << "\nRebooting...\n" << std::endl;
+      createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
+    }
+    else
+    {
+      send_reply(false, command, "could not erase the saved values");
+    }
+  }
   else if(command == "readsettings")
   {
     std::string contents = settings.saved_settings_json();

@@ -57,6 +57,12 @@ public:
   void write_config_json();
   void read_settings_json();
   void write_settings_json();
+  /**
+   * Erase the configuration and the settings saved in NVS, and apply the defaults. The
+   * WiFi keeps its current network until the next reboot. Returns false, and changes
+   * nothing, when NVS could not erase them.
+   */
+  bool factory_reset();
 
   void set_settings_changed_handler(std::function<void()>);
 

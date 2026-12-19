@@ -91,4 +91,24 @@ bool PuaraStorage::save(Document document, const std::string& contents)
   ESP_LOGI(PUARA_CONFIG_TAG, "NVS: saved \"%s\" (%u bytes)", key, static_cast<unsigned>(contents.size()));
   return true;
 }
+
+bool PuaraStorage::erase()
+{
+  nvs_handle_t handle;
+  esp_err_t ret = nvs_open(storage_namespace, NVS_READWRITE, &handle);
+  if(ret == ESP_OK)
+  {
+    ret = nvs_erase_all(handle);
+    if(ret == ESP_OK)
+      ret = nvs_commit(handle);
+    nvs_close(handle);
+  }
+  if(ret != ESP_OK)
+  {
+    ESP_LOGE(PUARA_CONFIG_TAG, "NVS: could not erase \"%s\": %s", storage_namespace, esp_err_to_name(ret));
+    return false;
+  }
+  ESP_LOGI(PUARA_CONFIG_TAG, "NVS: erased the saved configuration and settings");
+  return true;
+}
 }

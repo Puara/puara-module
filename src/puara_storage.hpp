@@ -27,5 +27,7 @@ public:
 
   // Returns false when NVS could not save the document
   bool save(Document document, const std::string& contents);
+  // Erases both documents. Returns false when NVS could not erase them.
+  bool erase();
 };
 }

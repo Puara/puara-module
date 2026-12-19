@@ -140,6 +140,11 @@ void Puara::set_default_settings_json(std::string_view json)
   g_puara.settings.default_settings_json = json;
 }
 
+bool Puara::factory_reset()
+{
+  return g_puara.settings.factory_reset();
+}
+
 void Puara::read_config_json()
 {
   return g_puara.settings.read_config_json();

@@ -52,6 +52,9 @@ struct JSONSettings
   bool write_config_json();
   void read_settings_json();
   bool write_settings_json();
+  // Erase the saved configuration and settings, then apply the defaults. Return false,
+  // and change nothing, when NVS could not erase them.
+  bool factory_reset();
 
   // The configuration and the settings that read_config_json() and
   // read_settings_json() would load, as JSON. Empty when there is none.

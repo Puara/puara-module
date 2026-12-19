@@ -523,6 +523,20 @@ bool JSONSettings::write_config_json()
   return storage.save(PuaraStorage::Document::config, contents);
 }
 
+bool JSONSettings::factory_reset()
+{
+  if(!storage.erase())
+    return false;
+  config = DeviceConfiguration{};
+  variables.clear();
+  variables_fields.clear();
+  load_config();
+  load_settings();
+  if(this->on_settings_changed)
+    this->on_settings_changed();
+  return true;
+}
+
 bool JSONSettings::write_settings_json()
 {
   ESP_LOGI(PUARA_CONFIG_TAG,"write_settings_json: Serializing json");
