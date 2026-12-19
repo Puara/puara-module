@@ -234,7 +234,7 @@ inline constexpr std::string_view settings_html = R"puara(<!DOCTYPE html>
 
     <main>
         <h1>Settings</h1>
-        <p class="status">Variables from settings.json. Saved values persist after a reboot.</p>
+        <p class="status">Variables of this device. Saved values persist after a reboot.</p>
 
         <form method="post" action="/settings.html">
             <h2>Variables</h2>

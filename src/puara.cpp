@@ -35,7 +35,7 @@ struct PuaraGlobal
   PuaraAPI::Device device;
   PuaraAPI::PuaraFileSystem fs;
   PuaraAPI::PuaraStorage storage;
-  PuaraAPI::JSONSettings settings{config, fs, storage};
+  PuaraAPI::JSONSettings settings{config, storage};
   PuaraAPI::Serial serial{config, device, fs, settings};
   PuaraAPI::WiFi wifi{config};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
@@ -137,6 +137,16 @@ void Puara::mount()
 void Puara::unmount()
 {
   return g_puara.fs.unmount();
+}
+
+void Puara::set_default_config_json(std::string_view json)
+{
+  g_puara.settings.default_config_json = json;
+}
+
+void Puara::set_default_settings_json(std::string_view json)
+{
+  g_puara.settings.default_settings_json = json;
 }
 
 void Puara::read_config_json()

@@ -44,12 +44,15 @@ struct JSONReadResult
 struct JSONSettings // TODO: remove from puara_filesystem
 {
   DeviceConfiguration& config;
-  PuaraFileSystem& fs;
   PuaraStorage& storage;
 
+  // JSON documents of the sketch, in the format of the serial commands. Empty when the
+  // sketch sets no default.
+  std::string default_config_json;
+  std::string default_settings_json;
+
   // public API:
-  // Read config.json or settings.json from the filesystem as defaults, then apply the
-  // values saved in NVS over them.
+  // Apply the defaults (built-in, then those of the sketch), then the values saved in NVS.
   void read_config_json();
   // Save in NVS. Return false when the values could not be serialized or saved.
   bool write_config_json();
@@ -99,7 +102,7 @@ struct JSONSettings // TODO: remove from puara_filesystem
   // document is not valid JSON of the expected shape.
   bool apply_config_json(const std::string& contents, JSONReadResult& result);
   bool apply_settings_json(const std::string& contents, bool merge, JSONReadResult& result);
-  // Apply the defaults of the filesystem, then the values saved in NVS. Return false
+  // Apply the defaults, then the values saved in NVS. Return false
   // when neither could be applied.
   bool load_config();
   bool load_settings();

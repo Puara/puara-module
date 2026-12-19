@@ -39,8 +39,15 @@ public:
   void unmount();
 
   /**
-   * The read functions load config.json or settings.json from the filesystem as
-   * defaults, then the values saved in NVS. The write functions save in NVS.
+   * Set the default configuration or settings of the sketch, as JSON in the format of
+   * the serial commands (see the book). Call them before start(). A configuration can
+   * give only some keys, and the others keep their built-in value.
+   */
+  void set_default_config_json(std::string_view json);
+  void set_default_settings_json(std::string_view json);
+  /**
+   * The read functions apply the defaults, then the values saved in NVS. The write
+   * functions save in NVS.
    */
   void read_config_json();
   void write_config_json();
@@ -75,8 +82,8 @@ public:
 
   /**
    * Remove a setting. Returns false when no setting has this name. Call
-   * write_settings_json() to save the change. A setting defined in settings.json comes
-   * back with its default value at the next boot.
+   * write_settings_json() to save the change. A setting of set_default_settings_json()
+   * comes back with its default value at the next boot.
    */
   bool removeVar(std::string varName);
 
