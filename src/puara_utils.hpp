@@ -4,6 +4,9 @@
 
 #include <string>
 
+#include <utility>
+#include <vector>
+
 namespace PuaraAPI
 {
 
@@ -22,4 +25,8 @@ void createTask(T* object, std::string_view name, uint32_t stack_depth)
     vTaskDelete(NULL);
   }, name.data(), stack_depth, object, 10, NULL);
 }
+
+// Splits an application/x-www-form-urlencoded body into (name, value) pairs. The names
+// and values stay encoded. A field without "=" gets an empty value.
+std::vector<std::pair<std::string, std::string>> parseFormBody(std::string_view body);
 }

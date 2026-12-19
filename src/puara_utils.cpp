@@ -64,6 +64,36 @@ void checkmark(std::string old_text, bool value, std::string& str)
   }
 }
 
+std::vector<std::pair<std::string, std::string>> parseFormBody(std::string_view body)
+{
+  std::vector<std::pair<std::string, std::string>> fields;
+  std::size_t start = 0;
+  while(start <= body.size())
+  {
+    std::size_t end = body.find('&', start);
+    if(end == std::string_view::npos)
+    {
+      end = body.size();
+    }
+    const std::string_view field = body.substr(start, end - start);
+    if(!field.empty())
+    {
+      const std::size_t equals = field.find('=');
+      if(equals == std::string_view::npos)
+      {
+        fields.emplace_back(std::string{field}, std::string{});
+      }
+      else
+      {
+        fields.emplace_back(
+            std::string{field.substr(0, equals)}, std::string{field.substr(equals + 1)});
+      }
+    }
+    start = end + 1;
+  }
+  return fields;
+}
+
 std::string urlDecode(std::string text)
 {
   std::string escaped;

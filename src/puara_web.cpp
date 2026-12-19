@@ -56,6 +56,39 @@ ConfigField config_field_from_name(std::string_view name)
   }
   return ConfigField::unknown;
 }
+
+// The settings form of a device near the NVS limit (about 4.7 KB of settings, see
+// puara_filesystem.hpp) stays below this size.
+constexpr std::size_t max_form_body = 8192;
+
+// Reads the whole body of a form submission. On failure, the caller returns ESP_FAIL,
+// which closes the connection.
+bool read_form_body(httpd_req_t* req, std::string& body)
+{
+  if(req->content_len > max_form_body)
+  {
+    ESP_LOGE(PUARA_WEB_TAG,"http : form body of %u bytes is larger than %u bytes", (unsigned)req->content_len, (unsigned)max_form_body);
+    httpd_resp_send_err(req, HTTPD_413_CONTENT_TOO_LARGE, "Form too large");
+    return false;
+  }
+  body.resize(req->content_len);
+  std::size_t received = 0;
+  while(received < body.size())
+  {
+    const int api_return = httpd_req_recv(req, body.data() + received, body.size() - received);
+    if(api_return == HTTPD_SOCK_ERR_TIMEOUT)
+    {
+      /* Retry receiving if timeout occurred */
+      continue;
+    }
+    if(api_return <= 0)
+    {
+      return false;
+    }
+    received += api_return;
+  }
+  return true;
+}
 }
 
 httpd_handle_t Webserver::start_webserver()
@@ -278,54 +311,25 @@ esp_err_t Webserver::settings_get_handler(httpd_req_t* req)
 
 esp_err_t Webserver::settings_post_handler(httpd_req_t* req)
 {
-  char buf[200];
-
-  int api_return, remaining = req->content_len;
-
-  while(remaining > 0)
+  std::string body;
+  if(!read_form_body(req, body))
   {
-    /* Read the data for the request */
-    if((api_return = httpd_req_recv(req, buf, std::min(remaining, (int)sizeof(buf))))
-       <= 0)
-    {
-      if(api_return == HTTPD_SOCK_ERR_TIMEOUT)
-      {
-        /* Retry receiving if timeout occurred */
-        continue;
-      }
-      return ESP_FAIL;
-    }
-    std::string str_buf{buf};
-    std::string str_token;
-    std::string field;
-    size_t pos = 0;
-    size_t field_pos = 0;
-    std::string delimiter = "&";
-    std::string field_delimiter = "=";
-    // adding delimiter to process last variable in the loop
-    str_buf.append(delimiter);
-
-    ESP_LOGD(PUARA_WEB_TAG,"Settings stored:");
-    while((pos = str_buf.find(delimiter)) != std::string::npos)
-    {
-      str_token = str_buf.substr(0, pos);
-      field_pos = str_buf.find(field_delimiter);
-      field = str_token.substr(0, field_pos);
-      str_token.erase(0, field_pos + field_delimiter.length());
-
-      // Decode the field name (key) to handle spaces/special chars
-      field = urlDecode(field);
-      ESP_LOGD(PUARA_WEB_TAG, "%s", field.c_str());
-
-      // Change the value in the backend
-      settings.update_variable_from_string(field, str_token);
-
-      ESP_LOGD(PUARA_WEB_TAG, "%s", str_token.c_str());
-      str_buf.erase(0, pos + delimiter.length());
-    }
-    ESP_LOGD(PUARA_WEB_TAG,"");
-    remaining -= api_return;
+    return ESP_FAIL;
   }
+
+  ESP_LOGD(PUARA_WEB_TAG,"Settings stored:");
+  for(const auto& [name, value] : parseFormBody(body))
+  {
+    // Decode the field name (key) to handle spaces/special chars
+    const std::string field = urlDecode(name);
+    ESP_LOGD(PUARA_WEB_TAG, "%s", field.c_str());
+
+    // Change the value in the backend
+    settings.update_variable_from_string(field, value);
+
+    ESP_LOGD(PUARA_WEB_TAG, "%s", value.c_str());
+  }
+  ESP_LOGD(PUARA_WEB_TAG,"");
 
   settings.write_settings_json();
   ESP_LOGI(PUARA_WEB_TAG,"http : Reading saved.html file");
@@ -374,121 +378,93 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
 
 esp_err_t Webserver::index_post_handler(httpd_req_t* req)
 {
-  char buf[200];
   bool ret_flag = false;
 
-  int api_return, remaining = req->content_len;
-
-  while(remaining > 0)
+  std::string body;
+  if(!read_form_body(req, body))
   {
-    /* Read the data for the request */
-    if((api_return = httpd_req_recv(req, buf, std::min(remaining, (int)sizeof(buf))))
-       <= 0)
-    {
-      if(api_return == HTTPD_SOCK_ERR_TIMEOUT)
-      {
-        /* Retry receiving if timeout occurred */
-        continue;
-      }
-      return ESP_FAIL;
-    }
-
-    std::string str_buf{buf};
-    std::string str_token;
-    std::string field;
-    size_t pos = 0;
-    size_t field_pos = 0;
-    std::string delimiter = "&";
-    std::string field_delimiter = "=";
-    // adding delimiter to process last variable in the loop
-    str_buf.append(delimiter);
-    bool checkbox_persistentAP = false;
-
-    while((pos = str_buf.find(delimiter)) != std::string::npos)
-    {
-      str_token = str_buf.substr(0, pos);
-      field_pos = str_buf.find(field_delimiter);
-      field = str_token.substr(0, field_pos);
-      str_token.erase(0, field_pos + field_delimiter.length());
-      switch(config_field_from_name(field))
-      {
-        case ConfigField::SSID:
-          ESP_LOGI(PUARA_WEB_TAG,"SSID: %s", str_token.c_str());
-          if(!str_token.empty())
-          {
-            config.wifiSSID = urlDecode(str_token);
-          }
-          else
-          {
-            ESP_LOGW(PUARA_WEB_TAG,"SSID empty! Keeping the stored value");
-          }
-          break;
-        case ConfigField::APpasswd:
-          ESP_LOGI(PUARA_WEB_TAG,"APpasswd: %s", str_token.c_str());
-          if(!str_token.empty())
-          {
-            this->APpasswdVal1 = urlDecode(str_token);
-          }
-          else
-          {
-            ESP_LOGW(PUARA_WEB_TAG,"APpasswd empty! Keeping the stored value");
-            this->APpasswdVal1.clear();
-          }
-          break;
-        case ConfigField::APpasswdValidate:
-          ESP_LOGI(PUARA_WEB_TAG,"APpasswdValidate: %s", str_token.c_str());
-          if(!str_token.empty())
-          {
-            this->APpasswdVal2 = urlDecode(str_token);
-          }
-          else
-          {
-            ESP_LOGW(PUARA_WEB_TAG,"APpasswdValidate empty! Keeping the stored value");
-            this->APpasswdVal2.clear();
-          }
-          break;
-        case ConfigField::password:
-          ESP_LOGI(PUARA_WEB_TAG,"password: %s", str_token.c_str());
-          if(!str_token.empty())
-          {
-            config.wifiPSK = urlDecode(str_token);
-          }
-          else
-          {
-            ESP_LOGW(PUARA_WEB_TAG,"password empty! Keeping the stored value");
-          }
-          break;
-        case ConfigField::reboot:
-          ESP_LOGI(PUARA_WEB_TAG,"Rebooting");
-          ret_flag = true;
-          break;
-        case ConfigField::persistentAP:
-          ESP_LOGI(PUARA_WEB_TAG,"persistentAP: %s", str_token.c_str());
-          checkbox_persistentAP = true;
-          break;
-        case ConfigField::unknown:
-          ESP_LOGE(PUARA_WEB_TAG,"Error, no match for config field to store received data: %s", field.c_str());
-          break;
-      }
-      str_buf.erase(0, pos + delimiter.length());
-    }
-
-    // processing some post info
-    if(APpasswdVal1 == APpasswdVal2 && !APpasswdVal1.empty()
-       && APpasswdVal1.length() > 7)
-    {
-      config.APpasswd = APpasswdVal1;
-      ESP_LOGI(PUARA_WEB_TAG,"Puara password changed!");
-    }
-    else
-    {
-      ESP_LOGW(PUARA_WEB_TAG,"Puara password doesn't match or shorter than 8 characteres. Passwork not changed.");
-    }
-    config.persistentAP = checkbox_persistentAP;
-    APpasswdVal1.clear();
-    APpasswdVal2.clear();
-    remaining -= api_return;
+    return ESP_FAIL;
   }
+  bool checkbox_persistentAP = false;
+
+  for(const auto& [field, str_token] : parseFormBody(body))
+  {
+    switch(config_field_from_name(field))
+    {
+      case ConfigField::SSID:
+        ESP_LOGI(PUARA_WEB_TAG,"SSID: %s", str_token.c_str());
+        if(!str_token.empty())
+        {
+          config.wifiSSID = urlDecode(str_token);
+        }
+        else
+        {
+          ESP_LOGW(PUARA_WEB_TAG,"SSID empty! Keeping the stored value");
+        }
+        break;
+      case ConfigField::APpasswd:
+        ESP_LOGI(PUARA_WEB_TAG,"APpasswd: %s", str_token.c_str());
+        if(!str_token.empty())
+        {
+          this->APpasswdVal1 = urlDecode(str_token);
+        }
+        else
+        {
+          ESP_LOGW(PUARA_WEB_TAG,"APpasswd empty! Keeping the stored value");
+          this->APpasswdVal1.clear();
+        }
+        break;
+      case ConfigField::APpasswdValidate:
+        ESP_LOGI(PUARA_WEB_TAG,"APpasswdValidate: %s", str_token.c_str());
+        if(!str_token.empty())
+        {
+          this->APpasswdVal2 = urlDecode(str_token);
+        }
+        else
+        {
+          ESP_LOGW(PUARA_WEB_TAG,"APpasswdValidate empty! Keeping the stored value");
+          this->APpasswdVal2.clear();
+        }
+        break;
+      case ConfigField::password:
+        ESP_LOGI(PUARA_WEB_TAG,"password: %s", str_token.c_str());
+        if(!str_token.empty())
+        {
+          config.wifiPSK = urlDecode(str_token);
+        }
+        else
+        {
+          ESP_LOGW(PUARA_WEB_TAG,"password empty! Keeping the stored value");
+        }
+        break;
+      case ConfigField::reboot:
+        ESP_LOGI(PUARA_WEB_TAG,"Rebooting");
+        ret_flag = true;
+        break;
+      case ConfigField::persistentAP:
+        ESP_LOGI(PUARA_WEB_TAG,"persistentAP: %s", str_token.c_str());
+        checkbox_persistentAP = true;
+        break;
+      case ConfigField::unknown:
+        ESP_LOGE(PUARA_WEB_TAG,"Error, no match for config field to store received data: %s", field.c_str());
+        break;
+    }
+  }
+
+  // processing some post info
+  if(APpasswdVal1 == APpasswdVal2 && !APpasswdVal1.empty()
+     && APpasswdVal1.length() > 7)
+  {
+    config.APpasswd = APpasswdVal1;
+    ESP_LOGI(PUARA_WEB_TAG,"Puara password changed!");
+  }
+  else
+  {
+    ESP_LOGW(PUARA_WEB_TAG,"Puara password doesn't match or shorter than 8 characteres. Passwork not changed.");
+  }
+  config.persistentAP = checkbox_persistentAP;
+  APpasswdVal1.clear();
+  APpasswdVal2.clear();
 
   if(ret_flag)
   {
