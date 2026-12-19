@@ -23,8 +23,7 @@ esp_err_t PuaraStorage::init()
   if(ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
   {
     // The partition is full or has an older layout. Erasing it also removes the saved
-    // configuration and settings, and the device falls back to the files of the
-    // filesystem.
+    // configuration and settings, and the device falls back to its defaults.
     ESP_LOGW(PUARA_CONFIG_TAG, "NVS: %s, erasing the partition and the saved values",
              esp_err_to_name(ret));
     ret = nvs_flash_erase();

@@ -3,14 +3,8 @@
 #include "puara_config.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 #include "puara_utils.hpp"
-
-#if defined(PUARA_SPIFFS)
-#include "puara_spiffs.hpp"
-#else
-#include "puara_littlefs.hpp"
-#endif
 
 #include <driver/uart.h>
 #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
@@ -22,7 +16,6 @@
 #endif
 
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <istream>
 #include <memory>

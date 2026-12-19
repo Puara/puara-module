@@ -1,11 +1,7 @@
-// make sure to **always** include puara_logger.hpp before puara_filesystem because somewhere deep inside the dependency chain (esp32_hal.h)
-// the local log level #define overrides our define.
+// puara_logger.hpp defines LOG_LOCAL_LEVEL, so it comes before any header that includes
+// esp_log.h.
 #include "puara_logger.hpp"
-// puara_filesystem.hpp pulls in the Arduino headers, which must come before
-// esp_http_server.h (included by puara_web.hpp). lwIP defines INADDR_NONE as a macro,
-// and with Arduino core 4.0 that macro breaks the declaration of the Arduino
-// INADDR_NONE constant.
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 
 #include "puara_web.hpp"
 #include "puara_web_pages.hpp"
@@ -57,7 +53,7 @@ ConfigField config_field_from_name(std::string_view name)
 }
 
 // The settings form of a device near the NVS limit (about 4.7 KB of settings, see
-// puara_filesystem.hpp) stays below this size.
+// puara_settings.hpp) stays below this size.
 constexpr std::size_t max_form_body = 8192;
 
 // Reads the whole body of a form submission. On failure, the caller returns ESP_FAIL,
@@ -367,11 +363,10 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
     {
       continue;
     }
-    // The <br> keeps one network per line on pages that use an older style.css.
     networks += "<a class=\"network\" href=\"/\"><span class=\"ssid\">"
                 + htmlEscape(network.ssid) + "</span> <span class=\"meta\">(RSSI "
                 + std::to_string(network.rssi) + " dBm, channel "
-                + std::to_string(network.channel) + ")</span></a><br>";
+                + std::to_string(network.channel) + ")</span></a>";
   }
   if(networks.empty())
   {

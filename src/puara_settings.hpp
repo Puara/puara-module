@@ -1,11 +1,5 @@
 #pragma once
 
-#if defined(PUARA_SPIFFS)
-#include "puara_spiffs.hpp"
-#else
-#include "puara_littlefs.hpp"
-#endif
-
 #include "puara_storage.hpp"
 
 #include <esp_err.h>
@@ -41,7 +35,7 @@ struct JSONReadResult
   std::vector<std::string> ignored;
 };
 
-struct JSONSettings // TODO: remove from puara_filesystem
+struct JSONSettings
 {
   DeviceConfiguration& config;
   PuaraStorage& storage;

@@ -1,5 +1,5 @@
 //****************************************************************************//
-// Puara Module Manager - WiFi and file system functions                      //
+// Puara Module Manager - WiFi, web pages and settings                        //
 // Metalab - Société des Arts Technologiques (SAT)                            //
 // Input Devices and Music Interaction Laboratory (IDMIL), McGill University  //
 // Edu Meneses (2022) - https://www.edumeneses.com                            //
@@ -35,7 +35,11 @@ public:
                "nothing and will be removed in a future release.")]]
   void set_version(unsigned int user_version);
 
+  [[deprecated("puara-module no longer uses a filesystem. mount() does nothing and will "
+               "be removed in a future release.")]]
   void mount();
+  [[deprecated("puara-module no longer uses a filesystem. unmount() does nothing and will "
+               "be removed in a future release.")]]
   void unmount();
 
   /**
