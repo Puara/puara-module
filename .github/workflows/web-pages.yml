@@ -1,0 +1,15 @@
+name: Web pages
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - development
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that src/puara_web_pages.hpp matches web/
+        run: python3 scripts/embed_web_pages.py --check

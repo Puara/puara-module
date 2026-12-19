@@ -38,7 +38,7 @@ struct PuaraGlobal
   PuaraAPI::JSONSettings settings{config, fs, storage};
   PuaraAPI::Serial serial{config, device, fs, settings};
   PuaraAPI::WiFi wifi{config};
-  PuaraAPI::Webserver webserver{config, device, fs, settings, wifi};
+  PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
 
   PuaraGlobal() { }

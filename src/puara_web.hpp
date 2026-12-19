@@ -13,7 +13,6 @@ namespace PuaraAPI
 {
 struct DeviceConfiguration;
 struct Device;
-struct PuaraFileSystem;
 struct JSONSettings;
 struct WiFi;
 
@@ -21,7 +20,6 @@ struct Webserver
 {
   DeviceConfiguration& config;
   Device& device;
-  PuaraFileSystem& fs;
   JSONSettings& settings;
   WiFi& wifi;
 
