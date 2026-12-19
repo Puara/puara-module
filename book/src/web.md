@@ -27,7 +27,7 @@ Once the web server is running, you can access it in two ways. The serial monito
 
 ## Web Pages
 
-The web pages are stored in the `data` directory of your project. The `puara-module` library provides a set of default web pages that you can customize to suit your needs.
+The web pages are part of the firmware. Their sources are in the `web/` folder of puara-module, and `scripts/embed_web_pages.py` turns them into `src/puara_web_pages.hpp`, which the firmware serves from flash.
 
 ### Default Pages
 
@@ -42,7 +42,7 @@ The web pages are stored in the `data` directory of your project. The `puara-mod
 
 ### Styling
 
-The `style.css` file in the `data` directory controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.
+The `style.css` file in the `web/` folder controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.
 
 The default style follows the SAT application theme of LivePose and Koaia (a sidebar for navigation, the DM Sans font when the computer has it, and the light or dark palette of the operating system). The colours are CSS variables at the top of `style.css`, so a project can change its accent colour by editing `--accent`. On screens narrower than 600 pixels (most phones), the sidebar becomes a bar at the top of the page.
 
@@ -60,6 +60,6 @@ The firmware escapes the text it writes into a page (the device name, the SSIDs,
 
 ## Customizing Web Pages
 
-You can edit the HTML files in the `data` directory to change the appearance and functionality of the web interface. The web pages use a simple template system that allows you to insert dynamic values from your device into the HTML.
+You can edit the files in the `web/` folder of puara-module to change the appearance and functionality of the web interface. The web pages use a simple template system that allows you to insert dynamic values from your device into the HTML.
 
-> **Note:** After modifying files in the `data` directory, you need to re-upload the filesystem to your device. See [Filesystem](filesystem.md) for instructions on uploading filesystem data. 
+> **Note:** After modifying a file in `web/`, run `python3 scripts/embed_web_pages.py` from the root of puara-module to regenerate `src/puara_web_pages.hpp`, then build and upload the firmware. Our CI checks that the header matches the files of `web/`. 

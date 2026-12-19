@@ -15,7 +15,7 @@
 # Developer Reference
 
 - [Puara API](puara.md)
-- [Filesystem](filesystem.md)
+- [Configuration and Settings](storage.md)
 - [Web Server](web.md)
 - [WiFi](wifi.md)
 - [Serial and Debug Logging](serial.md)

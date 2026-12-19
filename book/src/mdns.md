@@ -12,7 +12,7 @@ mDNS is a protocol that resolves hostnames to IP addresses within small networks
 
 ## Automatic Configuration
 
-When you call `puara.start()`, the mDNS service is started automatically using the device's **DMI name** (a combination of `device` and `id` from your `config.json`).
+When you call `puara.start()`, the mDNS service is started automatically using the device's **DMI name** (a combination of `device` and `id` from the configuration).
 
 For example, with this configuration:
 

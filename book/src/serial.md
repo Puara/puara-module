@@ -68,15 +68,18 @@ Errors detected before the device can read the command word use `serial` as the 
 | `readsettings` | none | the saved settings (`<<<{...}>>>`) |
 | `sendsettings` | JSON object with a `settings` array | `<<<OK sendsettings>>>` |
 | `writesettings` | none | `<<<OK writesettings>>>` |
+| `factoryreset` | none | `<<<OK factoryreset>>>`, then `Rebooting...` (unframed) and a restart after 3 seconds |
 | `reboot` (or `reset`) | none | `Rebooting...` (unframed), then the device restarts after 3 seconds |
 
 Any other command word gets `<<<ERR word: unknown command>>>`. The replies of `ping` and `reboot` are unframed for compatibility with existing host tools.
 
-`readconfig` and `readsettings` return the values that the device loads at boot (the files of the filesystem, with the values saved in NVS over them, see [Filesystem](filesystem.md)). They show a change sent with `sendconfig` or `sendsettings` only after `writeconfig` or `writesettings`.
+`readconfig` and `readsettings` return the values that the device loads at boot (the defaults, with the values saved in NVS over them, see [Configuration and Settings](storage.md)). They show a change sent with `sendconfig` or `sendsettings` only after `writeconfig` or `writesettings`.
+
+`factoryreset` erases the configuration and the settings saved in NVS, and the device restarts with its defaults. Its network and its access point password are then the ones of the defaults, so a host connected through the external network or the access point may lose the connection.
 
 ### Configuration and settings keys
 
-`config.json` holds the identity and the network configuration of the device. `sendconfig` accepts any subset of these keys: `device`, `id`, `author`, `institution`, `APpasswd`, `wifiSSID`, `wifiPSK` and `persistentAP`. The device ignores keys with a wrong type (for example `"id": "two"`) and keys that do not belong to `config.json`, and lists them in the reply:
+The configuration holds the identity and the network of the device. `sendconfig` accepts any subset of these keys: `device`, `id`, `author`, `institution`, `APpasswd`, `wifiSSID`, `wifiPSK` and `persistentAP`. The device ignores keys with a wrong type (for example `"id": "two"`) and keys that do not belong to the configuration, and lists them in the reply:
 
 ```
 sendconfig {"wifiSSID": "studio", "oscIP1": "192.168.1.10"}
@@ -85,9 +88,9 @@ sendconfig {"wifiSSID": "studio", "oscIP1": "192.168.1.10"}
 
 If the device cannot apply any key of the payload, the reply is an error (`<<<ERR sendconfig: no valid configuration key, ignored oscIP1>>>`).
 
-Tools written for puara-module 0.3 or earlier (for example for the T-Stick) send the OSC keys `oscIP1`, `oscPORT1`, `oscIP2`, `oscPORT2` and `localPORT` with `sendconfig`. In later releases these keys belong to `settings.json`, so `sendconfig` lists them as ignored.
+Tools written for puara-module 0.3 or earlier (for example for the T-Stick) send the OSC keys `oscIP1`, `oscPORT1`, `oscIP2`, `oscPORT2` and `localPORT` with `sendconfig`. In later releases these keys belong to the settings, so `sendconfig` lists them as ignored.
 
-`settings.json` holds the variables of the firmware, which it reads with `getVarNumber()` and `getVarText()` (see [Puara API](puara.md)). The templates keep the OSC addresses and ports there (`oscIP`, `oscPORT` and `localPORT`). `sendsettings` takes the format of the file and merges its entries into the current settings:
+The settings hold the variables of the firmware, which it reads with `getVarNumber()` and `getVarText()` (see [Puara API](puara.md)). The templates keep the OSC addresses and ports there (`oscIP`, `oscPORT` and `localPORT`). `sendsettings` takes the format of `readsettings` and merges its entries into the current settings:
 
 ```
 sendsettings {"settings": [{"name": "oscIP", "value": "192.168.1.10"}, {"name": "oscPORT", "value": 9000}]}
@@ -155,7 +158,6 @@ Each module logs with its own tag, and `start()` applies the debug level to all 
 |-----|--------|
 | `puara-module` | Startup (`puara.cpp`) |
 | `puara-config` | Configuration, settings and NVS |
-| `puara-filesystem` | LittleFS and SPIFFS |
 | `puara-mdns` | mDNS |
 | `puara-serial` | Serial monitor and commands |
 | `puara-web` | Web server and pages |
