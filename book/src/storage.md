@@ -72,7 +72,7 @@ A firmware upload keeps the values saved in NVS. A saved value takes precedence 
 
 ## NVS Partitions
 
-The partition table of our templates (`puara_partitions.csv`) has a 64 KB NVS partition labelled `puara` for the saved values. When the partition table has no `puara` partition (for example the schemes of the **Tools/Partition Scheme** menu of the Arduino IDE), the device saves in the default `nvs` partition, which the WiFi driver also uses. The serial monitor shows the partition at boot (`NVS: saving in the "puara" partition`). The Arduino IDE gives a `partitions.csv` file in the sketch folder precedence over the Partition Scheme menu, so a sketch can use the table of our templates under that name.
+The partition table of our templates (`partitions.csv` in the folder of each template) has a 64 KB NVS partition labelled `puara` for the saved values. When the partition table has no `puara` partition (for example the schemes of the **Tools/Partition Scheme** menu of the Arduino IDE), the device saves in the default `nvs` partition, which the WiFi driver also uses. The serial monitor shows the partition at boot (`NVS: saving in the "puara" partition`). The Arduino IDE gives a `partitions.csv` file in the sketch folder precedence over the Partition Scheme menu, so the same file serves PlatformIO and the Arduino IDE.
 
 NVS keeps the previous copy of a document until the new one is written, and the WiFi driver uses part of the default partition. On a TinyPico, we measured the largest settings document that the device can save again and again:
 
@@ -93,5 +93,5 @@ To update a project:
 
 1. Move the content of `data/config.json` and `data/settings.json` to `src/puara_defaults.h`, and pass both documents to puara before `start()` (see [Defaults and Saved Values](#defaults-and-saved-values)).
 2. Delete the `data/` folder.
-3. In `platformio.ini`, remove `board_build.filesystem` and the `-DPUARA_SPIFFS` flag, and use the partition table of our templates (`board_build.partitions = puara_partitions.csv`).
+3. Copy the `partitions.csv` file of one of our templates into the project folder. In `platformio.ini`, remove `board_build.filesystem` and the `-DPUARA_SPIFFS` flag, and use this table (`board_build.partitions = partitions.csv`).
 4. Remove the calls to `puara.mount()` and `puara.unmount()`, which do nothing and will be removed in a future release.
