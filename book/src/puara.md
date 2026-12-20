@@ -213,7 +213,7 @@ Sends data through the serial interface.
 void start_mdns_service(std::string_view device_name, std::string_view instance_name);
 ```
 
-Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname.
+Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname. It also advertises the web server as an `_http._tcp` service under the instance name.
 
 **Parameters:**
 - `device_name`: The hostname for mDNS discovery (e.g., "puara-device").

@@ -33,7 +33,7 @@ void WiFi::wifi_init()
   ESP_ERROR_CHECK(esp_netif_init());
 
   ESP_ERROR_CHECK(esp_event_loop_create_default());
-  esp_netif_create_default_wifi_sta();
+  esp_netif_t* sta_netif = esp_netif_create_default_wifi_sta();
   esp_netif_t* ap_netif = esp_netif_create_default_wifi_ap(); // saving pointer to
                                                               // retrieve AP ip later
 
@@ -43,15 +43,19 @@ void WiFi::wifi_init()
   esp_wifi_set_bandwidth(WIFI_IF_STA, PuaraAPI::bandwidth_20mhz);
   esp_wifi_set_bandwidth(WIFI_IF_AP, PuaraAPI::bandwidth_20mhz);
 
-  // Set device hostname
-  esp_err_t setname = esp_netif_set_hostname(ap_netif, config.dmiName.c_str());
-  if(setname != ESP_OK)
+  // Set the device hostname on both interfaces. The station interface sends it to the
+  // DHCP server of the external network, which otherwise sees the lwIP default name.
+  for(esp_netif_t* netif : {sta_netif, ap_netif})
   {
-    ESP_LOGE(PUARA_WIFI_TAG,"wifi_init: failed to set hostname: %s", config.dmiName.c_str());
-  }
-  else
-  {
-    ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: hostname: %s", config.dmiName.c_str());
+    esp_err_t setname = esp_netif_set_hostname(netif, config.dmiName.c_str());
+    if(setname != ESP_OK)
+    {
+      ESP_LOGE(PUARA_WIFI_TAG,"wifi_init: failed to set the %s hostname: %s", esp_netif_get_desc(netif), config.dmiName.c_str());
+    }
+    else
+    {
+      ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: %s hostname: %s", esp_netif_get_desc(netif), config.dmiName.c_str());
+    }
   }
 
   esp_event_handler_instance_t instance_any_id;

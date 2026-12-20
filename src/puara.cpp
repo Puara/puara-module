@@ -62,8 +62,9 @@ struct PuaraGlobal
     settings.read_settings_json();
     wifi.start_wifi();
     webserver.start_webserver();
-    mdns.start(config.dmiName, config.dmiName);
+    const bool mdns_started = mdns.start(config.dmiName, config.dmiName);
     wifi.wifi_scan();
+    print_addresses(mdns_started);
 
     serial.module_monitor = monitor;
 
@@ -77,6 +78,20 @@ struct PuaraGlobal
 
     std::cout << "Puara Start Done!\n\n  Type \"reboot\" in the serial monitor to reset "
                  "the ESP32.\n\n";
+  }
+
+  void print_addresses(bool mdns_started)
+  {
+    const bool sta_connected = wifi.get_StaIsConnected();
+    std::cout << "Open the configuration pages in a browser with one of these addresses:\n";
+    // without persistentAP, the device opens its own network only when the external one fails
+    if(config.persistentAP || !sta_connected)
+      std::cout << "  http://" << wifi.currentAP_IP << "/ on the device network " << config.dmiName << "\n";
+    if(sta_connected)
+      std::cout << "  http://" << wifi.currentSTA_IP << "/ on the network " << wifi.currentSSID << "\n";
+    if(mdns_started)
+      std::cout << "  http://" << config.dmiName << ".local/ where the computer resolves .local names\n";
+    std::cout << std::endl;
   }
 
 };
@@ -179,7 +194,7 @@ void Puara::send_serial_data(std::string data)
 void Puara::start_mdns_service(
     std::string_view device_name, std::string_view instance_name)
 {
-  return g_puara.mdns.start(device_name, instance_name);
+  g_puara.mdns.start(device_name, instance_name);
 }
 
 void Puara::start_wifi()
