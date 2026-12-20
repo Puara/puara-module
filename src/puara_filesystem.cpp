@@ -7,6 +7,8 @@
 #include <cJSON.h>
 #include <strings.h>
 
+#include <cerrno>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -571,7 +573,18 @@ void JSONSettings::update_variable_from_string(const std::string& field, const s
   }
   else if(var.type == "number")
   {
-    var.numberValue = std::stod(str_token);
+    // A cleared number field arrives empty. Text with anything after the number, or a number
+    // out of range, keeps the stored value.
+    const std::string text = urlDecode(str_token);
+    char* end = nullptr;
+    errno = 0;
+    const double value = std::strtod(text.c_str(), &end);
+    if(text.empty() || end != text.c_str() + text.size() || errno == ERANGE)
+    {
+      ESP_LOGW(PUARA_CONFIG_TAG,"Setting %s: \"%s\" is not a number, keeping %g", field.c_str(), text.c_str(), var.numberValue);
+      return;
+    }
+    var.numberValue = value;
   }
 }
 }
