@@ -62,17 +62,17 @@ Errors detected before the device can read the command word use `serial` as the 
 |---------|---------|------------------|
 | `ping` | none | `pong` (unframed) |
 | `whatareyou` | none | the device name (for example `<<<Puara_001>>>`) |
-| `readconfig` | none | the contents of `config.json` (`<<<{...}>>>`) |
+| `readconfig` | none | the saved configuration (`<<<{...}>>>`) |
 | `sendconfig` | JSON object with configuration keys | `<<<OK sendconfig>>>` |
 | `writeconfig` | none | `<<<OK writeconfig>>>` |
-| `readsettings` | none | the contents of `settings.json` (`<<<{...}>>>`) |
+| `readsettings` | none | the saved settings (`<<<{...}>>>`) |
 | `sendsettings` | JSON object with a `settings` array | `<<<OK sendsettings>>>` |
 | `writesettings` | none | `<<<OK writesettings>>>` |
 | `reboot` (or `reset`) | none | `Rebooting...` (unframed), then the device restarts after 3 seconds |
 
 Any other command word gets `<<<ERR word: unknown command>>>`. The replies of `ping` and `reboot` are unframed for compatibility with existing host tools.
 
-`readconfig` and `readsettings` return the files saved in the filesystem. They show a change sent with `sendconfig` or `sendsettings` only after `writeconfig` or `writesettings`.
+`readconfig` and `readsettings` return the values that the device loads at boot (the files of the filesystem, with the values saved in NVS over them, see [Filesystem](filesystem.md)). They show a change sent with `sendconfig` or `sendsettings` only after `writeconfig` or `writesettings`.
 
 ### Configuration and settings keys
 
@@ -101,7 +101,7 @@ Each value must be a number or a string. The device ignores entries with another
 `sendconfig` and `sendsettings` change the values in memory only. To save a change and apply it, send the commands in this order and wait for the reply of each one:
 
 1. `sendconfig` or `sendsettings` with the new values.
-2. `writeconfig` or `writesettings`, which saves the values to `config.json` or `settings.json`.
+2. `writeconfig` or `writesettings`, which saves the values in NVS.
 3. `reboot`, which restarts the device with the saved values.
 
 The network configuration (`wifiSSID`, `wifiPSK`, `APpasswd` and `persistentAP`) and the device name (`device` and `id`) take effect only after the reboot. Settings read by the firmware in `setup()` also need it, unless the firmware registers a handler with `set_settings_changed_handler()`, which `writesettings` calls.
@@ -154,7 +154,7 @@ Each module logs with its own tag, and `start()` applies the debug level to all 
 | Tag | Module |
 |-----|--------|
 | `puara-module` | Startup (`puara.cpp`) |
-| `puara-config` | `config.json` and `settings.json` |
+| `puara-config` | Configuration, settings and NVS |
 | `puara-filesystem` | LittleFS and SPIFFS |
 | `puara-mdns` | mDNS |
 | `puara-serial` | Serial monitor and commands |

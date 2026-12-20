@@ -84,9 +84,9 @@ bool is_config_key(const char* key)
 }
 
 // cJSON_Print allocates the returned buffer, which must be released with cJSON_free.
-std::string print_json(cJSON* root)
+std::string print_json(cJSON* root, bool indent)
 {
-  char* printed = cJSON_Print(root);
+  char* printed = indent ? cJSON_Print(root) : cJSON_PrintUnformatted(root);
   if(printed == nullptr)
     return {};
   std::string contents{printed};
@@ -201,15 +201,23 @@ bool JSONSettings::removeVar(const std::string& varName)
 }
 
 void JSONSettings::read_config_json()
-{ // Deserialize
-
-  std::string contents = fs.read_file("/config.json");
-  read_config_json_internal(contents);
+{
+  if(load_config())
+    print_config();
+  else
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: no configuration in NVS or in /config.json");
 }
 
 JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
 {
   JSONReadResult result;
+  if(apply_config_json(contents, result))
+    print_config();
+  return result;
+}
+
+bool JSONSettings::apply_config_json(const std::string& contents, JSONReadResult& result)
+{
   ESP_LOGI(PUARA_CONFIG_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
   if(root == nullptr)
@@ -217,7 +225,7 @@ JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
     ESP_LOGE(PUARA_CONFIG_TAG,"json: could not parse the configuration, keeping the current values");
     result.ok = false;
     result.error = "invalid JSON";
-    return result;
+    return false;
   }
   if(!cJSON_IsObject(root))
   {
@@ -225,7 +233,7 @@ JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
     cJSON_Delete(root);
     result.ok = false;
     result.error = "expected a JSON object";
-    return result;
+    return false;
   }
 
   // Keys that do not belong to config.json, such as the OSC keys that moved to
@@ -271,6 +279,29 @@ JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
     result.error = "no valid configuration key";
   }
 
+  cJSON_Delete(root);
+
+  std::stringstream tempBuf;
+  tempBuf << config.device << "_" << std::setfill('0') << std::setw(3) << config.id;
+  config.dmiName = tempBuf.str();
+  return true;
+}
+
+bool JSONSettings::load_config()
+{
+  JSONReadResult result;
+  bool loaded = false;
+  const std::string defaults = fs.read_file("/config.json");
+  if(!defaults.empty())
+    loaded = apply_config_json(defaults, result);
+  const std::string saved = storage.load(PuaraStorage::Document::config);
+  if(!saved.empty())
+    loaded = apply_config_json(saved, result) || loaded;
+  return loaded;
+}
+
+void JSONSettings::print_config() const
+{
   std::cout << "device: " << config.device << "\n"
             << "id: " << config.id << "\n"
             << "author: " << config.author << "\n"
@@ -280,25 +311,36 @@ JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
             << "wifiPSK: " << config.wifiPSK << "\n"
             << "persistentAP: " << config.persistentAP << "\n"
             << std::endl;
-
-  cJSON_Delete(root);
-
-  std::stringstream tempBuf;
-  tempBuf << config.device << "_" << std::setfill('0') << std::setw(3) << config.id;
-  config.dmiName = tempBuf.str();
   std::cout << "Device unique name defined: " << config.dmiName.c_str() << std::endl;
-  return result;
+}
+
+std::string JSONSettings::saved_config_json()
+{
+  DeviceConfiguration saved_config{};
+  JSONSettings saved{saved_config, fs, storage};
+  if(!saved.load_config())
+    return {};
+  return saved.config_to_json(true);
 }
 
 void JSONSettings::read_settings_json()
 {
-  std::string contents = fs.read_file("/settings.json");
-  read_settings_json_internal(contents);
+  if(load_settings())
+    print_settings();
+  else
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: no settings in NVS or in /settings.json");
 }
 
 JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, bool merge)
 {
   JSONReadResult result;
+  if(apply_settings_json(contents, merge, result))
+    print_settings();
+  return result;
+}
+
+bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, JSONReadResult& result)
+{
   // Now parse the JSON
   ESP_LOGI(PUARA_CONFIG_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
@@ -307,7 +349,7 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     ESP_LOGE(PUARA_CONFIG_TAG,"json: could not parse the settings, keeping the current values");
     result.ok = false;
     result.error = "invalid JSON";
-    return result;
+    return false;
   }
 
   ESP_LOGI(PUARA_CONFIG_TAG,"json: Parse settings information");
@@ -318,7 +360,7 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     cJSON_Delete(root);
     result.ok = false;
     result.error = "expected a \"settings\" array";
-    return result;
+    return false;
   }
 
   if(!merge)
@@ -376,9 +418,29 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     }
   }
 
-  // Print acquired data
+  cJSON_Delete(root);
+  return true;
+}
+
+bool JSONSettings::load_settings()
+{
+  JSONReadResult result;
+  bool loaded = false;
+  const std::string defaults = fs.read_file("/settings.json");
+  if(!defaults.empty())
+    loaded = apply_settings_json(defaults, false, result);
+  // The saved settings replace the defaults with the same name and keep the others,
+  // so a setting added to settings.json appears after an upload of the filesystem.
+  const std::string saved = storage.load(PuaraStorage::Document::settings);
+  if(!saved.empty())
+    loaded = apply_settings_json(saved, loaded, result) || loaded;
+  return loaded;
+}
+
+void JSONSettings::print_settings() const
+{
   std::cout << "\nModule-specific settings:\n\n";
-  for(auto it : variables)
+  for(const auto& it : variables)
   {
     std::cout << it.name << ": ";
     if(it.type == "text")
@@ -391,50 +453,55 @@ JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, 
     }
   }
   std::cout << std::endl;
+}
 
+std::string JSONSettings::saved_settings_json()
+{
+  DeviceConfiguration unused{};
+  JSONSettings saved{unused, fs, storage};
+  if(!saved.load_settings())
+    return {};
+  return saved.settings_to_json(true);
+}
+
+std::string JSONSettings::config_to_json(bool indent) const
+{
+  cJSON* root = cJSON_CreateObject();
+  cJSON_AddItemToObject(root, "device", cJSON_CreateString(config.device.c_str()));
+  cJSON_AddItemToObject(root, "id", cJSON_CreateNumber(config.id));
+  cJSON_AddItemToObject(root, "author", cJSON_CreateString(config.author.c_str()));
+  cJSON_AddItemToObject(root, "institution", cJSON_CreateString(config.institution.c_str()));
+  cJSON_AddItemToObject(root, "APpasswd", cJSON_CreateString(config.APpasswd.c_str()));
+  cJSON_AddItemToObject(root, "wifiSSID", cJSON_CreateString(config.wifiSSID.c_str()));
+  cJSON_AddItemToObject(root, "wifiPSK", cJSON_CreateString(config.wifiPSK.c_str()));
+  cJSON_AddItemToObject(root, "persistentAP", cJSON_CreateNumber(config.persistentAP));
+  std::string contents = print_json(root, indent);
   cJSON_Delete(root);
-  return result;
+  return contents;
+}
+
+std::string JSONSettings::settings_to_json(bool indent) const
+{
+  cJSON* root = cJSON_CreateObject();
+  cJSON* settings = cJSON_CreateArray();
+  cJSON_AddItemToObject(root, "settings", settings);
+  for(const auto& it : variables)
+  {
+    cJSON* setting = cJSON_CreateObject();
+    cJSON_AddItemToArray(settings, setting);
+    cJSON_AddItemToObject(setting, "name", cJSON_CreateString(it.name.c_str()));
+    if(it.type == "text")
+      cJSON_AddItemToObject(setting, "value", cJSON_CreateString(it.textValue.c_str()));
+    else
+      cJSON_AddItemToObject(setting, "value", cJSON_CreateNumber(it.numberValue));
+  }
+  std::string contents = print_json(root, indent);
+  cJSON_Delete(root);
+  return contents;
 }
 
 bool JSONSettings::write_config_json()
 {
-
-  cJSON* device_json = NULL;
-  cJSON* id_json = NULL;
-  cJSON* author_json = NULL;
-  cJSON* institution_json = NULL;
-  cJSON* APpasswd_json = NULL;
-  cJSON* wifiSSID_json = NULL;
-  cJSON* wifiPSK_json = NULL;
-  cJSON* persistentAP_json = NULL;
-
-  cJSON* root = cJSON_CreateObject();
-
-  device_json = cJSON_CreateString(config.device.c_str());
-  cJSON_AddItemToObject(root, "device", device_json);
-
-  id_json = cJSON_CreateNumber(config.id);
-  cJSON_AddItemToObject(root, "id", id_json);
-
-  author_json = cJSON_CreateString(config.author.c_str());
-  cJSON_AddItemToObject(root, "author", author_json);
-
-  institution_json = cJSON_CreateString(config.institution.c_str());
-  cJSON_AddItemToObject(root, "institution", institution_json);
-
-  APpasswd_json = cJSON_CreateString(config.APpasswd.c_str());
-  cJSON_AddItemToObject(root, "APpasswd", APpasswd_json);
-
-  wifiSSID_json = cJSON_CreateString(config.wifiSSID.c_str());
-  cJSON_AddItemToObject(root, "wifiSSID", wifiSSID_json);
-
-  wifiPSK_json = cJSON_CreateString(config.wifiPSK.c_str());
-  cJSON_AddItemToObject(root, "wifiPSK", wifiPSK_json);
-
-  persistentAP_json = cJSON_CreateNumber(config.persistentAP);
-  cJSON_AddItemToObject(root, "persistentAP", persistentAP_json);
-
-
   std::cout << "\njson: Data stored:\n"
             << "\ndevice: " << config.device << "\n"
             << "id: " << config.id << "\n"
@@ -446,59 +513,27 @@ bool JSONSettings::write_config_json()
             << "persistentAP: " << config.persistentAP << "\n"
             << std::endl;
 
-  // Save to config.json
   ESP_LOGI(PUARA_CONFIG_TAG,"write_config_json: Serializing json");
-  std::string contents = print_json(root);
-  ESP_LOGI(PUARA_CONFIG_TAG,"write_config_json: Delete json entity");
-  cJSON_Delete(root);
+  const std::string contents = config_to_json();
   if(contents.empty())
   {
     ESP_LOGE(PUARA_CONFIG_TAG,"write_config_json: could not serialize the configuration");
     return false;
   }
-
-  return fs.write_file("/config.json", contents);
-
+  return storage.save(PuaraStorage::Document::config, contents);
 }
 
 bool JSONSettings::write_settings_json()
 {
-  cJSON* root = cJSON_CreateObject();
-  cJSON* settings = cJSON_CreateArray();
-  cJSON* setting = NULL;
-  cJSON* data = NULL;
-  cJSON_AddItemToObject(root, "settings", settings);
-
-  for(auto it : variables)
-  {
-    setting = cJSON_CreateObject();
-    cJSON_AddItemToArray(settings, setting);
-    data = cJSON_CreateString(it.name.c_str());
-    cJSON_AddItemToObject(setting, "name", data);
-    if(it.type == "text")
-    {
-      data = cJSON_CreateString(it.textValue.c_str());
-    }
-    else if(it.type == "number")
-    {
-      data = cJSON_CreateNumber(it.numberValue);
-    }
-    cJSON_AddItemToObject(setting, "value", data);
-  }
-
-  // Save to settings.json
   ESP_LOGI(PUARA_CONFIG_TAG,"write_settings_json: Serializing json");
-  std::string contents = print_json(root);
-  ESP_LOGI(PUARA_CONFIG_TAG,"write_settings_json: Delete json entity");
-  cJSON_Delete(root);
+  const std::string contents = settings_to_json();
   if(contents.empty())
   {
     ESP_LOGE(PUARA_CONFIG_TAG,"write_settings_json: could not serialize the settings");
     return false;
   }
 
-  ESP_LOGI(PUARA_CONFIG_TAG,"Filesystem: Saving file");
-  if(!fs.write_file("/settings.json", contents))
+  if(!storage.save(PuaraStorage::Document::settings, contents))
   {
     return false;
   }

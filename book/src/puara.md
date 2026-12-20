@@ -133,7 +133,7 @@ Unmounts the device's filesystem. Useful before deep sleep or when filesystem ac
 void read_config_json();
 ```
 
-Reads the device configuration from the `config.json` file stored in the filesystem. This includes device name, ID, author, institution, and WiFi credentials.
+Reads the device configuration (device name, ID, author, institution, and WiFi credentials). The `config.json` file of the filesystem gives the defaults, and the configuration saved in NVS replaces them (see [Filesystem](filesystem.md)).
 
 #### `write_config_json()`
 
@@ -141,7 +141,7 @@ Reads the device configuration from the `config.json` file stored in the filesys
 void write_config_json();
 ```
 
-Writes the current device configuration to the `config.json` file in the filesystem.
+Saves the current device configuration in NVS. The `config.json` file of the filesystem does not change.
 
 #### `read_settings_json()`
 
@@ -149,7 +149,7 @@ Writes the current device configuration to the `config.json` file in the filesys
 void read_settings_json();
 ```
 
-Reads user-defined settings from the `settings.json` file stored in the filesystem.
+Reads the user-defined settings. The `settings.json` file of the filesystem gives the defaults, and the settings saved in NVS replace the ones with the same name.
 
 #### `write_settings_json()`
 
@@ -157,7 +157,7 @@ Reads user-defined settings from the `settings.json` file stored in the filesyst
 void write_settings_json();
 ```
 
-Writes the current user-defined settings to the `settings.json` file in the filesystem.
+Saves the current user-defined settings in NVS. The `settings.json` file of the filesystem does not change.
 
 #### `set_settings_changed_handler()`
 
@@ -301,7 +301,7 @@ void setVarText(std::string varName, std::string value);
 
 Set the value of a setting. If no setting has this name, the function creates it. If the setting exists with the other type, it takes the new type and value.
 
-The change stays in memory, and the settings page of the web interface shows it. To keep it after a reboot, call `write_settings_json()`, which saves every setting to `settings.json` and calls the handler registered with `set_settings_changed_handler()`.
+The change stays in memory, and the settings page of the web interface shows it. To keep it after a reboot, call `write_settings_json()`, which saves every setting and calls the handler registered with `set_settings_changed_handler()`.
 
 ```cpp
 // keep a calibration value between sessions
@@ -321,7 +321,7 @@ Writing to flash takes time and wears the memory, so save after a change (at the
 bool removeVar(std::string varName);
 ```
 
-Removes a setting. Call `write_settings_json()` to remove it from `settings.json` too.
+Removes a setting. Call `write_settings_json()` to remove it from the saved settings too. A setting defined in `settings.json` comes back with its default value at the next boot.
 
 **Parameters:**
 - `varName`: The name of the setting to remove.

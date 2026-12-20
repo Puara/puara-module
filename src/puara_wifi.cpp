@@ -2,9 +2,9 @@
 
 #include "puara_config.hpp"
 #include "puara_logger.hpp"
+#include "puara_storage.hpp"
 
 #include <esp_idf_version.h>
-#include <nvs_flash.h>
 
 #include <algorithm>
 #include <cstring>
@@ -223,14 +223,8 @@ void WiFi::start_wifi()
   this->wifi_config_ap.ap.max_connection = PuaraAPI::max_connection;
   this->wifi_config_ap.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
 
-  // Initialize NVS
-  esp_err_t ret = nvs_flash_init();
-  if(ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
-  {
-    ESP_ERROR_CHECK(nvs_flash_erase());
-    ret = nvs_flash_init();
-  }
-  ESP_ERROR_CHECK(ret);
+  // The WiFi driver keeps its configuration in NVS
+  ESP_ERROR_CHECK(PuaraStorage::init());
 
   ESP_LOGI(PUARA_WIFI_TAG,"startWifi: Starting WiFi config");
   this->connect_counter = 0;

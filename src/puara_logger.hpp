@@ -9,7 +9,7 @@ inline constexpr const char* PUARA_TAG = "puara-module";
 
 // One tag per module, so that the log level of each module can be set on its own
 // (for example esp_log_level_set("puara-wifi", ESP_LOG_DEBUG)).
-inline constexpr const char* PUARA_CONFIG_TAG = "puara-config";         // config.json and settings.json
+inline constexpr const char* PUARA_CONFIG_TAG = "puara-config";         // configuration, settings and NVS
 inline constexpr const char* PUARA_FILESYSTEM_TAG = "puara-filesystem"; // LittleFS and SPIFFS
 inline constexpr const char* PUARA_MDNS_TAG = "puara-mdns";
 inline constexpr const char* PUARA_SERIAL_TAG = "puara-serial";
