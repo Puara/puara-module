@@ -44,6 +44,18 @@ The web pages are stored in the `data` directory of your project. The `puara-mod
 
 The `style.css` file in the `data` directory controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.
 
+The default style follows the SAT application theme of LivePose and Koaia (a sidebar for navigation, the DM Sans font when the computer has it, and the light or dark palette of the operating system). The colours are CSS variables at the top of `style.css`, so a project can change its accent colour by editing `--accent`. On screens narrower than 600 pixels (most phones), the sidebar becomes a bar at the top of the page.
+
+The firmware generates part of the markup, and `style.css` styles it with these classes:
+
+| Class | Generated for |
+|-------|---------------|
+| `row`, `col-25`, `col-75` | Each variable of the settings page |
+| `network`, `ssid`, `meta` | Each network of the scan page |
+| `dot`, `dot on` | The connection indicator of `%STATUS%` on the config page |
+
+The firmware escapes the text it writes into a page (the device name, the SSIDs, the password, the author, the institution, and the names and values of settings), so this text can contain characters such as `<`, `"` or `%`.
+
 ---
 
 ## Customizing Web Pages

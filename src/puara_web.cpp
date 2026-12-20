@@ -174,25 +174,25 @@ std::string Webserver::prepare_index()
   ESP_LOGI(PUARA_WEB_TAG,"http : Reading index file");
   std::string contents = fs.read_file("/index.html");
   // Put the module info on the HTML before send response
-  find_and_replace("%DMINAME%", config.dmiName, contents);
+  find_and_replace("%DMINAME%", htmlEscape(config.dmiName), contents);
   if(wifi.StaIsConnected)
   {
     find_and_replace(
         "%STATUS%",
-        "Currently connected on "
-        "<strong style=\"color:Tomato;\">"
-            + config.wifiSSID + "</strong> network",
+        "<span class=\"dot on\"></span>Connected to <strong>"
+            + htmlEscape(config.wifiSSID) + "</strong>",
         contents);
   }
   else
   {
-    find_and_replace("%STATUS%", "Currently not connected to any network", contents);
+    find_and_replace(
+        "%STATUS%", "<span class=\"dot\"></span>Not connected to a network", contents);
   }
-  find_and_replace("%CURRENTSSID%", wifi.currentSSID, contents);
-  find_and_replace("%CURRENTPSK%", config.wifiPSK, contents);
+  find_and_replace("%CURRENTSSID%", htmlEscape(wifi.currentSSID), contents);
+  find_and_replace("%CURRENTPSK%", htmlEscape(config.wifiPSK), contents);
   checkmark("%CURRENTPERSISTENT%", config.persistentAP, contents);
-  find_and_replace("%DEVICENAME%", config.device, contents);
-  find_and_replace("%CURRENTSSID2%", config.wifiSSID, contents);
+  find_and_replace("%DEVICENAME%", htmlEscape(config.device), contents);
+  find_and_replace("%CURRENTSSID2%", htmlEscape(config.wifiSSID), contents);
   find_and_replace("%CURRENTIP%", wifi.currentSTA_IP, contents);
   find_and_replace("%CURRENTAPIP%", wifi.currentAP_IP, contents);
   find_and_replace("%CURRENTSTAMAC%", wifi.currentSTA_MAC, contents);
@@ -200,8 +200,8 @@ std::string Webserver::prepare_index()
   std::ostringstream tempBuf;
   tempBuf << std::setfill('0') << std::setw(3) << std::hex << config.id;
   find_and_replace("%MODULEID%", tempBuf.str(), contents);
-  find_and_replace("%MODULEAUTH%", config.author, contents);
-  find_and_replace("%MODULEINST%", config.institution, contents);
+  find_and_replace("%MODULEAUTH%", htmlEscape(config.author), contents);
+  find_and_replace("%MODULEINST%", htmlEscape(config.institution), contents);
   // Pages written for older versions (such as the template data folders) may still
   // show the firmware version, which no longer exists.
   find_and_replace("%MODULEVER%", "", contents);
@@ -235,8 +235,8 @@ esp_err_t Webserver::settings_get_handler(httpd_req_t* req)
           "type=\"text\" "
           "id=\"%PARAMETER%\" name=\"%PARAMETER%\" "
           "value=\"%PARAMETERVALUE%\"></div></div>";
-      find_and_replace("%PARAMETERVALUE%", it.textValue, chunk);
-      find_and_replace("%PARAMETER%", it.name, chunk);
+      find_and_replace("%PARAMETERVALUE%", htmlEscape(it.textValue), chunk);
+      find_and_replace("%PARAMETER%", htmlEscape(it.name), chunk);
     }
     else if(it.type == "number")
     {
@@ -266,7 +266,7 @@ esp_err_t Webserver::settings_get_handler(httpd_req_t* req)
 
       // 5. Pass the formatted string, not the raw number
       find_and_replace("%PARAMETERVALUE%", valStr, chunk);
-      find_and_replace("%PARAMETER%", it.name, chunk);
+      find_and_replace("%PARAMETER%", htmlEscape(it.name), chunk);
     }
     settings.append(chunk);
   }
@@ -363,10 +363,26 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
   const char* resp_str = (const char*)req->user_ctx;
   std::string requested_path = std::string{resp_str};
   ESP_LOGI(PUARA_WEB_TAG,"http : Reading scan.html file");
-  std::ifstream in(resp_str);
   std::string contents = fs.read_file(requested_path);
   wifi.wifi_scan();
-  find_and_replace("%SSIDS%", wifi.wifiAvailableSsid, contents);
+  std::string networks;
+  for(const auto& network : wifi.scan_results)
+  {
+    if(network.ssid.empty())
+    {
+      continue;
+    }
+    // The <br> keeps one network per line on pages that use an older style.css.
+    networks += "<a class=\"network\" href=\"/\"><span class=\"ssid\">"
+                + htmlEscape(network.ssid) + "</span> <span class=\"meta\">(RSSI "
+                + std::to_string(network.rssi) + " dBm, channel "
+                + std::to_string(network.channel) + ")</span></a><br>";
+  }
+  if(networks.empty())
+  {
+    networks = "<p>No network found.</p>";
+  }
+  find_and_replace("%SSIDS%", networks, contents);
   httpd_resp_sendstr(req, contents.c_str());
 
   return ESP_OK;
