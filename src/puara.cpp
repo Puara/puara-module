@@ -7,15 +7,13 @@ Edu Meneses (2022) - https://www.edumeneses.com
 
 - event_handler, wifi_init_sta, and start_wifi were modified from
   https://github.com/espressif/esp-idf/tree/master/examples/wifi/getting_started/station
-- mount_spiffs, and unmount_spiffs were modified from
-  https://github.com/espressif/esp-idf/tree/master/examples/storage
 
 */
 
 #include "puara_config.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 #include "puara_mdns.hpp"
 #include "puara_serial.hpp"
 #include "puara_web.hpp"
@@ -33,12 +31,11 @@ struct PuaraGlobal
 {
   PuaraAPI::DeviceConfiguration config;
   PuaraAPI::Device device;
-  PuaraAPI::PuaraFileSystem fs;
   PuaraAPI::PuaraStorage storage;
-  PuaraAPI::JSONSettings settings{config, fs, storage};
-  PuaraAPI::Serial serial{config, device, fs, settings};
+  PuaraAPI::JSONSettings settings{config, storage};
+  PuaraAPI::Serial serial{config, device, settings};
   PuaraAPI::WiFi wifi{config};
-  PuaraAPI::Webserver webserver{config, device, fs, settings, wifi};
+  PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
 
   PuaraGlobal() { }
@@ -130,13 +127,22 @@ std::string Puara::staIP()
   return g_puara.wifi.currentSTA_IP;
 }
 
-void Puara::mount()
+void Puara::mount() { }
+void Puara::unmount() { }
+
+void Puara::set_default_config_json(std::string_view json)
 {
-  return g_puara.fs.mount();
+  g_puara.settings.default_config_json = json;
 }
-void Puara::unmount()
+
+void Puara::set_default_settings_json(std::string_view json)
 {
-  return g_puara.fs.unmount();
+  g_puara.settings.default_settings_json = json;
+}
+
+bool Puara::factory_reset()
+{
+  return g_puara.settings.factory_reset();
 }
 
 void Puara::read_config_json()

@@ -1,5 +1,5 @@
 #include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 
 #include "puara_config.hpp"
 #include "puara_utils.hpp"
@@ -9,7 +9,6 @@
 
 #include <cerrno>
 #include <cstdlib>
-#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -71,7 +70,7 @@ bool read_bool_field(cJSON* root, const char* key, bool& target)
   return true;
 }
 
-// Keys of config.json. cJSON_GetObjectItem ignores case, so the comparison does too.
+// Keys of the configuration. cJSON_GetObjectItem ignores case, so the comparison does too.
 constexpr const char* config_keys[] = {"device",   "id",       "author",  "institution",
                                        "APpasswd", "wifiSSID", "wifiPSK", "persistentAP"};
 
@@ -207,7 +206,7 @@ void JSONSettings::read_config_json()
   if(load_config())
     print_config();
   else
-    ESP_LOGE(PUARA_CONFIG_TAG,"json: no configuration in NVS or in /config.json");
+    ESP_LOGE(PUARA_CONFIG_TAG,"json: could not apply the configuration");
 }
 
 JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
@@ -238,8 +237,8 @@ bool JSONSettings::apply_config_json(const std::string& contents, JSONReadResult
     return false;
   }
 
-  // Keys that do not belong to config.json, such as the OSC keys that moved to
-  // settings.json, are reported instead of being dropped silently.
+  // Keys that do not belong to the configuration, such as the OSC keys that moved to
+  // the settings, are reported instead of being dropped silently.
   int applied = 0;
   cJSON* item = nullptr;
   cJSON_ArrayForEach(item, root)
@@ -293,9 +292,9 @@ bool JSONSettings::load_config()
 {
   JSONReadResult result;
   bool loaded = false;
-  const std::string defaults = fs.read_file("/config.json");
-  if(!defaults.empty())
-    loaded = apply_config_json(defaults, result);
+  loaded = apply_config_json(std::string{builtin_config_json}, result);
+  if(!default_config_json.empty())
+    loaded = apply_config_json(default_config_json, result) || loaded;
   const std::string saved = storage.load(PuaraStorage::Document::config);
   if(!saved.empty())
     loaded = apply_config_json(saved, result) || loaded;
@@ -319,7 +318,7 @@ void JSONSettings::print_config() const
 std::string JSONSettings::saved_config_json()
 {
   DeviceConfiguration saved_config{};
-  JSONSettings saved{saved_config, fs, storage};
+  JSONSettings saved{saved_config, storage, default_config_json, default_settings_json};
   if(!saved.load_config())
     return {};
   return saved.config_to_json(true);
@@ -330,7 +329,7 @@ void JSONSettings::read_settings_json()
   if(load_settings())
     print_settings();
   else
-    ESP_LOGE(PUARA_CONFIG_TAG,"json: no settings in NVS or in /settings.json");
+    ESP_LOGI(PUARA_CONFIG_TAG,"json: no settings (the sketch sets no default and NVS has none)");
 }
 
 JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, bool merge)
@@ -428,11 +427,10 @@ bool JSONSettings::load_settings()
 {
   JSONReadResult result;
   bool loaded = false;
-  const std::string defaults = fs.read_file("/settings.json");
-  if(!defaults.empty())
-    loaded = apply_settings_json(defaults, false, result);
+  if(!default_settings_json.empty())
+    loaded = apply_settings_json(default_settings_json, false, result);
   // The saved settings replace the defaults with the same name and keep the others,
-  // so a setting added to settings.json appears after an upload of the filesystem.
+  // so a setting added to the defaults of the sketch appears after a firmware update.
   const std::string saved = storage.load(PuaraStorage::Document::settings);
   if(!saved.empty())
     loaded = apply_settings_json(saved, loaded, result) || loaded;
@@ -460,7 +458,7 @@ void JSONSettings::print_settings() const
 std::string JSONSettings::saved_settings_json()
 {
   DeviceConfiguration unused{};
-  JSONSettings saved{unused, fs, storage};
+  JSONSettings saved{unused, storage, default_config_json, default_settings_json};
   if(!saved.load_settings())
     return {};
   return saved.settings_to_json(true);
@@ -523,6 +521,20 @@ bool JSONSettings::write_config_json()
     return false;
   }
   return storage.save(PuaraStorage::Document::config, contents);
+}
+
+bool JSONSettings::factory_reset()
+{
+  if(!storage.erase())
+    return false;
+  config = DeviceConfiguration{};
+  variables.clear();
+  variables_fields.clear();
+  load_config();
+  load_settings();
+  if(this->on_settings_changed)
+    this->on_settings_changed();
+  return true;
 }
 
 bool JSONSettings::write_settings_json()

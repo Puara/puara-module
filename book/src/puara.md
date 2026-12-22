@@ -1,6 +1,6 @@
 # Puara API Documentation
 
-The `Puara` object is the main entry point for using the `puara-module` library. It provides a simple interface for managing the different modules of the library, including WiFi, filesystem, web server, and more.
+The `Puara` object is the main entry point for using the `puara-module` library. It provides a simple interface for managing the different modules of the library, including WiFi, the web server, the configuration and the settings, and more.
 
 ---
 
@@ -24,8 +24,7 @@ void setup() {
 ```
 
 The `start()` method initializes the following:
-*   Filesystem
-*   Configuration and settings (from the JSON files)
+*   Configuration and settings (the defaults of the sketch, then the values saved in NVS)
 *   WiFi (in STA-AP, AP or STA mode)
 *   Web server
 *   Serial listening
@@ -107,25 +106,27 @@ This function does nothing and will be removed in a future release (see `version
 
 ### Filesystem
 
-#### `mount()`
+#### `mount()` and `unmount()`
 
 ```cpp
 void mount();
-```
-
-Mounts the device's filesystem (LittleFS or SPIFFS). This is automatically called by `start()`, but can be used manually if needed.
-
-#### `unmount()`
-
-```cpp
 void unmount();
 ```
 
-Unmounts the device's filesystem. Useful before deep sleep or when filesystem access is no longer needed.
+puara-module no longer uses a filesystem, and these functions do nothing. They will be removed in a future release (see [Configuration and Settings](storage.md#updating-a-project-that-used-a-filesystem)).
 
 ---
 
 ### Configuration Management
+
+#### `set_default_config_json()` and `set_default_settings_json()`
+
+```cpp
+void set_default_config_json(std::string_view json);
+void set_default_settings_json(std::string_view json);
+```
+
+Give the default configuration and settings of the sketch, in the format of the serial commands. Call them before `start()`. A default configuration can give only some keys, and the others keep their built-in value (see [Configuration and Settings](storage.md)).
 
 #### `read_config_json()`
 
@@ -133,7 +134,7 @@ Unmounts the device's filesystem. Useful before deep sleep or when filesystem ac
 void read_config_json();
 ```
 
-Reads the device configuration (device name, ID, author, institution, and WiFi credentials). The `config.json` file of the filesystem gives the defaults, and the configuration saved in NVS replaces them (see [Filesystem](filesystem.md)).
+Reads the device configuration (device name, ID, author, institution, and WiFi credentials). The built-in configuration and the defaults of the sketch come first, and the configuration saved in NVS replaces them (see [Configuration and Settings](storage.md)).
 
 #### `write_config_json()`
 
@@ -141,7 +142,7 @@ Reads the device configuration (device name, ID, author, institution, and WiFi c
 void write_config_json();
 ```
 
-Saves the current device configuration in NVS. The `config.json` file of the filesystem does not change.
+Saves the current device configuration in NVS. The defaults of the sketch do not change.
 
 #### `read_settings_json()`
 
@@ -149,7 +150,7 @@ Saves the current device configuration in NVS. The `config.json` file of the fil
 void read_settings_json();
 ```
 
-Reads the user-defined settings. The `settings.json` file of the filesystem gives the defaults, and the settings saved in NVS replace the ones with the same name.
+Reads the user-defined settings. The defaults of the sketch come first, and the settings saved in NVS replace the ones with the same name.
 
 #### `write_settings_json()`
 
@@ -157,7 +158,15 @@ Reads the user-defined settings. The `settings.json` file of the filesystem give
 void write_settings_json();
 ```
 
-Saves the current user-defined settings in NVS. The `settings.json` file of the filesystem does not change.
+Saves the current user-defined settings in NVS. The defaults of the sketch do not change.
+
+#### `factory_reset()`
+
+```cpp
+bool factory_reset();
+```
+
+Erases the configuration and the settings saved in NVS, and applies the defaults. The WiFi keeps its current network until the next reboot. Returns `false`, and changes nothing, when NVS could not erase the saved values.
 
 #### `set_settings_changed_handler()`
 
@@ -321,7 +330,7 @@ Writing to flash takes time and wears the memory, so save after a change (at the
 bool removeVar(std::string varName);
 ```
 
-Removes a setting. Call `write_settings_json()` to remove it from the saved settings too. A setting defined in `settings.json` comes back with its default value at the next boot.
+Removes a setting. Call `write_settings_json()` to remove it from the saved settings too. A setting of `set_default_settings_json()` comes back with its default value at the next boot.
 
 **Parameters:**
 - `varName`: The name of the setting to remove.

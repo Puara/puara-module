@@ -23,11 +23,11 @@ The **Config Page** is the main page of the web interface, allowing you to manag
 ### Important Notes
 
 - After making changes, click **"Close and Reboot"** to restart the device and apply the changes.
-- See the [config.json](../../data/config.json) file for all available parameters.
+- The table below lists all the parameters of the configuration.
 
-### `config.json`
+### Default configuration
 
-You can modify configuration values directly in the source file, then build and upload the filesystem. The `/data/config.json` file gives the default configuration of your device, and the values saved from the config page replace it (see [Filesystem](filesystem.md)):
+The sketch gives the default configuration of your device (in `src/puara_defaults.h` for our templates), and the values saved from the config page replace it (see [Configuration and Settings](storage.md)). A change of a default takes effect after a firmware upload, on a device that has not saved this value:
 
 ```json
 {
@@ -78,9 +78,9 @@ The **Settings Page** allows you to view and modify custom application variables
 
 ### Features
 
-- **View variables**: See all user-defined settings from `settings.json`.
-- **Modify values**: Change values directly via the web interface. Changes persist after a reboot and after an upload of the filesystem.
-- **Add/remove fields**: Edit the [settings.json](../../data/settings.json) file directly, maintaining the `name:value` structure, then rebuild and upload the filesystem.
+- **View variables**: See all the settings of the device.
+- **Modify values**: Change values directly via the web interface. Changes persist after a reboot and after a firmware upload.
+- **Add/remove fields**: Edit the default settings of the sketch (`src/puara_defaults.h` in our templates), keeping the `name` and `value` structure, then build and upload the firmware. A setting removed from the defaults stays on a device that saved it, until a factory reset (see [Configuration and Settings](storage.md#factory-reset)).
 
 ### Accessing Variables in Code
 
@@ -95,9 +95,9 @@ int my_int = puara.getVarNumber("variable_name");
 float my_float = puara.getVarNumber("variable_name");
 ```
 
-### `settings.json`
+### Default settings
 
-The `/data/settings.json` file stores custom application settings as an array of name-value pairs:
+The default settings of the sketch are an array of name-value pairs:
 
 ```json
 {

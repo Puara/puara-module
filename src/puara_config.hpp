@@ -1,10 +1,24 @@
 #pragma once
 #include <string>
+#include <string_view>
 #include <iostream>
 namespace PuaraAPI
 {
 
 inline constexpr unsigned short webserver_port = 80;
+
+// The configuration of a device whose sketch sets no default. The defaults of the sketch
+// (Puara::set_default_config_json) and then the values saved in NVS replace these values.
+inline constexpr std::string_view builtin_config_json = R"({
+    "device": "Puara",
+    "id": 1,
+    "author": "",
+    "institution": "",
+    "APpasswd": "mappings",
+    "wifiSSID": "",
+    "wifiPSK": "",
+    "persistentAP": 1
+})";
 
 enum Monitors
 {

@@ -4,12 +4,9 @@
 
  ⚠️ Download [Arduino 2.0 IDE](https://www.arduino.cc/en/software/) for build/upload of program.
 
- ⚠️ Install [Arduino-LittleFS-Upload](https://github.com/earlephilhower/arduino-littlefs-upload) for filesystem uploading.
-
  ⚠️ ESP32 board library: Open **Boards Manager** icon in Arduino 2.0 IDE, type **esp32** in the Boards Manager **search bar** and install *esp32* by *Espressif Systems*.
 
- ⚠️ Partition size options: Select any options that offer minimal partition before building the program. These options vary depending on board capabilities and can be found here: `/Tools/Partition Scheme/`. A common option is `Minimal SPIFFS` such as: `/Tools/Partition Scheme/Minimal SPIFFS`. 
- Warning: some boards simply do not have such options.
+ ⚠️ Partition table: The examples include a `partitions.csv` file, and the Arduino IDE gives this file precedence over the `/Tools/Partition Scheme/` menu. A sketch without this file uses the scheme of the menu, and the device then saves its settings in the default `nvs` partition, which holds less (see [Configuration and Settings](storage.md#nvs-partitions)).
 
 ## How to Use
 
@@ -21,33 +18,22 @@
 
 4. **Configure the board**: Ensure the `board` and `port` variables in the IDE match your board. 
 
-5. **Edit partition scheme**: Allow more space for your programs. Go to:
-- Tools/Partition Scheme/
-Select `Minimal Spiffs` or similar option. Different boards have different possibilities but generally the `Minimal Spiffs:...` option should be present.
+5. **Check the partition table**: The examples include a `partitions.csv` file with the partition table of our templates, and the Arduino IDE gives this file precedence over the **Tools/Partition Scheme** menu. Keep this file in the sketch folder (see [Configuration and Settings](storage.md#nvs-partitions)).
 
 6. **Edit the template**: You are now ready to edit the template according to your board/needs.
 
-7. **Edit the filesystem**: To modify network configurations, add or modify the available variables in the settings, go to:
-- `Sketch/Show Sketch Folder` which will open your local project folder
-- Enter `data/` folder:
-  - Modify network name (SSID) and password (PSK) configurations in config.json;
-  - Modify/Add variables in settings.json;
+7. **Edit the defaults**: To modify the network configuration, or to add and modify the variables of the settings, open the `puara_defaults.h` tab of the sketch:
+  - Modify the network name (`wifiSSID`) and password (`wifiPSK`) in `puara_default_config`.
+  - Modify or add variables in `puara_default_settings`.
   - Save your modifications.
 
-8. **Build and upload the filesystem and firmware**: Once ready, you can:
-- Use Arduino IDE to build and upload the firmware to your board.
-- Use [Arduino-LittleFS-Upload](https://github.com/earlephilhower/arduino-littlefs-upload) for the filesystem uploading:
-`[Ctrl]` + `[Shift]` + `[P]`, then "`Upload LittleFS to Pico/ESP8266/ESP32`".
-
-On macOS, press `[⌘]` + `[Shift]` + `[P]` to open the Command Palette in the Arduino IDE, then "`Upload LittleFS to Pico/ESP8266/ESP32`".
+8. **Build and upload the firmware**: Once ready, use the Arduino IDE to build and upload the firmware to your board. The web pages and the defaults are part of the firmware, so the sketch has no filesystem to upload.
 
 9. **Test your IoT device and validate communication between systems**: At this point your board should either connect to your specified network if it can find it. In either case, if it does or doesn't connect, your board will create an Access Point you can connect to directly. Use the board's IP address to communicate with it when needed. More details below.
 
-> #####  ⚠️ **Important detail for users**
-> Most Arduino or embedded projects only upload the **code** that runs on the device. However, in this project, the device also needs a **filesystem** to store important data, such as configuration files, templates, or other resources that the code relies on. These two parts—**code** and **filesystem**—serve different purposes and must be built and uploaded separately.
-> The **executable code** tells the device what to do, includes the logic, instructions, and behavior of the device such as how to read a sensor, process data, or send information over Wi-Fi.
-> The **filesystem** is like a "hard drive" for the device, where additional files are stored and can include configuration files, templates, or other resources that the code needs to function properly. In our approach, the filesystem stores a JSON file with user settings for the network configurations and some global variables that can be modified through the browser without needing to reflash the whole system.
-> 
+> #### ⚠️ **Important detail for users**
+> The firmware contains the web pages and the default configuration and settings of the device (`src/puara_defaults.h` in the templates). The values saved from the web pages or the serial port stay on the device after a firmware upload, and they take precedence over the defaults. To return a device to its defaults, send `factoryreset` in the serial monitor (see [Configuration and Settings](https://puara.github.io/puara-module/storage.html)).
+
 
 ---
 
@@ -60,7 +46,7 @@ If needed, the following sections are detailed more thoroughly in the [Puara Mod
 
 ### 1. Establishing WiFi 
 
-When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in `config.json`. 
+When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration. 
 The `puara-module` supports three modes of operation:
 
 1. **Station - Access Point (STA-AP) Mode** (Default):
@@ -86,7 +72,7 @@ Once the web server is running, you can access it in two ways:
 
 1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`). The serial monitor prints these addresses at boot. On the device network, `http://192.168.4.1` is the fastest and the most reliable address.
 
-2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). Default `config.json`values enable mDNS with the Puara_001, and browser is accessible with `puara_001.local`. 
+2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at `puara_001.local`. 
 
 Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
 Access these values in the program by using:
@@ -99,9 +85,9 @@ std::string my_string = puara.getVarText("variable_name");
 double my_number = puara.getVarNumber("variable_name");
 ```
 
-#### Making of Custom Variables in `settings.json`
+#### Making of Custom Variables
 
-The `/data/settings.json` file stores custom application settings as an array of name-value pairs:
+The default settings of a template (`puara_default_settings` in `src/puara_defaults.h`) are an array of name-value pairs:
 
 ```json
 {
@@ -117,7 +103,7 @@ The `/data/settings.json` file stores custom application settings as an array of
     ]
 }
 ```
-User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.
+Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see [Configuration and Settings](https://puara.github.io/puara-module/storage.html)).
 
 --- 
 
@@ -131,9 +117,7 @@ For more detailed documentation, please refer to the Puara Module [developer doc
 The [puara-arduino](https://github.com/Puara/puara-arduino) repository includes five Arduino sketches that demonstrate different use cases and functionalities. 
 All examples are identical to the PlatformIO templates available in [puara-module-templates](https://github.com/Puara/puara-module-templates).
 
-Each example includes a `data/` folder containing configuration files (`config.json`, `settings.json`) and web interface files (HTML and CSS). 
-
- ⚠️ **After building and uploading the firmware to your board, you must also upload the filesystem**.
+Each example keeps its default configuration and settings in `src/puara_defaults.h`, and the web pages are part of the firmware. 
 
 ---
 
@@ -213,22 +197,21 @@ Demonstrates BLE (Bluetooth Low Energy) advertising without requiring device con
 - **Broadcast without connection**: Receive data from hundreds of BLE devices simultaneously without establishing individual connections
 - **Range**: Tested with ~120 devices in a 0-150 metre range with updates every 500ms
 - **CBOR encoding**: Efficient binary encoding for minimal payload
-- **Device identification**: Each device can be assigned a unique ID via `config.json` for easy tracking
+- **Device identification**: Each device can be assigned a unique ID (`id` in `puara_defaults.h`, or on the config page) for easy tracking
 
 **Use Case**: Ideal for IoT scenarios where you need to monitor many sensor devices simultaneously (e.g., distributed sensor networks, interactive installations) and is well-suited for lower data-rate transmission.
 
 #### Getting Started with BLE Advertising
 
 1. **Build and Upload**: Build and upload the firmware to your ESP32 board
-2. **Configure Device**: Optionally modify the device name and ID in `config.json`
-3. **Upload Filesystem**: Upload the data folder using the LittleFS upload tool
-4. **Run BLE-CBOR-to-OSC Script**: 
+2. **Configure Device**: Optionally modify the device name and ID in `puara_defaults.h`
+3. **Run BLE-CBOR-to-OSC Script**: 
    - Clone the [BLE-CBOR-to-OSC repository](https://gitlab.com/sat-mtl/collaborations/2024-iot/ble-cbor-to-osc)
    - Create a Python virtual environment : `python -m venv venv`
    - Activate the venv : `source ./venv/bin/activate`
    - Install Python dependencies: `pip install -r requirements.txt`
    - Run: `python ble-cbor-to-osc.py`
-5. **Receive OSC Messages**: The script forwards BLE advertising data as OSC messages to `127.0.0.1:9001` (configurable)
+4. **Receive OSC Messages**: The script forwards BLE advertising data as OSC messages to `127.0.0.1:9001` (configurable)
 
 #### BLE Configuration
 

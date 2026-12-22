@@ -1,5 +1,5 @@
 //****************************************************************************//
-// Puara Module Manager - WiFi and file system functions                      //
+// Puara Module Manager - WiFi, web pages and settings                        //
 // Metalab - Société des Arts Technologiques (SAT)                            //
 // Input Devices and Music Interaction Laboratory (IDMIL), McGill University  //
 // Edu Meneses (2022) - https://www.edumeneses.com                            //
@@ -35,17 +35,34 @@ public:
                "nothing and will be removed in a future release.")]]
   void set_version(unsigned int user_version);
 
+  [[deprecated("puara-module no longer uses a filesystem. mount() does nothing and will "
+               "be removed in a future release.")]]
   void mount();
+  [[deprecated("puara-module no longer uses a filesystem. unmount() does nothing and will "
+               "be removed in a future release.")]]
   void unmount();
 
   /**
-   * The read functions load config.json or settings.json from the filesystem as
-   * defaults, then the values saved in NVS. The write functions save in NVS.
+   * Set the default configuration or settings of the sketch, as JSON in the format of
+   * the serial commands (see the book). Call them before start(). A configuration can
+   * give only some keys, and the others keep their built-in value.
+   */
+  void set_default_config_json(std::string_view json);
+  void set_default_settings_json(std::string_view json);
+  /**
+   * The read functions apply the defaults, then the values saved in NVS. The write
+   * functions save in NVS.
    */
   void read_config_json();
   void write_config_json();
   void read_settings_json();
   void write_settings_json();
+  /**
+   * Erase the configuration and the settings saved in NVS, and apply the defaults. The
+   * WiFi keeps its current network until the next reboot. Returns false, and changes
+   * nothing, when NVS could not erase them.
+   */
+  bool factory_reset();
 
   void set_settings_changed_handler(std::function<void()>);
 
@@ -75,8 +92,8 @@ public:
 
   /**
    * Remove a setting. Returns false when no setting has this name. Call
-   * write_settings_json() to save the change. A setting defined in settings.json comes
-   * back with its default value at the next boot.
+   * write_settings_json() to save the change. A setting of set_default_settings_json()
+   * comes back with its default value at the next boot.
    */
   bool removeVar(std::string varName);
 

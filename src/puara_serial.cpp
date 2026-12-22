@@ -3,14 +3,8 @@
 #include "puara_config.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 #include "puara_utils.hpp"
-
-#if defined(PUARA_SPIFFS)
-#include "puara_spiffs.hpp"
-#else
-#include "puara_littlefs.hpp"
-#endif
 
 #include <driver/uart.h>
 #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
@@ -22,7 +16,6 @@
 #endif
 
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <istream>
 #include <memory>
@@ -200,6 +193,20 @@ void Serial::handle_command(const std::string& line)
       send_reply(true, command);
     else
       send_reply(false, command, "could not save the settings");
+  }
+  else if(command == "factoryreset")
+  {
+    if(settings.factory_reset())
+    {
+      send_reply(true, command);
+      // the network and the AP password of the defaults apply after a reboot
+      std::cout << "\nRebooting...\n" << std::endl;
+      createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
+    }
+    else
+    {
+      send_reply(false, command, "could not erase the saved values");
+    }
   }
   else if(command == "readsettings")
   {

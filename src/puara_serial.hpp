@@ -1,6 +1,6 @@
 #pragma once
 #include "puara_config.hpp"
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
@@ -32,14 +32,12 @@ namespace PuaraAPI
 {
 struct DeviceConfiguration;
 struct Device;
-struct SPIFFS;
 struct JSONSettings;
 
 struct Serial
 {
   DeviceConfiguration& config;
   Device& device;
-  PuaraFileSystem fs;
   JSONSettings& settings;
 
   // Set default monitor as UART

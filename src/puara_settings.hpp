@@ -1,11 +1,5 @@
 #pragma once
 
-#if defined(PUARA_SPIFFS)
-#include "puara_spiffs.hpp"
-#else
-#include "puara_littlefs.hpp"
-#endif
-
 #include "puara_storage.hpp"
 
 #include <esp_err.h>
@@ -41,20 +35,26 @@ struct JSONReadResult
   std::vector<std::string> ignored;
 };
 
-struct JSONSettings // TODO: remove from puara_filesystem
+struct JSONSettings
 {
   DeviceConfiguration& config;
-  PuaraFileSystem& fs;
   PuaraStorage& storage;
 
+  // JSON documents of the sketch, in the format of the serial commands. Empty when the
+  // sketch sets no default.
+  std::string default_config_json;
+  std::string default_settings_json;
+
   // public API:
-  // Read config.json or settings.json from the filesystem as defaults, then apply the
-  // values saved in NVS over them.
+  // Apply the defaults (built-in, then those of the sketch), then the values saved in NVS.
   void read_config_json();
   // Save in NVS. Return false when the values could not be serialized or saved.
   bool write_config_json();
   void read_settings_json();
   bool write_settings_json();
+  // Erase the saved configuration and settings, then apply the defaults. Return false,
+  // and change nothing, when NVS could not erase them.
+  bool factory_reset();
 
   // The configuration and the settings that read_config_json() and
   // read_settings_json() would load, as JSON. Empty when there is none.
@@ -99,15 +99,16 @@ struct JSONSettings // TODO: remove from puara_filesystem
   // document is not valid JSON of the expected shape.
   bool apply_config_json(const std::string& contents, JSONReadResult& result);
   bool apply_settings_json(const std::string& contents, bool merge, JSONReadResult& result);
-  // Apply the defaults of the filesystem, then the values saved in NVS. Return false
+  // Apply the defaults, then the values saved in NVS. Return false
   // when neither could be applied.
   bool load_config();
   bool load_settings();
   void print_config() const;
   void print_settings() const;
-  // NVS gets compact JSON, because the 20 KB NVS partition of our templates can rewrite
-  // a settings document of about 4.7 KB only (measured on a TinyPico). The serial
-  // replies are indented.
+  // NVS gets compact JSON. On a TinyPico, the 64 KB "puara" partition of our templates
+  // can rewrite a settings document of about 29 KB, and a 20 KB default partition (for
+  // example in the schemes of the Arduino IDE) about 4.7 KB. The serial replies are
+  // indented.
   std::string config_to_json(bool indent = false) const;
   std::string settings_to_json(bool indent = false) const;
 };

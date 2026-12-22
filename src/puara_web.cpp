@@ -1,13 +1,10 @@
-// make sure to **always** include puara_logger.hpp before puara_filesystem because somewhere deep inside the dependency chain (esp32_hal.h)
-// the local log level #define overrides our define.
+// puara_logger.hpp defines LOG_LOCAL_LEVEL, so it comes before any header that includes
+// esp_log.h.
 #include "puara_logger.hpp"
-// puara_filesystem.hpp pulls in the Arduino headers, which must come before
-// esp_http_server.h (included by puara_web.hpp). lwIP defines INADDR_NONE as a macro,
-// and with Arduino core 4.0 that macro breaks the declaration of the Arduino
-// INADDR_NONE constant.
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 
 #include "puara_web.hpp"
+#include "puara_web_pages.hpp"
 
 #include "puara_config.hpp"
 #include "puara_device.hpp"
@@ -15,10 +12,9 @@
 #include "puara_utils.hpp"
 #include "puara_wifi.hpp"
 
-#include <fstream>
 #include <iomanip>
+#include <new>
 #include <iostream>
-#include <istream>
 #include <string_view>
 #include <utility>
 namespace PuaraAPI
@@ -57,9 +53,10 @@ ConfigField config_field_from_name(std::string_view name)
   return ConfigField::unknown;
 }
 
-// The settings form of a device near the NVS limit (about 4.7 KB of settings, see
-// puara_filesystem.hpp) stays below this size.
-constexpr std::size_t max_form_body = 8192;
+// The settings form of a device at the limit of the "puara" partition (about 29 KB of
+// settings, see puara_settings.hpp) stays below this size, unless many characters of the
+// values need URL encoding.
+constexpr std::size_t max_form_body = 32768;
 
 // Reads the whole body of a form submission. On failure, the caller returns ESP_FAIL,
 // which closes the connection.
@@ -71,7 +68,16 @@ bool read_form_body(httpd_req_t* req, std::string& body)
     httpd_resp_send_err(req, HTTPD_413_CONTENT_TOO_LARGE, "Form too large");
     return false;
   }
-  body.resize(req->content_len);
+  try
+  {
+    body.resize(req->content_len);
+  }
+  catch(const std::bad_alloc&)
+  {
+    ESP_LOGE(PUARA_WEB_TAG,"http : no memory for a form body of %u bytes", (unsigned)req->content_len);
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Out of memory");
+    return false;
+  }
   std::size_t received = 0;
   while(received < body.size())
   {
@@ -88,6 +94,12 @@ bool read_form_body(httpd_req_t* req, std::string& body)
     received += api_return;
   }
   return true;
+}
+
+// The pages live in flash, so the web server sends them without a copy
+esp_err_t send_page(httpd_req_t* req, std::string_view page)
+{
+  return httpd_resp_send(req, page.data(), page.size());
 }
 }
 
@@ -204,8 +216,7 @@ void Webserver::stop_webserver()
 
 std::string Webserver::prepare_index()
 {
-  ESP_LOGI(PUARA_WEB_TAG,"http : Reading index file");
-  std::string contents = fs.read_file("/index.html");
+  std::string contents{web_pages::index_html};
   // Put the module info on the HTML before send response
   find_and_replace("%DMINAME%", htmlEscape(config.dmiName), contents);
   if(wifi.StaIsConnected)
@@ -252,8 +263,7 @@ esp_err_t Webserver::index_get_handler(httpd_req_t* req)
 
 esp_err_t Webserver::settings_get_handler(httpd_req_t* req)
 {
-  ESP_LOGI(PUARA_WEB_TAG,"http : Reading settings file");
-  std::string contents = fs.read_file("/settings.html");
+  std::string contents{web_pages::settings_html};
 
   ESP_LOGI(PUARA_WEB_TAG,"settings_get_handler: Adding variables to HTML");
   std::string settings;
@@ -332,42 +342,30 @@ esp_err_t Webserver::settings_post_handler(httpd_req_t* req)
   ESP_LOGD(PUARA_WEB_TAG,"");
 
   settings.write_settings_json();
-  ESP_LOGI(PUARA_WEB_TAG,"http : Reading saved.html file");
-  std::string contents = fs.read_file("/saved.html");
-  httpd_resp_sendstr(req, contents.c_str());
+  send_page(req, web_pages::saved_html);
 
   return ESP_OK;
 }
 
 esp_err_t Webserver::get_handler(httpd_req_t* req)
 {
-  const char* resp_str = (const char*)req->user_ctx;
-  std::string requested_path = std::string{resp_str};
-  ESP_LOGI(PUARA_WEB_TAG,"http : Reading requested file %s", requested_path.c_str());
-  std::string contents = fs.read_file(requested_path);
-  httpd_resp_sendstr(req, contents.c_str());
-
-  return ESP_OK;
+  const std::string_view page = web_pages::find(static_cast<const char*>(req->user_ctx));
+  if(page.empty())
+  {
+    return httpd_resp_send_404(req);
+  }
+  return send_page(req, page);
 }
 
 esp_err_t Webserver::style_get_handler(httpd_req_t* req)
 {
-  const char* resp_str = (const char*)req->user_ctx;
-  std::string requested_path = std::string{resp_str};
-  ESP_LOGI(PUARA_WEB_TAG,"http : Reading style.css file");
-  std::string contents = fs.read_file(requested_path);
   httpd_resp_set_type(req, "text/css");
-  httpd_resp_sendstr(req, contents.c_str());
-
-  return ESP_OK;
+  return send_page(req, web_pages::style_css);
 }
 
 esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
 {
-  const char* resp_str = (const char*)req->user_ctx;
-  std::string requested_path = std::string{resp_str};
-  ESP_LOGI(PUARA_WEB_TAG,"http : Reading scan.html file");
-  std::string contents = fs.read_file(requested_path);
+  std::string contents{web_pages::scan_html};
   wifi.wifi_scan();
   std::string networks;
   for(const auto& network : wifi.scan_results)
@@ -376,11 +374,10 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
     {
       continue;
     }
-    // The <br> keeps one network per line on pages that use an older style.css.
     networks += "<a class=\"network\" href=\"/\"><span class=\"ssid\">"
                 + htmlEscape(network.ssid) + "</span> <span class=\"meta\">(RSSI "
                 + std::to_string(network.rssi) + " dBm, channel "
-                + std::to_string(network.channel) + ")</span></a><br>";
+                + std::to_string(network.channel) + ")</span></a>";
   }
   if(networks.empty())
   {
@@ -484,18 +481,14 @@ esp_err_t Webserver::index_post_handler(httpd_req_t* req)
 
   if(ret_flag)
   {
-    ESP_LOGI(PUARA_WEB_TAG,"http : Reading reboot.html file");
-    std::string contents = fs.read_file("/reboot.html");
-    httpd_resp_sendstr(req, contents.c_str());
+    send_page(req, web_pages::reboot_html);
     ESP_LOGI(PUARA_WEB_TAG,"Rebooting...");
     createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
   }
   else
   {
     settings.write_config_json();
-    ESP_LOGI(PUARA_WEB_TAG,"http : Reading saved.html file");
-    std::string contents = fs.read_file("/saved.html");
-    httpd_resp_sendstr(req, contents.c_str());
+    send_page(req, web_pages::saved_html);
   }
 
   return ESP_OK;

@@ -25,8 +25,8 @@ The `puara-module` supports three modes of operation:
 Device is STA-AP by default: 
   - The `puara-module` will attempt to connect to a known WiFi network. If the connection succeeds or fails, the device will then activate it's AP mode.
 
-To deactivate STA, leave useless connection information (SSID, PSK) in `config.json`. 
-To deactivate AP mode, set the `persistent_AP` option to `0` in the `config.json` file or access the config page through the web server and tick the proper option about AP mode.
+To deactivate STA, leave useless connection information (SSID, PSK) in the configuration (see [Configuration and Settings](storage.md)). 
+To deactivate AP mode, set `persistentAP` to `0` in the configuration, or untick the access point option on the config page of the web server.
 
 ---
 
@@ -38,7 +38,7 @@ The `puara-module` exposes the following public API functions for managing WiFi:
 ### `void start_wifi()`
 - **Description**: Initializes the WiFi configuration and starts the WiFi service.
 - **Behavior**:
-  - Configures the device to operate in either STA-AP, STA or AP mode based on the `config.json` settings.
+  - Configures the device to operate in either STA-AP, STA or AP mode based on the configuration.
   - Ensures default values for SSID and passwords if they are missing or invalid.
 
 

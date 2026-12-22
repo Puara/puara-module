@@ -7,7 +7,7 @@
 
 ## Overview
 
-Puara Module is a library for ESP32 boards that provides a simplified interface for managing WiFi, a web server, and a filesystem. It facilitates the creation of distributed interactive systems, networked controllers, and similar applications, allowing users to focus on prototyping the rest of their system.
+Puara Module is a library for ESP32 boards that provides a simplified interface for managing WiFi, a web server, and the configuration and settings of the device. It facilitates the creation of distributed interactive systems, networked controllers, and similar applications, allowing users to focus on prototyping the rest of their system.
 
 ---
 
@@ -31,7 +31,7 @@ Once your project is running, use the [Browser Pages](browser.md) to configure y
 Technical documentation for understanding and extending the codebase:
 
 - [Puara API](puara.md) - Main `Puara` object and its methods
-- [Filesystem](filesystem.md) - LittleFS vs SPIFFS configuration
+- [Configuration and Settings](storage.md) - Defaults, saved values and NVS partitions
 - [Web Server](web.md) - Integrated web server for device configuration
 - [WiFi](wifi.md) - WiFi connection management
 - [Serial and Debug Logging](serial.md) - Serial communication and debug output
