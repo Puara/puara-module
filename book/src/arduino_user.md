@@ -18,7 +18,9 @@
 
 4. **Configure the board**: Ensure the `board` and `port` variables in the IDE match your board. 
 
-5. **Check the partition table**: The examples include a `partitions.csv` file with the partition table of our templates, and the Arduino IDE gives this file precedence over the **Tools/Partition Scheme** menu. Keep this file in the sketch folder (see [Configuration and Settings](storage.md#nvs-partitions)).
+5. **Check the partition table and the partition scheme**: The examples include a `partitions.csv` file with the partition table of our templates, and the Arduino IDE gives this file precedence over the **Tools/Partition Scheme** menu. Keep this file in the sketch folder (see [Configuration and Settings](storage.md#nvs-partitions)).
+
+   However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example `ble-advertising`) stops with the error `Sketch too big`. Select **Tools/Partition Scheme/Minimal SPIFFS** or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB).
 
 6. **Edit the template**: You are now ready to edit the template according to your board/needs.
 
