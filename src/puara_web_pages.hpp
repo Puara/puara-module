@@ -32,14 +32,14 @@ inline constexpr std::string_view index_html = R"puara(<!DOCTYPE html>
             <div class="row">
                 <div class="col-25"><label for="SSID">SSID</label></div>
                 <div class="col-75">
-                    <input type="text" id="SSID" name="SSID" placeholder="Network name" value="%CURRENTSSID%">
+                    <input type="text" id="SSID" name="SSID" maxlength="32" placeholder="Network name" value="%CURRENTSSID%">
                     <a class="button" href="/scan.html">Scan</a>
                 </div>
             </div>
             <div class="row">
                 <div class="col-25"><label for="password">Password</label></div>
                 <div class="col-75">
-                    <input type="password" id="password" name="password" placeholder="Network password" value="%CURRENTPSK%">
+                    <input type="password" id="password" name="password" maxlength="64" placeholder="Network password" value="%CURRENTPSK%">
                 </div>
             </div>
 
@@ -47,14 +47,14 @@ inline constexpr std::string_view index_html = R"puara(<!DOCTYPE html>
             <div class="row">
                 <div class="col-25"><label for="APpasswd">New password</label></div>
                 <div class="col-75">
-                    <input type="password" id="APpasswd" name="APpasswd" minlength="8"
+                    <input type="password" id="APpasswd" name="APpasswd" minlength="8" maxlength="63"
                         placeholder="Leave empty to keep the current password">
                 </div>
             </div>
             <div class="row">
                 <div class="col-25"><label for="APpasswdValidate">Retype password</label></div>
                 <div class="col-75">
-                    <input type="password" id="APpasswdValidate" name="APpasswdValidate" minlength="8"
+                    <input type="password" id="APpasswdValidate" name="APpasswdValidate" minlength="8" maxlength="63"
                         placeholder="Leave empty to keep the current password">
                 </div>
             </div>

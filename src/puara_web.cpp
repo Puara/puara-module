@@ -465,15 +465,14 @@ esp_err_t Webserver::index_post_handler(httpd_req_t* req)
   }
 
   // processing some post info
-  if(APpasswdVal1 == APpasswdVal2 && !APpasswdVal1.empty()
-     && APpasswdVal1.length() > 7)
+  if(APpasswdVal1 == APpasswdVal2 && is_valid_ap_password(APpasswdVal1))
   {
     config.APpasswd = APpasswdVal1;
     ESP_LOGI(PUARA_WEB_TAG,"Puara password changed!");
   }
   else
   {
-    ESP_LOGW(PUARA_WEB_TAG,"Puara password doesn't match or shorter than 8 characteres. Passwork not changed.");
+    ESP_LOGW(PUARA_WEB_TAG,"Puara password doesn't match or does not have 8 to 63 characters. Password not changed.");
   }
   config.persistentAP = checkbox_persistentAP;
   APpasswdVal1.clear();
