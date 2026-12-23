@@ -24,7 +24,7 @@ Choose your preferred development environment. We offer almost identical templat
 | [Arduino IDE](arduino_user.md) | Beginner to intermediate programmers |
 | [PlatformIO](pio_user.md) | Intermediate to advanced programmers, or users wanting more control |
 
-Once your project is running, use the [Browser Pages](browser.md) to configure your device's network settings and custom variables.
+Once your project is running, use the [Browser Pages](browser.md) to configure your device's network settings and custom variables. [Control over USB](usb_control.md) gives the same access with OSC messages on the serial port, from Linux, macOS and Windows.
 
 ### 2. Developer Reference
 

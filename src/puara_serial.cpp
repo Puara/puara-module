@@ -2,9 +2,7 @@
 
 #include "puara_config.hpp"
 #include "puara_control.hpp"
-#include "puara_device.hpp"
 #include "puara_logger.hpp"
-#include "puara_settings.hpp"
 #include "puara_utils.hpp"
 
 #include <driver/uart.h>
@@ -20,7 +18,6 @@
 #include <cstdio>
 #include <cstring>
 #include <iostream>
-#include <istream>
 #include <memory>
 
 namespace PuaraAPI
@@ -37,42 +34,21 @@ void Serial::send_serial_data(std::string data)
   std::cout << PuaraAPI::data_start << data << PuaraAPI::data_end << std::endl;
 }
 
-void Serial::send_reply(bool ok, std::string_view command, const std::string& detail)
+void Serial::send_message(const OSCMessage& message, bool binary)
 {
-  std::string reply = ok ? "OK " : "ERR ";
-  reply.append(command);
-  if(!detail.empty())
-  {
-    reply.append(": ");
-    reply.append(detail);
-  }
-  send_serial_data(reply);
-}
-
-void Serial::send_read_result(std::string_view command, const JSONReadResult& result)
-{
-  std::string ignored;
-  for(const auto& key : result.ignored)
-  {
-    ignored.append(ignored.empty() ? "ignored " : ", ");
-    ignored.append(key);
-  }
-  if(result.ok)
-  {
-    send_reply(true, command, ignored);
-  }
+  if(binary)
+    send_frame(message);
   else
-  {
-    send_reply(false, command, ignored.empty() ? result.error : result.error + ", " + ignored);
-  }
+    send_serial_data(format_osc_text(message));
 }
 
-void Serial::send_osc_error(const std::string& reason)
+void Serial::send_error(const std::string& reason, bool binary)
 {
-  control.reply_error("", reason, [this](const OSCMessage& message) { send_osc_frame(message); });
+  // the address of the request is unknown, so it stays empty
+  control.reply_error("", reason, [this, binary](const OSCMessage& reply) { send_message(reply, binary); });
 }
 
-void Serial::send_osc_frame(const OSCMessage& message)
+void Serial::send_frame(const OSCMessage& message)
 {
   const std::string frame = slip_encode(encode_osc(message));
   // The console replaces each "\n" with "\r\n", which would change the bytes of a frame, so
@@ -109,8 +85,8 @@ void Serial::send_osc_frame(const OSCMessage& message)
 }
 
 // Programs can send many OSC messages without waiting for the replies
-static constexpr UBaseType_t command_queue_length = 64;
-// Read timeout of the monitor tasks. It bounds the latency of the idle check.
+static constexpr UBaseType_t input_queue_length = 64;
+// Read timeout of the monitor tasks. It bounds the latency of the frame timeout.
 static constexpr TickType_t read_timeout = pdMS_TO_TICKS(20);
 
 void Serial::receive_bytes(const char* data, std::size_t length)
@@ -133,6 +109,15 @@ void Serial::receive_bytes(const char* data, std::size_t length)
     if(c == '\n' || c == '\r')
     {
       emit_line();
+      continue;
+    }
+    if(c == '\b' || c == '\x7F')
+    {
+      // most serial monitors send each key as the user types it
+      if(!line_buffer.empty())
+      {
+        line_buffer.pop_back();
+      }
       continue;
     }
     if(line_buffer.size() >= PUARA_SERIAL_MAX_LINE)
@@ -181,7 +166,7 @@ void Serial::end_frame()
   }
   if(line_overflow)
   {
-    send_osc_error("packet longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes");
+    send_error("message longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes", true);
     line_buffer.clear();
     line_overflow = false;
     in_frame = false;
@@ -190,7 +175,7 @@ void Serial::end_frame()
   if(line_buffer.size() % 4 != 0 || (line_buffer[0] != '/' && line_buffer[0] != '#'))
   {
     // Not an OSC packet, so an end byte was lost and this one starts the next frame
-    send_osc_error("invalid OSC packet");
+    send_error("invalid OSC packet", true);
     line_buffer.clear();
     return;
   }
@@ -199,39 +184,28 @@ void Serial::end_frame()
   line_buffer.clear();
 }
 
-void Serial::check_idle()
+void Serial::check_frame_timeout()
 {
-#if PUARA_SERIAL_IDLE_MS > 0
-  if(in_frame)
+  if(!in_frame
+     || (xTaskGetTickCount() - last_byte_tick) < pdMS_TO_TICKS(PUARA_SERIAL_FRAME_TIMEOUT_MS))
   {
-    if((xTaskGetTickCount() - last_byte_tick) >= pdMS_TO_TICKS(PUARA_SERIAL_IDLE_MS))
-    {
-      if(!line_buffer.empty())
-      {
-        send_osc_error("incomplete OSC packet");
-      }
-      line_buffer.clear();
-      line_overflow = false;
-      frame_escape = false;
-      in_frame = false;
-    }
     return;
   }
-  if((!line_buffer.empty() || line_overflow)
-     && (xTaskGetTickCount() - last_byte_tick) >= pdMS_TO_TICKS(PUARA_SERIAL_IDLE_MS))
+  if(!line_buffer.empty())
   {
-    emit_line();
+    send_error("incomplete OSC packet", true);
   }
-#endif
+  line_buffer.clear();
+  line_overflow = false;
+  frame_escape = false;
+  in_frame = false;
 }
 
 void Serial::emit_line()
 {
   if(line_overflow)
   {
-    send_reply(
-        false, "serial",
-        "command longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes");
+    send_error("message longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes", false);
     line_buffer.clear();
     line_overflow = false;
     return;
@@ -246,19 +220,15 @@ void Serial::emit_line()
   line_buffer.clear();
 }
 
-void Serial::enqueue(std::string&& data, bool osc_packet)
+void Serial::enqueue(std::string&& data, bool binary)
 {
-  static constexpr const char* queue_full = "too many pending commands";
-  auto* command = new Command{std::move(data), osc_packet};
+  auto* input = new Input{std::move(data), binary};
   // The monitor task must not wait here. The Arduino serial driver holds only 256 bytes, and
   // the bytes that arrive when it is full are lost.
-  if(xQueueSend(command_queue, &command, 0) != pdTRUE)
+  if(xQueueSend(input_queue, &input, 0) != pdTRUE)
   {
-    if(osc_packet)
-      send_osc_error(queue_full);
-    else
-      send_reply(false, "serial", queue_full);
-    delete command;
+    send_error("too many pending messages", binary);
+    delete input;
   }
 }
 
@@ -266,134 +236,46 @@ void Serial::interpret_serial()
 {
   while(true)
   {
-    Command* received = nullptr;
-    if(xQueueReceive(command_queue, &received, portMAX_DELAY) != pdTRUE)
+    Input* received = nullptr;
+    if(xQueueReceive(input_queue, &received, portMAX_DELAY) != pdTRUE)
     {
       continue;
     }
-    const std::unique_ptr<Command> command{received};
-    if(command->osc_packet)
-      handle_osc_packet(command->data);
+    const std::unique_ptr<Input> input{received};
+    if(input->binary)
+      handle_packet(input->data);
     else
-      handle_command(command->data);
+      handle_line(input->data);
   }
 }
 
-void Serial::handle_osc_packet(const std::string& packet)
+void Serial::handle_packet(const std::string& packet)
 {
   const auto messages = decode_osc(packet);
   if(!messages)
   {
-    send_osc_error("invalid OSC packet");
+    send_error("invalid OSC packet", true);
     return;
   }
   for(const auto& message : *messages)
   {
-    control.handle(message, [this](const OSCMessage& reply) { send_osc_frame(reply); });
+    control.handle(message, [this](const OSCMessage& reply) { send_message(reply, true); });
   }
 }
 
-void Serial::handle_osc_text(const std::string& line)
+void Serial::handle_line(const std::string& line)
 {
+  if(line.find_first_not_of(" \t") == std::string::npos)
+  {
+    return;
+  }
   const auto message = parse_osc_text(line);
   if(!message)
   {
-    send_reply(false, "serial", "invalid OSC message");
+    send_error("expected an OSC message, for example /*/ping", false);
     return;
   }
-  control.handle(
-      *message, [this](const OSCMessage& reply) { send_serial_data(format_osc_text(reply)); });
-}
-
-void Serial::handle_command(const std::string& line)
-{
-  // A command is a word, optionally followed by a space and a payload (for example
-  // sendconfig {"id": 2}). Surrounding spaces and tabs are ignored.
-  const std::size_t first = line.find_first_not_of(" \t");
-  if(first == std::string::npos)
-  {
-    return;
-  }
-  const std::size_t last = line.find_last_not_of(" \t");
-  const std::string trimmed = line.substr(first, last - first + 1);
-  if(trimmed.front() == '/' || trimmed.compare(0, 2, "\"/") == 0)
-  {
-    handle_osc_text(trimmed);
-    return;
-  }
-  const std::size_t space = trimmed.find(' ');
-  const std::string command = trimmed.substr(0, space);
-  std::string payload = (space == std::string::npos) ? std::string{} : trimmed.substr(space + 1);
-
-  if(command == "reset" || command == "reboot")
-  {
-    std::cout << "\nRebooting...\n" << std::endl;
-    createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
-  }
-  else if(command == "ping")
-  {
-    std::cout << "pong\n";
-  }
-  else if(command == "whatareyou")
-  {
-    this->send_serial_data(config.dmiName);
-  }
-  else if(command == "sendconfig")
-  {
-    send_read_result(command, settings.read_config_json_internal(payload));
-  }
-  else if(command == "writeconfig")
-  {
-    if(settings.write_config_json())
-      send_reply(true, command);
-    else
-      send_reply(false, command, "could not save the configuration");
-  }
-  else if(command == "readconfig")
-  {
-    std::string contents = settings.saved_config_json();
-    if(contents.empty())
-      send_reply(false, command, "no saved configuration");
-    else
-      this->send_serial_data(contents);
-  }
-  else if(command == "sendsettings")
-  {
-    send_read_result(command, settings.read_settings_json_internal(payload, true));
-  }
-  else if(command == "writesettings")
-  {
-    if(settings.write_settings_json())
-      send_reply(true, command);
-    else
-      send_reply(false, command, "could not save the settings");
-  }
-  else if(command == "factoryreset")
-  {
-    if(settings.factory_reset())
-    {
-      send_reply(true, command);
-      // the network and the AP password of the defaults apply after a reboot
-      std::cout << "\nRebooting...\n" << std::endl;
-      createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
-    }
-    else
-    {
-      send_reply(false, command, "could not erase the saved values");
-    }
-  }
-  else if(command == "readsettings")
-  {
-    std::string contents = settings.saved_settings_json();
-    if(contents.empty())
-      send_reply(false, command, "no saved settings");
-    else
-      this->send_serial_data(contents);
-  }
-  else
-  {
-    send_reply(false, command, "unknown command");
-  }
+  control.handle(*message, [this](const OSCMessage& reply) { send_message(reply, false); });
 }
 
 /// REFACTOR: this is related to logging & debugging
@@ -450,7 +332,7 @@ void Serial::uart_monitor()
     }
     else
     {
-      check_idle();
+      check_frame_timeout();
     }
   }
 }
@@ -482,7 +364,7 @@ void Serial::jtag_monitor()
     }
     else
     {
-      check_idle();
+      check_frame_timeout();
     }
   }
 #else
@@ -536,10 +418,10 @@ bool Serial::start_serial_listening()
   }
 
   control.name = config.dmiName;
-  command_queue = xQueueCreate(command_queue_length, sizeof(Command*));
-  if(command_queue == nullptr)
+  input_queue = xQueueCreate(input_queue_length, sizeof(Input*));
+  if(input_queue == nullptr)
   {
-    ESP_LOGE(PUARA_SERIAL_TAG,"Could not create the serial command queue");
+    ESP_LOGE(PUARA_SERIAL_TAG,"Could not create the serial input queue");
     return false;
   }
 

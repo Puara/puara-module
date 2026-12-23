@@ -9,6 +9,7 @@
 #include <cJSON.h>
 
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -17,6 +18,8 @@ namespace PuaraAPI
 {
 namespace
 {
+constexpr unsigned int max_id = std::numeric_limits<unsigned int>::max();
+
 using JSONDocument = std::unique_ptr<cJSON, decltype(&cJSON_Delete)>;
 
 OSCArgument argument_of(const cJSON* item)
@@ -48,23 +51,25 @@ std::string type_error(const OSCArgument& current, const OSCArgument& value)
   return number != nullptr && std::isfinite(*number) ? "" : "expected a number";
 }
 
-// The WiFi driver refuses or cuts the values outside these limits
-std::string length_error(const std::string& key, const OSCArgument& value)
+// Returns an empty string when the configuration can hold the value. The WiFi driver refuses
+// or cuts the texts outside these limits.
+std::string limit_error(const std::string& key, const OSCArgument& value)
 {
-  const std::string* text = std::get_if<std::string>(&value);
-  if(text == nullptr)
+  if(const double* number = std::get_if<double>(&value))
   {
-    return {};
+    const bool valid = key != "id" || (*number >= 0 && *number <= max_id);
+    return valid ? "" : "expected a number between 0 and " + std::to_string(max_id);
   }
-  if(key == "APpasswd" && !is_valid_ap_password(*text))
+  const std::string& text = std::get<std::string>(value);
+  if(key == "APpasswd" && !is_valid_ap_password(text))
   {
     return "expected 8 to 63 characters";
   }
-  if(key == "wifiSSID" && text->size() > 32)
+  if(key == "wifiSSID" && text.size() > 32)
   {
     return "expected at most 32 characters";
   }
-  if(key == "wifiPSK" && text->size() > 64)
+  if(key == "wifiPSK" && text.size() > 64)
   {
     return "expected at most 64 characters";
   }
@@ -289,7 +294,7 @@ void Control::write_config(const std::string& key, const OSCArgument& value, con
   std::string error = type_error(argument_of(item), value);
   if(error.empty())
   {
-    error = length_error(key, value);
+    error = limit_error(key, value);
   }
   if(!error.empty())
   {
@@ -297,19 +302,17 @@ void Control::write_config(const std::string& key, const OSCArgument& value, con
     return;
   }
 
-  // the same path as sendconfig, with one key
   const JSONDocument change{cJSON_CreateObject(), cJSON_Delete};
   if(const auto* text = std::get_if<std::string>(&value))
     cJSON_AddStringToObject(change.get(), key.c_str(), text->c_str());
   else
     cJSON_AddNumberToObject(change.get(), key.c_str(), std::get<double>(value));
   char* printed = cJSON_PrintUnformatted(change.get());
-  JSONReadResult result;
-  const bool applied = printed != nullptr && settings.apply_config_json(printed, result);
+  const bool applied = printed != nullptr && settings.apply_config_json(printed);
   cJSON_free(printed);
-  if(!applied || !result.ok)
+  if(!applied)
   {
-    reply_error(address, "value out of range", reply);
+    reply_error(address, "could not apply the value", reply);
     return;
   }
   read_config(key, reply);

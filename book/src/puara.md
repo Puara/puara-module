@@ -137,7 +137,7 @@ void set_default_config_json(std::string_view json);
 void set_default_settings_json(std::string_view json);
 ```
 
-Give the default configuration and settings of the sketch, in the format of the serial commands. Call them before `start()`. A default configuration can give only some keys, and the others keep their built-in value (see [Configuration and Settings](storage.md)).
+Give the default configuration and settings of the sketch, as JSON. Call them before `start()`. A default configuration can give only some keys, and the others keep their built-in value (see [Configuration and Settings](storage.md)).
 
 #### `read_config_json()`
 
@@ -208,7 +208,7 @@ puara.set_settings_changed_handler([]() {
 bool start_serial_listening();
 ```
 
-Starts listening for serial commands, in text or in OSC format. This allows configuration and control via serial terminal or from a program (see [Serial and Debug Logging](serial.md)).
+Starts listening for OSC messages on the serial port. This allows configuration and control from a serial monitor or from a program (see [Control over USB](usb_control.md)).
 
 **Returns:** `true` if serial listening was successfully started, `false` otherwise.
 

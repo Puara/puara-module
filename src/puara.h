@@ -48,9 +48,9 @@ public:
   void unmount();
 
   /**
-   * Set the default configuration or settings of the sketch, as JSON in the format of
-   * the serial commands (see the book). Call them before start(). A configuration can
-   * give only some keys, and the others keep their built-in value.
+   * Set the default configuration or settings of the sketch, as JSON (see "Configuration
+   * and Settings" in the book). Call them before start(). A configuration can give only
+   * some keys, and the others keep their built-in value.
    */
   void set_default_config_json(std::string_view json);
   void set_default_settings_json(std::string_view json);
