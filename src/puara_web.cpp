@@ -21,7 +21,7 @@ namespace PuaraAPI
 {
 namespace
 {
-// Fields of the configuration form (data/index.html)
+// Fields of the configuration form (web/index.html)
 enum class ConfigField
 {
   SSID,

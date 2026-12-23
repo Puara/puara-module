@@ -5,8 +5,8 @@
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 
-<!-- This file contains legacy code used for Over The Air (OTA) updates for 
-    updating firmware/filesystem (spiffs used here). The content is kept for 
+<!-- This file contains legacy code used for Over The Air (OTA) updates of the
+    firmware. The content is kept for 
     future development when OTA will be back.  -->
 
 
@@ -68,17 +68,12 @@
 <body>
     <p><a href="/">Config</a> &nbsp;&nbsp; <a href="/scan.html">Scan</a> &nbsp;&nbsp; <a href="/update.html">Update</a> &nbsp;&nbsp; <a href="/settings.html">Settings</a>
 
-    <h1>Firmware/SPIFFS update</h1>
+    <h1>Firmware update</h1>
     <p>Choose the apropriate .bin file and click "Update"</p>
 
     <form style="margin-bottom:0.5cm;" method='POST' action='/updateF' enctype='multipart/form-data'>
         <input type='file' name='updateF'>
         <input type='submit' id="fBtn" value='Update Firmware'>
-    </form>
-
-    <form style="margin-bottom:0.5cm;" method='POST' action='/updateS' enctype='multipart/form-data'>
-        <input type='file' name='updateS'>
-        <input type='submit' id="sBtn" value='Update SPIFFS'>
     </form>
 
     <!-- The Modal -->
@@ -95,12 +90,8 @@
     <script>
         var modal = document.getElementById("myModal");
         var fbtn = document.getElementById("fBtn");
-        var sbtn = document.getElementById("sBtn");
         var span = document.getElementsByClassName("close")[0];
         fbtn.onclick = function () {
-            modal.style.display = "block";
-        }
-        sbtn.onclick = function () {
             modal.style.display = "block";
         }
         span.onclick = function () {
