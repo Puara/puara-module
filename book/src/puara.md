@@ -72,6 +72,17 @@ void stop_webserver(void);
 
 Stops the HTTP web server.
 
+#### `require_web_password()`
+
+```cpp
+void require_web_password(bool required = true);
+```
+
+Asks for the access point password (`APpasswd`) before showing the web pages. The browser also asks for a user name, and any name works. The protection is off by default. Call this function before `start()` (see [Password Protection](web.md#password-protection)).
+
+**Parameters:**
+- `required`: `true` (default) protects the pages, and `false` opens them to everyone on the network.
+
 ---
 
 ### Device Information

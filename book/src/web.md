@@ -25,6 +25,24 @@ Once the web server is running, you can access it in two ways. The serial monito
 
 ---
 
+## Password Protection
+
+By default, anyone on the same network as the device can open its pages, read the password of the external network, and change the configuration. A sketch can protect the pages with the password of the access point (`APpasswd`). Call `require_web_password()` before `start()`:
+
+```cpp
+puara.require_web_password();
+puara.start();
+```
+
+The browser then asks for a user name and a password. Type the access point password, with any user name. Requests without the right password receive the error `401 Unauthorized`, and the device does not apply their changes.
+
+- **Changing the password**: Save a new Puara Password on the [config page](browser.md#config-page), then reboot the device. The access point and the pages use the new password after the reboot.
+- **Default password**: The default access point password of puara-module and of our templates (`mappings`) is public, so change it before you rely on this protection. When `APpasswd` has less than 8 characters, the device uses `password`.
+- **Forgotten password**: Connect the device to a computer with a USB cable. The serial command `readconfig` prints the password, and `factoryreset` restores the defaults of the sketch (see [Serial and Debug Logging](serial.md)). The serial port does not ask for a password.
+- **Encryption**: The web server uses HTTP, which does not encrypt the password or the pages. Someone who can capture the traffic of the network can read them, and this password also opens the access point. Choose a password that you use only for this device.
+
+---
+
 ## Web Pages
 
 The web pages are part of the firmware. Their sources are in the `web/` folder of puara-module, and `scripts/embed_web_pages.py` turns them into `src/puara_web_pages.hpp`, which the firmware serves from flash.

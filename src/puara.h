@@ -26,6 +26,11 @@ public:
 
   httpd_handle_t start_webserver(void);
   void stop_webserver(void);
+  /**
+   * Ask for the access point password (APpasswd) before showing the web pages. The browser
+   * also asks for a user name, and any name works. Off by default. Call it before start().
+   */
+  void require_web_password(bool required = true);
 
   std::string dmi_name();
   [[deprecated("puara-module no longer stores a firmware version. version() returns 0 "
