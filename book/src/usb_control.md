@@ -31,10 +31,10 @@ python -m serial.tools.list_ports -v
 ### Linux
 
 1. Open a terminal and run `ls /dev/ttyUSB* /dev/ttyACM*`. The port has a name such as `/dev/ttyUSB0` or `/dev/ttyACM0`.
-2. If a program cannot open the port because of its permissions, add your user to the group that owns it, then log out and log in again:
+2. If a program cannot open the port because of its permissions, add your user to the group that owns it, then log out and log in again. The first command shows the group, which is usually `dialout` (`uucp` on Arch Linux):
 
 ```
-ls -l /dev/ttyUSB0                  # shows the group, usually dialout (uucp on Arch Linux)
+ls -l /dev/ttyUSB0
 sudo usermod -a -G dialout $USER
 ```
 
@@ -52,7 +52,9 @@ The system usually installs the driver by itself. Otherwise, the driver depends 
 
 ## Type Messages in a Serial Monitor
 
-Three serial monitors work in the same way on Windows, macOS and Linux. The speed of the port is 115200 baud. Close the monitor before you upload a firmware or start another program that uses the port.
+Any serial monitor can send the messages. The speed of the port is 115200 baud, and each message ends with Enter. Close the monitor before you upload a firmware or start another program that uses the port.
+
+### Serial monitors for the three systems
 
 **Arduino IDE**: Select the board and its port, and open the **Serial Monitor** (the button at the top right). Select **115200 baud** and the line ending **New Line**, then type the message in the field at the top and press Enter.
 
@@ -62,16 +64,53 @@ Three serial monitors work in the same way on Windows, macOS and Linux. The spee
 pio device monitor
 ```
 
-**Any terminal, with Python**: Install [pyserial](https://pyserial.readthedocs.io/) (see [Install the Python packages](#install-the-python-packages)) and open its monitor with the name of your port. Ctrl+C closes it.
+**Any terminal, with Python**: Install [pyserial](https://pyserial.readthedocs.io/) (see [Install the Python packages](#install-the-python-packages)) and open its monitor with the name of your port (for example `COM3`). Ctrl+C closes it.
 
 ```
-# Windows
-python -m serial.tools.miniterm --echo --exit-char 3 COM3 115200
-# macOS
-python -m serial.tools.miniterm --echo --exit-char 3 /dev/cu.usbserial-0001 115200
-# Linux
-python -m serial.tools.miniterm --echo --exit-char 3 /dev/ttyUSB0 115200
+python -m serial.tools.miniterm --echo --exit-char 3 <port> 115200
 ```
+
+### Command-line tools
+
+The usual serial tools work too. Replace `<port>` with the name of your port (for example `/dev/ttyUSB0`).
+
+| Tool | Systems | Open the port | Close it |
+|------|---------|---------------|----------|
+| [picocom](https://github.com/npat-efault/picocom) | Linux, macOS | `picocom -b 115200 --echo <port>` | Ctrl+A, then Ctrl+X |
+| [tio](https://github.com/tio/tio) | Linux, macOS | `tio -b 115200 --local-echo <port>` | Ctrl+T, then Q |
+| minicom | Linux, macOS | `minicom -b 115200 -D <port>` | Ctrl+A, then X, then Enter |
+| screen | Linux, macOS | `screen <port> 115200` | Ctrl+A, then K, then Y |
+| cu | Linux, macOS | `cu -h -s 115200 -l <port>` | Enter, then `~.` |
+| plink (part of [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/)) | Windows, Linux | `plink -serial <port> -sercfg 115200` | Ctrl+C |
+
+Linux distributions have a package for each tool (for example `sudo apt install picocom`), and macOS already includes `screen` and `cu`. [Homebrew](https://brew.sh/) installs the others on macOS (for example `brew install picocom`). `screen` does not show what you type, and `minicom` shows it after Ctrl+A, then E.
+
+A script can also use the port without any of these tools. The quotes around the message keep the shell from replacing the `*`.
+
+On Linux and macOS, in `bash` or `zsh`. The first line opens the port, the second one sets its speed, and `cat` shows what the device sends until `kill` stops it:
+
+```sh
+exec 3<>/dev/ttyUSB0
+stty 115200 raw -echo <&3
+cat <&3 &
+echo '/*/ping' >&3
+sleep 1
+kill $!
+exec 3>&-
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$port = New-Object System.IO.Ports.SerialPort COM3, 115200
+$port.Open()
+$port.WriteLine('/*/ping')
+Start-Sleep -Seconds 1
+$port.ReadExisting()
+$port.Close()
+```
+
+### First messages
 
 Start with a ping. Every device that receives it answers with its name:
 
@@ -98,7 +137,7 @@ Then use the name in the next messages. The following ones read the address of t
 - A message starts with `/`, and its arguments follow the address, separated by spaces.
 - Quotes are necessary around a text that contains spaces or looks like a number (for example the password `"12345678"`). Inside quotes, write `\"` for a quote and `\\` for a backslash. An address that contains a space needs quotes too.
 - The debug output of the firmware appears on the same port. The marks `<<<` and `>>>` show which lines are replies.
-- In PlatformIO and pyserial, the debug output can split on the screen the message that you are typing. The device still receives the complete message. The Arduino IDE has a separate field for the message.
+- In a terminal, the debug output can split on the screen the message that you are typing. The device still receives the complete message. The Arduino IDE has a separate field for the message.
 
 ---
 
@@ -177,13 +216,17 @@ Programs send binary OSC messages in SLIP frames, as OSC 1.1 specifies for seria
 
 The [Python](https://www.python.org/) script of the next section and the serial monitor of pyserial need two packages. Install them in a virtual environment:
 
+On Windows:
+
 ```
-# Windows
 py -m venv puara-env
 puara-env\Scripts\activate
 python -m pip install pyserial python-osc
+```
 
-# macOS and Linux
+On macOS and Linux:
+
+```
 python3 -m venv puara-env
 source puara-env/bin/activate
 python -m pip install pyserial python-osc
