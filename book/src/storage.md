@@ -95,3 +95,5 @@ To update a project:
 2. Delete the `data/` folder.
 3. Copy the `partitions.csv` file of one of our templates into the project folder. In `platformio.ini`, remove `board_build.filesystem` and the `-DPUARA_SPIFFS` flag, and use this table (`board_build.partitions = partitions.csv`).
 4. Remove the calls to `puara.mount()` and `puara.unmount()`, which do nothing and will be removed in a future release.
+
+A project with its own files (for example sequences, calibration tables, or logs) can still use LittleFS. The `filesystem` template of [puara-module-templates](https://github.com/Puara/puara-module-templates) adds a LittleFS partition next to the `puara` partition, and explains how to upload the files.
