@@ -11,6 +11,7 @@ Edu Meneses (2022) - https://www.edumeneses.com
 */
 
 #include "puara_config.hpp"
+#include "puara_control.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
 #include "puara_settings.hpp"
@@ -33,8 +34,9 @@ struct PuaraGlobal
   PuaraAPI::Device device;
   PuaraAPI::PuaraStorage storage;
   PuaraAPI::JSONSettings settings{config, storage};
-  PuaraAPI::Serial serial{config, device, settings};
   PuaraAPI::WiFi wifi{config};
+  PuaraAPI::Control control{config, device, settings, wifi};
+  PuaraAPI::Serial serial{config, device, settings, control};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
 

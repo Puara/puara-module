@@ -208,7 +208,7 @@ puara.set_settings_changed_handler([]() {
 bool start_serial_listening();
 ```
 
-Starts listening for serial commands. This allows configuration and control via serial terminal.
+Starts listening for serial commands, in text or in OSC format. This allows configuration and control via serial terminal or from a program (see [Serial and Debug Logging](serial.md)).
 
 **Returns:** `true` if serial listening was successfully started, `false` otherwise.
 

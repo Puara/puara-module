@@ -32,7 +32,7 @@ The data is framed between `<<<` and `>>>`, which host tools use to find it amon
 
 ## Serial Commands
 
-Host tools (such as [puara-serial-manager](https://github.com/Puara/puara-serial-manager)) configure a device by sending text commands on the serial port. The commands work with the UART and JTAG monitors.
+Host tools (such as [puara-serial-manager](https://github.com/Puara/puara-serial-manager)) configure a device by sending text commands on the serial port. The commands work with the UART and JTAG monitors. New tools can use the [OSC commands](#osc-commands), which address a device by its name and reach every value separately.
 
 ### Framing
 
@@ -116,6 +116,135 @@ writeconfig
 <<<OK writeconfig>>>
 reboot
 Rebooting...
+```
+
+---
+
+## OSC Commands
+
+The serial port also accepts OSC messages, which give access to what the web pages show and change: the identity of the device, its network, its settings, the network scan, and the reboot. The messages work with the UART and JTAG monitors, next to the text commands of the previous section.
+
+### Addresses
+
+An address starts with the name of the device, followed by the command: `/Puara_001/ping`. A device ignores the messages for another name, so a host connected to several devices (for example through a USB hub) can send the same message to every port, and only the right device executes it.
+
+The name part accepts the OSC wildcards `*` (any text) and `?` (any character). `/*/ping` reaches every device, which is how a host finds the name of the device on each port.
+
+The device keeps the name that it had at boot in its addresses. A new `device` or `id` changes the addresses after the reboot.
+
+### Message list
+
+| Address (after `/<device name>`) | Arguments | Replies on success |
+|---------|---------|------------------|
+| `/ping` | none | the device name |
+| `/info` | none | one message for each item, then `/info` with their number |
+| `/info/<item>` | none | the value of the item |
+| `/config` | none | one message for each configuration key, then `/config` with their number |
+| `/config/<key>` | none | the current value |
+| `/config/<key>` | the new value | the new value |
+| `/writeconfig` | none | `/writeconfig` |
+| `/settings` | none | one message for each setting, then `/settings` with their number |
+| `/settings/<name>` | none | the current value |
+| `/settings/<name>` | the new value | the new value |
+| `/writesettings` | none | `/writesettings` |
+| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number |
+| `/factoryreset` | none | `/factoryreset`, then the device restarts after 3 seconds |
+| `/reboot` | none | `/reboot`, then the device restarts after 3 seconds |
+
+The last reply to a request always has the address of the request, or `/<device name>/error` with two text arguments (the address of the request and the reason):
+
+```
+/Puara_001/error "/Puara_001/config/APpasswd" "expected 8 to 63 characters"
+```
+
+The items of `/info` are the following:
+
+| Item | Value |
+|------|-------|
+| `name` | Name of the device in the addresses |
+| `id`, `author`, `institution` | Identity of the device |
+| `connected` | 1 when the device joined the external network at boot, and 0 otherwise |
+| `currentSSID` | Network that the device joined at boot |
+| `savedSSID` | Network of the configuration (`wifiSSID`) |
+| `staIP`, `staMAC` | Addresses on the external network |
+| `apIP`, `apMAC` | Addresses on the network of the device |
+
+`/config` uses the keys listed in [Configuration and settings keys](#configuration-and-settings-keys), and `/settings` uses the names of the settings of the firmware. Both show the values in memory. As with the text commands, a new value reaches the flash with `/writeconfig` or `/writesettings`, and the network and the device name take effect after a reboot (see [Saving a change](#saving-a-change)).
+
+A setting must exist, and it keeps its type. The device refuses a number for a text setting and a text for a number setting. Integers, floats, and booleans all count as numbers (`persistentAP` takes 0, 1, or a boolean). The device replies with a 32-bit integer when the value is a whole number, and with a 32-bit float otherwise.
+
+> `/config` includes the two passwords, as `readconfig` does. Anyone with access to the USB port can read them, and the password of the web pages (see [Web Server](web.md)) does not protect the serial port. `/info` holds no password.
+
+### Typing messages in a serial monitor
+
+A line that starts with `/` is an OSC message in text form, with the arguments after the address. The replies have the same form, between `<<<` and `>>>`:
+
+```
+/Puara_001/config/wifiSSID "studio"
+<<</Puara_001/config/wifiSSID "studio">>>
+/*/info/staIP
+<<</Puara_001/info/staIP "192.168.1.20">>>
+```
+
+Quotes are necessary around a text that contains spaces or looks like a number (for example the password `"12345678"`). Inside quotes, write `\"` for a quote and `\\` for a backslash. An address that contains a space needs quotes too.
+
+### Sending messages from a program
+
+Programs send binary OSC messages in SLIP frames, as OSC 1.1 specifies for serial ports. A frame is the OSC packet between two `0xC0` bytes. Inside the packet, `0xDB 0xDC` replaces each `0xC0` byte, and `0xDB 0xDD` replaces each `0xDB` byte. The device replies in the same way. It reads messages and bundles (it executes the messages of a bundle in order, and ignores the time tag), with arguments of the types `i`, `h`, `f`, `d`, `s`, `S`, `T`, and `F`.
+
+The debug output uses the same port. The `0xC0` byte never appears in UTF-8 text, so a program can discard everything that arrives outside of a frame. `PUARA_SERIAL_MAX_LINE` also limits the size of a packet, and the device discards a frame that stays incomplete for `PUARA_SERIAL_IDLE_MS`. When the device cannot read a frame, the first argument of the error message is empty.
+
+The device keeps up to 64 messages while it executes a previous one (a scan takes a few seconds), and replies with the error `too many pending commands` to each message over this limit. A program that sends more messages should wait for the replies.
+
+The following Python script finds the devices on the USB serial ports and shows their information. It needs `pyserial` and `python-osc`.
+
+```python
+import serial
+from serial.tools import list_ports
+from pythonosc.osc_message import OscMessage, ParseError
+from pythonosc.osc_message_builder import OscMessageBuilder
+
+END, ESC = b"\xc0", b"\xdb"
+
+
+def send(port, address, *arguments):
+    builder = OscMessageBuilder(address)
+    for argument in arguments:
+        builder.add_arg(argument)
+    packet = builder.build().dgram
+    packet = packet.replace(ESC, ESC + b"\xdd").replace(END, ESC + b"\xdc")
+    port.write(END + packet + END)
+
+
+def receive(port):
+    """Return the next message, or None when nothing arrives before the timeout."""
+    port.read_until(END)  # skips the debug output
+    while (packet := port.read_until(END)).endswith(END):
+        packet = packet[:-1].replace(ESC + b"\xdc", END).replace(ESC + b"\xdd", ESC)
+        try:
+            return OscMessage(packet)
+        except ParseError:
+            pass  # noise, and its last byte starts the next frame
+    return None
+
+
+for info in list_ports.comports():
+    if info.vid is None:  # not a USB port
+        continue
+    with serial.Serial(info.device, 115200, timeout=2) as port:
+        # a board that restarts when the port opens needs more attempts
+        for attempt in range(3):
+            send(port, "/*/ping")
+            reply = receive(port)
+            if reply:
+                break
+        else:
+            continue
+        name = reply.params[0]
+        print(f"{info.device}: {name}")
+        send(port, f"/{name}/info")
+        while (reply := receive(port)) and reply.address != f"/{name}/info":
+            print(" ", reply.address, *reply.params)
 ```
 
 ---
