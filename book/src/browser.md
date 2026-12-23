@@ -48,7 +48,7 @@ The sketch gives the default configuration of your device (in `src/puara_default
 | `id` | User-defined device ID (useful when using multiple devices). |
 | `author` | Project author name. |
 | `institution` | Institution or organization name. |
-| `APpasswd` | Password for your device's WiFi access point. |
+| `APpasswd` | Password for your device's WiFi access point (8 to 63 characters). |
 | `wifiSSID` | Name of the external WiFi network to connect to. |
 | `wifiPSK` | Password for the external WiFi network. |
 | `persistentAP` | If `1` (true), the device always creates its own access point. Set to `0` to disable and reduce radio interference. |

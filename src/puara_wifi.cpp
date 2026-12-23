@@ -26,6 +26,22 @@ static constexpr wifi_bandwidth_t bandwidth_20mhz = WIFI_BW20;
 static constexpr wifi_bandwidth_t bandwidth_20mhz = WIFI_BW_HT20;
 #endif
 
+namespace
+{
+// Copies a value to a field of the WiFi driver, which needs no terminating null when the
+// value fills the field
+template <std::size_t N>
+void set_driver_field(uint8_t (&field)[N], const std::string& value, const char* name)
+{
+  if(value.size() > N)
+  {
+    ESP_LOGW(PUARA_WIFI_TAG,"start_wifi: the %s is longer than %u bytes, using only its start", name, (unsigned)N);
+  }
+  std::memset(field, 0, N);
+  std::memcpy(field, value.data(), std::min(value.size(), N));
+}
+}
+
 void WiFi::wifi_init()
 {
   this->s_wifi_event_group = xEventGroupCreate();
@@ -193,12 +209,12 @@ void WiFi::start_wifi()
     ESP_LOGW(PUARA_WIFI_TAG,"start_wifi: Module name unpopulated. Using default name: Puara");
     config.dmiName = "Puara";
   }
-  if(config.APpasswd.empty() || config.APpasswd.length() < 8
-     || config.APpasswd == "password")
+  if(!is_valid_ap_password(config.APpasswd) || config.APpasswd == "password")
   {
     ESP_LOGW(PUARA_WIFI_TAG,"startWifi: AP password error. Possible causes:");
     ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - no AP password");
     ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - password is less than 8 characters long");
+    ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - password is more than 63 characters long");
     ESP_LOGW(PUARA_WIFI_TAG,"startWifi:   - password is set to \"password\"");
     ESP_LOGW(PUARA_WIFI_TAG,"startWifi: Using default AP password: password");
     ESP_LOGW(PUARA_WIFI_TAG,"startWifi: It is strongly recommended to change the password");
@@ -210,20 +226,13 @@ void WiFi::start_wifi()
     config.wifiSSID = "Puara";
   }
 
-  strncpy(
-      (char*)this->wifi_config_sta.sta.ssid, config.wifiSSID.c_str(),
-      config.wifiSSID.length() + 1);
-  strncpy(
-      (char*)this->wifi_config_sta.sta.password, config.wifiPSK.c_str(),
-      config.wifiPSK.length() + 1);
-  strncpy(
-      (char*)this->wifi_config_ap.ap.ssid, config.dmiName.c_str(),
-      config.dmiName.length() + 1);
-  this->wifi_config_ap.ap.ssid_len = config.dmiName.length();
+  set_driver_field(this->wifi_config_sta.sta.ssid, config.wifiSSID, "network name");
+  set_driver_field(this->wifi_config_sta.sta.password, config.wifiPSK, "network password");
+  set_driver_field(this->wifi_config_ap.ap.ssid, config.dmiName, "device name");
+  this->wifi_config_ap.ap.ssid_len
+      = std::min(config.dmiName.length(), sizeof(this->wifi_config_ap.ap.ssid));
   this->wifi_config_ap.ap.channel = PuaraAPI::channel;
-  strncpy(
-      (char*)this->wifi_config_ap.ap.password, config.APpasswd.c_str(),
-      config.APpasswd.length() + 1);
+  set_driver_field(this->wifi_config_ap.ap.password, config.APpasswd, "access point password");
   this->wifi_config_ap.ap.max_connection = PuaraAPI::max_connection;
   this->wifi_config_ap.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
 

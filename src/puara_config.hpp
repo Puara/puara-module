@@ -20,6 +20,12 @@ inline constexpr std::string_view builtin_config_json = R"({
     "persistentAP": 1
 })";
 
+// The WiFi driver refuses an access point password outside this range (WPA2)
+inline bool is_valid_ap_password(std::string_view password)
+{
+  return password.size() >= 8 && password.size() <= 63;
+}
+
 enum Monitors
 {
   UART_MONITOR = 0,
