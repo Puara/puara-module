@@ -12,9 +12,14 @@
 #include "puara_utils.hpp"
 #include "puara_wifi.hpp"
 
+#include <mbedtls/base64.h>
+#include <strings.h>
+
+#include <cstring>
 #include <iomanip>
 #include <new>
 #include <iostream>
+#include <optional>
 #include <string_view>
 #include <utility>
 namespace PuaraAPI
@@ -96,11 +101,66 @@ bool read_form_body(httpd_req_t* req, std::string& body)
   return true;
 }
 
+// The password of an "Authorization: Basic" header, which holds user:password in base64
+std::optional<std::string> request_password(httpd_req_t* req)
+{
+  static constexpr const char* header_name = "Authorization";
+  static constexpr std::string_view scheme = "Basic ";
+
+  std::string header(httpd_req_get_hdr_value_len(req, header_name), '\0');
+  if(header.size() <= scheme.size()
+     || httpd_req_get_hdr_value_str(req, header_name, header.data(), header.size() + 1) != ESP_OK
+     || strncasecmp(header.c_str(), scheme.data(), scheme.size()) != 0)
+  {
+    return std::nullopt;
+  }
+
+  std::string credentials(header.size(), '\0');
+  std::size_t length = 0;
+  if(mbedtls_base64_decode(
+         reinterpret_cast<unsigned char*>(credentials.data()), credentials.size(), &length,
+         reinterpret_cast<const unsigned char*>(header.data()) + scheme.size(),
+         header.size() - scheme.size())
+     != 0)
+  {
+    return std::nullopt;
+  }
+  credentials.resize(length);
+
+  const std::size_t colon = credentials.find(':');
+  if(colon == std::string::npos)
+  {
+    return std::nullopt;
+  }
+  return credentials.substr(colon + 1);
+}
+
 // The pages live in flash, so the web server sends them without a copy
 esp_err_t send_page(httpd_req_t* req, std::string_view page)
 {
   return httpd_resp_send(req, page.data(), page.size());
 }
+}
+
+bool Webserver::authorize(httpd_req_t* req) const
+{
+  if(!password_required)
+  {
+    return true;
+  }
+  // config.APpasswd can hold a new password that the AP uses only after a reboot, so the
+  // pages compare with the password of the running AP
+  const auto& ap_password = wifi.wifi_config_ap.ap.password;
+  const char* expected = reinterpret_cast<const char*>(ap_password);
+  if(request_password(req) == std::string_view{expected, strnlen(expected, sizeof(ap_password))})
+  {
+    return true;
+  }
+  httpd_resp_set_status(req, "401 Unauthorized");
+  httpd_resp_set_hdr(req, "WWW-Authenticate", "Basic realm=\"Puara\", charset=\"UTF-8\"");
+  httpd_resp_set_type(req, "text/plain");
+  httpd_resp_sendstr(req, "Type the access point password of the device, with any user name.");
+  return false;
 }
 
 httpd_handle_t Webserver::start_webserver()
@@ -136,6 +196,8 @@ httpd_handle_t Webserver::start_webserver()
   +[](httpd_req_t* req) -> esp_err_t {                  \
     auto self = static_cast<Webserver*>(req->user_ctx); \
     req->user_ctx = (char*)url;                         \
+    if(!self->authorize(req))                           \
+      return ESP_OK;                                    \
     return self->func_name(req);                        \
   }
   this->index.uri = "/";

@@ -23,11 +23,16 @@ struct Webserver
   JSONSettings& settings;
   WiFi& wifi;
 
+  // The pages ask for the AP password
+  bool password_required = false;
+
   // public API
   httpd_handle_t start_webserver();
   void stop_webserver();
 
   // private API
+  // Returns true when the request can continue. Otherwise, the reply asks for the password.
+  bool authorize(httpd_req_t* req) const;
   esp_err_t index_get_handler(httpd_req_t* req);
   esp_err_t get_handler(httpd_req_t* req);
   esp_err_t style_get_handler(httpd_req_t* req);

@@ -88,6 +88,8 @@ struct PuaraGlobal
       std::cout << "  http://" << wifi.currentSTA_IP << "/ on the network " << wifi.currentSSID << "\n";
     if(mdns_started)
       std::cout << "  http://" << config.dmiName << ".local/ where the computer resolves .local names\n";
+    if(webserver.password_required)
+      std::cout << "The pages ask for the access point password (any user name works)\n";
     std::cout << std::endl;
   }
 
@@ -108,6 +110,10 @@ httpd_handle_t Puara::start_webserver(void)
 void Puara::stop_webserver(void)
 {
   return g_puara.webserver.stop_webserver();
+}
+void Puara::require_web_password(bool required)
+{
+  g_puara.webserver.password_required = required;
 }
 
 std::string Puara::dmi_name()

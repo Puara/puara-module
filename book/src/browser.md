@@ -18,7 +18,7 @@ The **Config Page** is the main page of the web interface, allowing you to manag
 |-----------|-------------|
 | **Network SSID** | The external WiFi network name you want to connect to. |
 | **Network Password** | The password for the external WiFi network. |
-| **Puara Password** | The password for your device's own WiFi access point. |
+| **Puara Password** | The password for your device's own WiFi access point. It also protects these pages when the sketch asks for it (see [Password Protection](web.md#password-protection)). |
 
 ### Important Notes
 
