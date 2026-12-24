@@ -14,15 +14,14 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.template }}-${{ matrix.fs }}-${{ matrix.environment.name }}
+    name: ${{ matrix.template }}-${{ matrix.environment.name }}
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        # Every template is built with both filesystems on every board.
-        template: [basic, basic-gestures, OSC-Duplex, OSC-Send, OSC-Receive, button-osc, libmapper-osc, ble-advertising]
-        fs: [littlefs, spiffs]
+        # Every template is built on every board.
+        template: [basic, basic-gestures, filesystem, OSC-Duplex, OSC-Send, OSC-Receive, button-osc, libmapper-osc, ble-advertising]
         environment:
           - name: xiao_esp32s3
             board: seeed_xiao_esp32s3
@@ -67,14 +66,11 @@ jobs:
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
 
-      - name: Create Template Folders and add board ID for each template 
+      - name: Add the board ID to wokwi.toml
         run: |
-            cd templates
-            cp -r ${{ matrix.template }} ./${{ matrix.template }}-${{ matrix.fs }}
-            
-            # Add board ID to wokwi.toml file
-            echo "[board]" >> .//${{ matrix.template }}-${{ matrix.fs }}/wokwi.toml
-            echo "id = \"${{ matrix.environment.board }}\"" >> .//${{ matrix.template }}-${{ matrix.fs }}/wokwi.toml
+            cd templates/${{ matrix.template }}
+            echo "[board]" >> wokwi.toml
+            echo "id = \"${{ matrix.environment.board }}\"" >> wokwi.toml
 
         # The boards and templates each have different requirements, so the platformio.ini file is different for each.
         # The platformio.ini files that are in each template may select only one board to be built -- so here we generate
@@ -84,14 +80,13 @@ jobs:
           export PUARA_MODULE_PATH="symlink://$PWD/"
           cd templates
           bash scripts/generate-platformio.ini.sh \
-            ${{ matrix.template }}-${{ matrix.fs }} \
+            ${{ matrix.template }} \
             ${{ matrix.environment.board }} \
             "${{ matrix.environment.extra_flags }}"
 
         # Build using the temporary platformio.ini file
       - name: Build
         run: |
-          cd templates
-          cd ./${{ matrix.template }}-${{ matrix.fs }}
+          cd templates/${{ matrix.template }}
           pio settings set force_verbose 1
           pio run --environment template --project-conf platformioTemp.ini
