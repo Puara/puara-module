@@ -14,7 +14,7 @@ For applid usage, see either the [PlatformIO templates](https://github.com/Puara
 
 ## Overview
 
-Puara Module is a library for the ESP32 boards that provides a simplified interface for managing WiFi, a web server, and a filesystem in order to facilitate the creation of distributed interactive systems, networked controllers and other similar applications so users can focus on prototyping the rest of their system. 
+Puara Module is a library for the ESP32 boards that provides a simplified interface for managing WiFi, a web server, and the configuration and settings of the device in order to facilitate the creation of distributed interactive systems, networked controllers and other similar applications so users can focus on prototyping the rest of their system. 
  
 ---
 
@@ -56,7 +56,7 @@ The following sections are detailed more thoroughly in the [Puara Module](https:
 
 ### 1. Establishing WiFi 
 
-When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in `config.json`. 
+When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration. 
 The `puara-module` supports three modes of operation:
 
 1. **Station - Access Point (STA-AP) Mode** (Default):
@@ -80,9 +80,9 @@ Browser-accessible pages available for configuring, scanning, and managing setti
 
 Once the web server is running, you can access it in two ways:
 
-1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`).
+1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`). The serial monitor prints these addresses at boot. On the device network, `http://192.168.4.1` is the fastest and the most reliable address.
 
-2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). Default `config.json`values enable mDNS with the Puara_001, and browser is accessible with `puara_001.local`. 
+2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at `puara_001.local`. 
 
 Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
 Access these values in the program by using:
@@ -95,9 +95,9 @@ std::string my_string = puara.getVarText("variable_name");
 double my_number = puara.getVarNumber("variable_name");
 ```
 
-#### Making of Custom Variables in `settings.json`
+#### Making of Custom Variables
 
-The `/data/settings.json` file stores custom application settings as an array of name-value pairs:
+The default settings of a template (`puara_default_settings` in `src/puara_defaults.h`) are an array of name-value pairs:
 
 ```json
 {
@@ -113,7 +113,7 @@ The `/data/settings.json` file stores custom application settings as an array of
     ]
 }
 ```
-User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.
+Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see [Configuration and Settings](https://puara.github.io/puara-module/storage.html)).
 
 --- 
 

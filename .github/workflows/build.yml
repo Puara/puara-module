@@ -3,7 +3,8 @@ on:
   pull_request:
   push:
     branches:
-      - master
+      - main
+      - development
     tags:
       - v*
 
@@ -13,46 +14,15 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.template.name }}-${{ matrix.template.fs }}-${{ matrix.environment.name }}
+    name: ${{ matrix.template }}-${{ matrix.fs }}-${{ matrix.environment.name }}
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        # we have 8 templates, 4 different boards chosen for tests, and 2 filesystems
-        template:
-          - name: basic
-            fs: littlefs
-          - name: basic
-            fs: spiffs
-          - name: basic-gestures
-            fs: littlefs
-          - name: basic-gestures 
-            fs: spiffs
-          - name: OSC-Duplex
-            fs: littlefs
-          - name: OSC-Duplex
-            fs: spiffs     
-          - name: OSC-Send
-            fs: littlefs
-          - name: OSC-Send
-            fs: spiffs     
-          - name: OSC-Receive
-            fs: littlefs
-          - name: OSC-Receive
-            fs: spiffs     
-          - name: button-osc
-            fs: littlefs 
-          - name: button-osc
-            fs: spiffs             
-          - name: libmapper-osc
-            fs: littlefs
-          - name: libmapper-osc
-            fs: spiffs            
-          - name: ble-advertising
-            fs: littlefs
-          - name: ble-advertising
-            fs: spiffs
+        # Every template is built with both filesystems on every board.
+        template: [basic, basic-gestures, OSC-Duplex, OSC-Send, OSC-Receive, button-osc, libmapper-osc, ble-advertising]
+        fs: [littlefs, spiffs]
         environment:
           - name: xiao_esp32s3
             board: seeed_xiao_esp32s3
@@ -71,16 +41,10 @@ jobs:
             extra_flags: "-DBOARD_HAS_PSRAM"
             # think about adding esp32 : e22, s2, c2, c5, c61, h2, h21, h4
         exclude:
-          - template:
-              name: libmapper-osc
-              fs: littlefs
+          # libmapper-osc is not built for the ESP32-C6
+          - template: libmapper-osc
             environment:
               name: ESP32-C6
-          - template:
-              name: libmapper-osc
-              fs: spiffs
-            environment:
-              name: ESP32-C6 
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -106,11 +70,11 @@ jobs:
       - name: Create Template Folders and add board ID for each template 
         run: |
             cd templates
-            cp -r ${{ matrix.template.name }} ./${{ matrix.template.name }}-${{ matrix.template.fs }}
+            cp -r ${{ matrix.template }} ./${{ matrix.template }}-${{ matrix.fs }}
             
             # Add board ID to wokwi.toml file
-            echo "[board]" >> .//${{ matrix.template.name }}-${{ matrix.template.fs }}/wokwi.toml
-            echo "id = \"${{ matrix.environment.board }}\"" >> .//${{ matrix.template.name }}-${{ matrix.template.fs }}/wokwi.toml
+            echo "[board]" >> .//${{ matrix.template }}-${{ matrix.fs }}/wokwi.toml
+            echo "id = \"${{ matrix.environment.board }}\"" >> .//${{ matrix.template }}-${{ matrix.fs }}/wokwi.toml
 
         # The boards and templates each have different requirements, so the platformio.ini file is different for each.
         # The platformio.ini files that are in each template may select only one board to be built -- so here we generate
@@ -120,7 +84,7 @@ jobs:
           export PUARA_MODULE_PATH="symlink://$PWD/"
           cd templates
           bash scripts/generate-platformio.ini.sh \
-            ${{ matrix.template.name }}-${{ matrix.template.fs }} \
+            ${{ matrix.template }}-${{ matrix.fs }} \
             ${{ matrix.environment.board }} \
             "${{ matrix.environment.extra_flags }}"
 
@@ -128,6 +92,6 @@ jobs:
       - name: Build
         run: |
           cd templates
-          cd ./${{ matrix.template.name }}-${{ matrix.template.fs }}
+          cd ./${{ matrix.template }}-${{ matrix.fs }}
           pio settings set force_verbose 1
           pio run --environment template --project-conf platformioTemp.ini

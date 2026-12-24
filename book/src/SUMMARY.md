@@ -9,13 +9,14 @@
 - [Arduino User](arduino_user.md)
 - [PlatformIO User](pio_user.md)
 - [Browser Pages](browser.md)
+- [Control over USB](usb_control.md)
 
 ---
 
 # Developer Reference
 
 - [Puara API](puara.md)
-- [Filesystem](filesystem.md)
+- [Configuration and Settings](storage.md)
 - [Web Server](web.md)
 - [WiFi](wifi.md)
 - [Serial and Debug Logging](serial.md)

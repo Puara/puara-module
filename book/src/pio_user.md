@@ -18,7 +18,7 @@ This [repository](https://github.com/Puara/puara-module-templates) contains seve
 
 5. **Edit the template**: You are now ready to edit the template according to your board/needs.
 
-6. **Build and upload the filesystem and firmware**: Once ready, you can use PlatformIO to build and upload the filesystem and firmware to your board. You can access the `PLATFORMIO` Project Tasks by clicking on the extension button on the left. Make sure you upload both the filesystem (`Build`/`Upload Filesystem Image` under the `Platform` icon) and the firmware (`Build`/`Upload` under the `General` icon).
+6. **Build and upload the firmware**: Once ready, you can use PlatformIO to build and upload the firmware to your board (`Build`/`Upload` under the `General` icon of the `PLATFORMIO` Project Tasks, which open with the extension button on the left). The web pages and the defaults are part of the firmware, so the project has no filesystem to upload.
 <p align="center">
   <img width="150" src="https://github.com/user-attachments/assets/d0254aa6-c1f2-400f-97c6-873a5597637b">
 </p>
@@ -26,10 +26,8 @@ This [repository](https://github.com/Puara/puara-module-templates) contains seve
 
 
 > #### ⚠️ **Important detail for users**
-> Most embedded projects only upload the **code** that runs on the device. However, in this project, the device also needs a **filesystem** to store important data, such as configuration files, templates, or other resources that the code relies on. These two parts—**code** and **filesystem**—serve different purposes and must be built and uploaded separately.
-> The **executable code** tells the device what to do, includes the logic, instructions, and behavior of the device such as how to read a sensor, process data, or send information over Wi-Fi.
-> The **filesystem** is like a "hard drive" for the device, where additional files are stored and can include configuration files, templates, or other resources that the code needs to function properly. In our approach, the filesystem stores a JSON file with user settings for the network configurations and some global variables that can be modified through the browser without needing to reflash the whole system.
-> 
+> The firmware contains the web pages and the default configuration and settings of the device (`src/puara_defaults.h` in the templates). The values saved from the web pages or the serial port stay on the device after a firmware upload, and they take precedence over the defaults. To return a device to its defaults, send `/*/factoryreset` in the serial monitor (see [Control over USB](https://puara.github.io/puara-module/usb_control.html)).
+
 
 
 ---
@@ -44,7 +42,7 @@ The following sections are detailed more thoroughly in the [Puara Module Book](h
 
 ### 1. Establishing WiFi 
 
-When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in `config.json`. 
+When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration. 
 The `puara-module` supports three modes of operation:
 
 1. **Station - Access Point (STA-AP) Mode** (Default):
@@ -68,9 +66,9 @@ Browser-accessible pages available for configuring, scanning, and managing setti
 
 Once the web server is running, you can access it in two ways:
 
-1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`).
+1. **Via IP Address**: Navigate to the device's IP address in your web browser (e.g., `http://192.168.4.1` for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using `puara.staIP()`). The serial monitor prints these addresses at boot. On the device network, `http://192.168.4.1` is the fastest and the most reliable address.
 
-2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). Default `config.json`values enable mDNS with the Puara_001, and browser is accessible with `puara_001.local`. 
+2. **Via mDNS Hostname**: If mDNS is enabled, you can access the device using its hostname (e.g., `http://your-device-name.local`). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at `puara_001.local`. 
 
 Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
 Access these values in the program by using:
@@ -83,9 +81,9 @@ std::string my_string = puara.getVarText("variable_name");
 double my_number = puara.getVarNumber("variable_name");
 ```
 
-#### Making of Custom Variables in `settings.json`
+#### Making of Custom Variables
 
-The `/data/settings.json` file stores custom application settings as an array of name-value pairs:
+The default settings of a template (`puara_default_settings` in `src/puara_defaults.h`) are an array of name-value pairs:
 
 ```json
 {
@@ -101,7 +99,7 @@ The `/data/settings.json` file stores custom application settings as an array of
     ]
 }
 ```
-User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.
+Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see [Configuration and Settings](https://puara.github.io/puara-module/storage.html)).
 
 --- 
 
@@ -110,9 +108,7 @@ User may add/modify fields in this file and then upload the new filesystem in or
 ## Available Templates
 
 The [puara-module-templates](https://github.com/Puara/puara-module-templates) repository includes multiple examples demonstrating different use cases and functionalities. 
-Each example includes a `data/` folder containing configuration files (`config.json`, `settings.json`) and web interface files (HTML and CSS). 
-
- ⚠️ **After building and uploading the firmware to your board, you must also upload the filesystem**.
+Each example keeps its default configuration and settings in `src/puara_defaults.h`, and the web pages are part of the firmware. 
 
 ---
 

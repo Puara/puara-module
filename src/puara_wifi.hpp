@@ -6,11 +6,20 @@
 
 #include <esp_wifi.h>
 
+#include <mutex>
 #include <string>
+#include <vector>
 
 namespace PuaraAPI
 {
 struct DeviceConfiguration;
+
+struct WiFiNetwork
+{
+  std::string ssid;
+  int rssi;
+  int channel;
+};
 
 struct WiFi
 {
@@ -31,7 +40,10 @@ struct WiFi
   std::string currentAP_IP;
   std::string currentAP_MAC;
 
-  std::string wifiAvailableSsid;
+  // Held during a scan and while reading its results, as the web server and the serial
+  // port can both ask for a scan
+  std::mutex scan_mutex;
+  std::vector<WiFiNetwork> scan_results;
 
   // Internal API
   static void sta_event_handler(

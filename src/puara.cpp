@@ -7,15 +7,14 @@ Edu Meneses (2022) - https://www.edumeneses.com
 
 - event_handler, wifi_init_sta, and start_wifi were modified from
   https://github.com/espressif/esp-idf/tree/master/examples/wifi/getting_started/station
-- mount_spiffs, and unmount_spiffs were modified from
-  https://github.com/espressif/esp-idf/tree/master/examples/storage
 
 */
 
 #include "puara_config.hpp"
+#include "puara_control.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
+#include "puara_settings.hpp"
 #include "puara_mdns.hpp"
 #include "puara_serial.hpp"
 #include "puara_web.hpp"
@@ -33,11 +32,12 @@ struct PuaraGlobal
 {
   PuaraAPI::DeviceConfiguration config;
   PuaraAPI::Device device;
-  PuaraAPI::PuaraFileSystem fs;
-  PuaraAPI::JSONSettings settings{config, fs};
-  PuaraAPI::Serial serial{config, device, fs, settings};
+  PuaraAPI::PuaraStorage storage;
+  PuaraAPI::JSONSettings settings{config, storage};
   PuaraAPI::WiFi wifi{config};
-  PuaraAPI::Webserver webserver{config, device, fs, settings, wifi};
+  PuaraAPI::Control control{config, device, settings, wifi};
+  PuaraAPI::Serial serial{config, control};
+  PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
 
   PuaraGlobal() { }
@@ -45,20 +45,25 @@ struct PuaraGlobal
   void start(PuaraAPI::Monitors monitor, esp_log_level_t debug_level)
   {
     // Defaults to ESP_LOG_WARNING so that only warnings and errors are printed.
-    esp_log_level_set("puara-module", debug_level);
+    for(const char* tag : PuaraAPI::PUARA_LOG_TAGS)
+    {
+      esp_log_level_set(tag, debug_level);
+    }
     std::cout << "\n"
               << "Puara Module Manager                                   \n"
               << "Innovation - Société des Arts Technologiques (SAT)     \n"
               << "Input Devices and Music Interaction Laboratory (IDMIL) \n"
-              << "Firmware version: " << config.version << "\n"
               << std::endl;
 
+    // NVS holds the saved configuration and settings
+    PuaraAPI::PuaraStorage::init();
     settings.read_config_json();
     settings.read_settings_json();
     wifi.start_wifi();
     webserver.start_webserver();
-    mdns.start(config.dmiName, config.dmiName);
+    const bool mdns_started = mdns.start(config.dmiName, config.dmiName);
     wifi.wifi_scan();
+    print_addresses(mdns_started);
 
     serial.module_monitor = monitor;
 
@@ -70,8 +75,24 @@ struct PuaraGlobal
     vTaskDelay(50 / portTICK_RATE_MS);
     ESP_LOGI(PuaraAPI::PUARA_TAG,"serial listening ready");
 
-    std::cout << "Puara Start Done!\n\n  Type \"reboot\" in the serial monitor to reset "
-                 "the ESP32.\n\n";
+    std::cout << "Puara Start Done!\n\n  Type /*/info in the serial monitor to see the state of "
+                 "the device, or /*/reboot to restart it.\n\n";
+  }
+
+  void print_addresses(bool mdns_started)
+  {
+    const bool sta_connected = wifi.get_StaIsConnected();
+    std::cout << "Open the configuration pages in a browser with one of these addresses:\n";
+    // without persistentAP, the device opens its own network only when the external one fails
+    if(config.persistentAP || !sta_connected)
+      std::cout << "  http://" << wifi.currentAP_IP << "/ on the device network " << config.dmiName << "\n";
+    if(sta_connected)
+      std::cout << "  http://" << wifi.currentSTA_IP << "/ on the network " << wifi.currentSSID << "\n";
+    if(mdns_started)
+      std::cout << "  http://" << config.dmiName << ".local/ where the computer resolves .local names\n";
+    if(webserver.password_required)
+      std::cout << "The pages ask for the access point password (any user name works)\n";
+    std::cout << std::endl;
   }
 
 };
@@ -92,6 +113,10 @@ void Puara::stop_webserver(void)
 {
   return g_puara.webserver.stop_webserver();
 }
+void Puara::require_web_password(bool required)
+{
+  g_puara.webserver.password_required = required;
+}
 
 std::string Puara::dmi_name()
 {
@@ -99,11 +124,10 @@ std::string Puara::dmi_name()
 }
 unsigned int Puara::version()
 {
-  return g_puara.config.version;
+  return 0;
 }
-void Puara::set_version(unsigned int user_version)
+void Puara::set_version(unsigned int)
 {
-  g_puara.config.version = user_version;
 }
 
 std::string Puara::staIP()
@@ -111,13 +135,22 @@ std::string Puara::staIP()
   return g_puara.wifi.currentSTA_IP;
 }
 
-void Puara::mount()
+void Puara::mount() { }
+void Puara::unmount() { }
+
+void Puara::set_default_config_json(std::string_view json)
 {
-  return g_puara.fs.mount();
+  g_puara.settings.default_config_json = json;
 }
-void Puara::unmount()
+
+void Puara::set_default_settings_json(std::string_view json)
 {
-  return g_puara.fs.unmount();
+  g_puara.settings.default_settings_json = json;
+}
+
+bool Puara::factory_reset()
+{
+  return g_puara.settings.factory_reset();
 }
 
 void Puara::read_config_json()
@@ -126,7 +159,7 @@ void Puara::read_config_json()
 }
 void Puara::write_config_json()
 {
-  return g_puara.settings.write_config_json();
+  g_puara.settings.write_config_json();
 }
 void Puara::read_settings_json()
 {
@@ -134,7 +167,7 @@ void Puara::read_settings_json()
 }
 void Puara::write_settings_json()
 {
-  return g_puara.settings.write_settings_json();
+  g_puara.settings.write_settings_json();
 }
 
 void Puara::set_settings_changed_handler(std::function<void()> func)
@@ -150,6 +183,18 @@ std::string Puara::getVarText(std::string varName)
 {
   return g_puara.settings.getVarText(varName);
 }
+void Puara::setVarNumber(std::string varName, double value)
+{
+  return g_puara.settings.setVarNumber(varName, value);
+}
+void Puara::setVarText(std::string varName, std::string value)
+{
+  return g_puara.settings.setVarText(varName, value);
+}
+bool Puara::removeVar(std::string varName)
+{
+  return g_puara.settings.removeVar(varName);
+}
 
 bool Puara::start_serial_listening()
 {
@@ -163,7 +208,7 @@ void Puara::send_serial_data(std::string data)
 void Puara::start_mdns_service(
     std::string_view device_name, std::string_view instance_name)
 {
-  return g_puara.mdns.start(device_name, instance_name);
+  g_puara.mdns.start(device_name, instance_name);
 }
 
 void Puara::start_wifi()
