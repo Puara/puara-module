@@ -305,7 +305,7 @@ This section is for programs without a SLIP library. A frame is the OSC packet b
 
 ## Tools Written for Earlier Versions
 
-puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them (for example [puara-serial-manager](https://github.com/Puara/puara-serial-manager)) need an update before they can control a device with version 2.0.0.
+puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them need an update before they can control a device with version 2.0.0. The current version of [puara-serial-manager](https://github.com/Puara/puara-serial-manager) sends the new messages, and its [release 0.1](https://github.com/Puara/puara-serial-manager/releases/tag/0.1) works with puara-module 0.3 and earlier.
 
 | Command until 1.0.1 | Message |
 |---------------------|---------|
