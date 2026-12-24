@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,8 +214,8 @@
 <ul>
 <li>The <code>puara-module</code> will attempt to connect to a known WiFi network. If the connection succeeds or fails, the device will then activate it’s AP mode.</li>
 </ul>
-<p>To deactivate STA, leave useless connection information (SSID, PSK) in <code>config.json</code>.
-To deactivate AP mode, set the <code>persistent_AP</code> option to <code>0</code> in the <code>config.json</code> file or access the config page through the web server and tick the proper option about AP mode.</p>
+<p>To deactivate STA, leave useless connection information (SSID, PSK) in the configuration (see <a href="storage.html">Configuration and Settings</a>).
+To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the configuration, or untick the access point option on the config page of the web server.</p>
 <hr>
 <h2 id="public-api-functions"><a class="header" href="#public-api-functions">Public API Functions</a></h2>
 <p>The <code>puara-module</code> exposes the following public API functions for managing WiFi:</p>
@@ -227,7 +227,7 @@ To deactivate AP mode, set the <code>persistent_AP</code> option to <code>0</cod
 <li>
 <p><strong>Behavior</strong>:</p>
 <ul>
-<li>Configures the device to operate in either STA-AP, STA or AP mode based on the <code>config.json</code> settings.</li>
+<li>Configures the device to operate in either STA-AP, STA or AP mode based on the configuration.</li>
 <li>Ensures default values for SSID and passwords if they are missing or invalid.</li>
 </ul>
 <h3 id="void-wifi_scan"><a class="header" href="#void-wifi_scan"><code>void wifi_scan()</code></a></h3>
@@ -302,11 +302,11 @@ To deactivate AP mode, set the <code>persistent_AP</code> option to <code>0</cod
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

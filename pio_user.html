@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,7 +200,7 @@
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>
 </li>
 <li>
-<p><strong>Build and upload the filesystem and firmware</strong>: Once ready, you can use PlatformIO to build and upload the filesystem and firmware to your board. You can access the <code>PLATFORMIO</code> Project Tasks by clicking on the extension button on the left. Make sure you upload both the filesystem (<code>Build</code>/<code>Upload Filesystem Image</code> under the <code>Platform</code> icon) and the firmware (<code>Build</code>/<code>Upload</code> under the <code>General</code> icon).</p>
+<p><strong>Build and upload the firmware</strong>: Once ready, you can use PlatformIO to build and upload the firmware to your board (<code>Build</code>/<code>Upload</code> under the <code>General</code> icon of the <code>PLATFORMIO</code> Project Tasks, which open with the extension button on the left). The web pages and the defaults are part of the firmware, so the project has no filesystem to upload.</p>
 </li>
 </ol>
 <p align="center">
@@ -209,16 +209,14 @@
 
 <blockquote>
 <h4 id="-important-detail-for-users"><a class="header" href="#-important-detail-for-users">⚠️ <strong>Important detail for users</strong></a></h4>
-<p>Most embedded projects only upload the <strong>code</strong> that runs on the device. However, in this project, the device also needs a <strong>filesystem</strong> to store important data, such as configuration files, templates, or other resources that the code relies on. These two parts—<strong>code</strong> and <strong>filesystem</strong>—serve different purposes and must be built and uploaded separately.
-The <strong>executable code</strong> tells the device what to do, includes the logic, instructions, and behavior of the device such as how to read a sensor, process data, or send information over Wi-Fi.
-The <strong>filesystem</strong> is like a “hard drive” for the device, where additional files are stored and can include configuration files, templates, or other resources that the code needs to function properly. In our approach, the filesystem stores a JSON file with user settings for the network configurations and some global variables that can be modified through the browser without needing to reflash the whole system.</p>
+<p>The firmware contains the web pages and the default configuration and settings of the device (<code>src/puara_defaults.h</code> in the templates). The values saved from the web pages or the serial port stay on the device after a firmware upload, and they take precedence over the defaults. To return a device to its defaults, send <code>/*/factoryreset</code> in the serial monitor (see <a href="https://puara.github.io/puara-module/usb_control.html">Control over USB</a>).</p>
 </blockquote>
 <hr>
 <h2 id="how-it-works"><a class="header" href="#how-it-works">How It Works</a></h2>
 <p><strong>Every template related to Puara Module has a different set of options but they all generally respect the following explanation.</strong>
 The following sections are detailed more thoroughly in the <a href="https://puara.github.io/puara-module/introduction.html">Puara Module Book</a>.</p>
 <h3 id="1-establishing-wifi"><a class="header" href="#1-establishing-wifi">1. Establishing WiFi</a></h3>
-<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in <code>config.json</code>.
+<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration.
 The <code>puara-module</code> supports three modes of operation:</p>
 <ol>
 <li>
@@ -250,10 +248,10 @@ The <code>puara-module</code> supports three modes of operation:</p>
 <p>Once the web server is running, you can access it in two ways:</p>
 <ol>
 <li>
-<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>).</p>
+<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>). The serial monitor prints these addresses at boot. On the device network, <code>http://192.168.4.1</code> is the fastest and the most reliable address.</p>
 </li>
 <li>
-<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). Default <code>config.json</code>values enable mDNS with the Puara_001, and browser is accessible with <code>puara_001.local</code>.</p>
+<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at <code>puara_001.local</code>.</p>
 </li>
 </ol>
 <p>Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
@@ -264,8 +262,8 @@ std::string my_string = puara.getVarText("variable_name");
 // For number fields (all numbers are `doubles` -- see JSON documentation for explanation)
 double my_number = puara.getVarNumber("variable_name");
 </code></pre>
-<h4 id="making-of-custom-variables-in-settingsjson"><a class="header" href="#making-of-custom-variables-in-settingsjson">Making of Custom Variables in <code>settings.json</code></a></h4>
-<p>The <code>/data/settings.json</code> file stores custom application settings as an array of name-value pairs:</p>
+<h4 id="making-of-custom-variables"><a class="header" href="#making-of-custom-variables">Making of Custom Variables</a></h4>
+<p>The default settings of a template (<code>puara_default_settings</code> in <code>src/puara_defaults.h</code>) are an array of name-value pairs:</p>
 <pre><code class="language-json">{
     "settings": [
         {
@@ -279,12 +277,11 @@ double my_number = puara.getVarNumber("variable_name");
     ]
 }
 </code></pre>
-<p>User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.</p>
+<p>Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see <a href="https://puara.github.io/puara-module/storage.html">Configuration and Settings</a>).</p>
 <hr>
 <h2 id="available-templates"><a class="header" href="#available-templates">Available Templates</a></h2>
 <p>The <a href="https://github.com/Puara/puara-module-templates">puara-module-templates</a> repository includes multiple examples demonstrating different use cases and functionalities.
-Each example includes a <code>data/</code> folder containing configuration files (<code>config.json</code>, <code>settings.json</code>) and web interface files (HTML and CSS).</p>
-<p>⚠️ <strong>After building and uploading the firmware to your board, you must also upload the filesystem</strong>.</p>
+Each example keeps its default configuration and settings in <code>src/puara_defaults.h</code>, and the web pages are part of the firmware.</p>
 <hr>
 <h3 id="1-basic-example"><a class="header" href="#1-basic-example">1. Basic Example</a></h3>
 <p>A minimal example demonstrating core Puara Module functionality. This template:</p>
@@ -406,11 +403,11 @@ Each example includes a <code>data/</code> folder containing configuration files
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

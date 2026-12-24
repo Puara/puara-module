@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,18 +184,31 @@ puara.stop_webserver();
 </code></pre>
 <hr>
 <h2 id="accessing-the-web-interface"><a class="header" href="#accessing-the-web-interface">Accessing the Web Interface</a></h2>
-<p>Once the web server is running, you can access it in two ways:</p>
+<p>Once the web server is running, you can access it in two ways. The serial monitor prints both addresses at boot.</p>
 <ol>
 <li>
-<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA mode which can be retrieved using <code>puara.staIP()</code>).</p>
+<p><strong>Via IP Address</strong>: On the device network, open <code>http://192.168.4.1/</code>. This address needs no name lookup, so it is the fastest and the most reliable one. On an external network, use the address the device received (printed at boot, or returned by <code>puara.staIP()</code>).</p>
 </li>
 <li>
-<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>).</p>
+<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). This works only where the computer and the network support mDNS (see <a href="mdns.html">mDNS</a>).</p>
 </li>
 </ol>
 <hr>
+<h2 id="password-protection"><a class="header" href="#password-protection">Password Protection</a></h2>
+<p>By default, anyone on the same network as the device can open its pages, read the password of the external network, and change the configuration. A sketch can protect the pages with the password of the access point (<code>APpasswd</code>). Call <code>require_web_password()</code> before <code>start()</code>:</p>
+<pre><code class="language-cpp">puara.require_web_password();
+puara.start();
+</code></pre>
+<p>The browser then asks for a user name and a password. Type the access point password, with any user name. Requests without the right password receive the error <code>401 Unauthorized</code>, and the device does not apply their changes.</p>
+<ul>
+<li><strong>Changing the password</strong>: Save a new Puara Password on the <a href="browser.html#config-page">config page</a>, then reboot the device. The access point and the pages use the new password after the reboot.</li>
+<li><strong>Default password</strong>: The default access point password of puara-module and of our templates (<code>mappings</code>) is public, so change it before you rely on this protection. When <code>APpasswd</code> has less than 8 characters, the device uses <code>password</code>.</li>
+<li><strong>Forgotten password</strong>: Connect the device to a computer with a USB cable. Type <code>/*/config/APpasswd</code> in a serial monitor to read the password, or <code>/*/factoryreset</code> to restore the defaults of the sketch (see <a href="usb_control.html">Control over USB</a>). The serial port does not ask for a password.</li>
+<li><strong>Encryption</strong>: The web server uses HTTP, which does not encrypt the password or the pages. Someone who can capture the traffic of the network can read them, and this password also opens the access point. Choose a password that you use only for this device.</li>
+</ul>
+<hr>
 <h2 id="web-pages"><a class="header" href="#web-pages">Web Pages</a></h2>
-<p>The web pages are stored in the <code>data</code> directory of your project. The <code>puara-module</code> library provides a set of default web pages that you can customize to suit your needs.</p>
+<p>The web pages are part of the firmware. Their sources are in the <code>web/</code> folder of puara-module, and <code>scripts/embed_web_pages.py</code> turns them into <code>src/puara_web_pages.hpp</code>, which the firmware serves from flash.</p>
 <h3 id="default-pages"><a class="header" href="#default-pages">Default Pages</a></h3>
 <div class="table-wrapper">
 <table>
@@ -213,19 +226,34 @@ puara.stop_webserver();
 </table>
 </div>
 <h3 id="styling"><a class="header" href="#styling">Styling</a></h3>
-<p>The <code>style.css</code> file in the <code>data</code> directory controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.</p>
+<p>The <code>style.css</code> file in the <code>web/</code> folder controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.</p>
+<p>The default style follows the SAT application theme of LivePose and Koaia (a sidebar for navigation, the DM Sans font when the computer has it, and the light or dark palette of the operating system). The colours are CSS variables at the top of <code>style.css</code>, so a project can change its accent colour by editing <code>--accent</code>. On screens narrower than 600 pixels (most phones), the sidebar becomes a bar at the top of the page.</p>
+<p>The firmware generates part of the markup, and <code>style.css</code> styles it with these classes:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Class</th><th>Generated for</th></tr>
+</thead>
+<tbody>
+<tr><td><code>row</code>, <code>col-25</code>, <code>col-75</code></td><td>Each variable of the settings page</td></tr>
+<tr><td><code>network</code>, <code>ssid</code>, <code>meta</code></td><td>Each network of the scan page</td></tr>
+<tr><td><code>dot</code>, <code>dot on</code></td><td>The connection indicator of <code>%STATUS%</code> on the config page</td></tr>
+</tbody>
+</table>
+</div>
+<p>The firmware escapes the text it writes into a page (the device name, the SSIDs, the password, the author, the institution, and the names and values of settings), so this text can contain characters such as <code>&lt;</code>, <code>"</code> or <code>%</code>.</p>
 <hr>
 <h2 id="customizing-web-pages"><a class="header" href="#customizing-web-pages">Customizing Web Pages</a></h2>
-<p>You can edit the HTML files in the <code>data</code> directory to change the appearance and functionality of the web interface. The web pages use a simple template system that allows you to insert dynamic values from your device into the HTML.</p>
+<p>You can edit the files in the <code>web/</code> folder of puara-module to change the appearance and functionality of the web interface. The web pages use a simple template system that allows you to insert dynamic values from your device into the HTML.</p>
 <blockquote>
-<p><strong>Note:</strong> After modifying files in the <code>data</code> directory, you need to re-upload the filesystem to your device. See <a href="filesystem.html">Filesystem</a> for instructions on uploading filesystem data.</p>
+<p><strong>Note:</strong> After modifying a file in <code>web/</code>, run <code>python3 scripts/embed_web_pages.py</code> from the root of puara-module to regenerate <code>src/puara_web_pages.hpp</code>, then build and upload the firmware. Our CI checks that the header matches the files of <code>web/</code>.</p>
 </blockquote>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="filesystem.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="storage.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -239,7 +267,7 @@ puara.stop_webserver();
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="filesystem.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="storage.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
@@ -265,11 +293,11 @@ puara.stop_webserver();
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

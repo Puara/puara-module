@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -176,10 +176,11 @@
                     <main>
                         <h1 id="browser-pages"><a class="header" href="#browser-pages">Browser Pages</a></h1>
 <p>This document explains the browser-accessible pages available for configuring, scanning, and managing settings on your device. For technical details on the web server itself, see <a href="web.html">Web Server</a>.</p>
+<p>The pages follow the light or dark appearance of the operating system, and they adapt to phone screens.</p>
 <hr>
 <h2 id="config-page"><a class="header" href="#config-page">Config Page</a></h2>
 <p>The <strong>Config Page</strong> is the main page of the web interface, allowing you to manage network and device configuration parameters.</p>
-<p><img src="media/browser_config.png" alt="Config Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_config.png" alt="Config Page"><span class="img-wrapper"><img src="media/browser_config.png" alt="Config Page"></span></label></p>
 <h3 id="key-parameters"><a class="header" href="#key-parameters">Key Parameters</a></h3>
 <div class="table-wrapper">
 <table>
@@ -189,17 +190,17 @@
 <tbody>
 <tr><td><strong>Network SSID</strong></td><td>The external WiFi network name you want to connect to.</td></tr>
 <tr><td><strong>Network Password</strong></td><td>The password for the external WiFi network.</td></tr>
-<tr><td><strong>Puara Password</strong></td><td>The password for your device’s own WiFi access point.</td></tr>
+<tr><td><strong>Puara Password</strong></td><td>The password for your device’s own WiFi access point. It also protects these pages when the sketch asks for it (see <a href="web.html#password-protection">Password Protection</a>).</td></tr>
 </tbody>
 </table>
 </div>
 <h3 id="important-notes"><a class="header" href="#important-notes">Important Notes</a></h3>
 <ul>
 <li>After making changes, click <strong>“Close and Reboot”</strong> to restart the device and apply the changes.</li>
-<li>See the <a href="../../data/config.json">config.json</a> file for all available parameters.</li>
+<li>The table below lists all the parameters of the configuration.</li>
 </ul>
-<h3 id="configjson"><a class="header" href="#configjson"><code>config.json</code></a></h3>
-<p>You can modify configuration values directly in the source file, then build and upload the filesystem. The <code>/data/config.json</code> file stores the main configuration of your device:</p>
+<h3 id="default-configuration"><a class="header" href="#default-configuration">Default configuration</a></h3>
+<p>The sketch gives the default configuration of your device (in <code>src/puara_defaults.h</code> for our templates), and the values saved from the config page replace it (see <a href="storage.html">Configuration and Settings</a>). A change of a default takes effect after a firmware upload, on a device that has not saved this value:</p>
 <pre><code class="language-json">{
     "device": "Puara",
     "id": 1,
@@ -221,7 +222,7 @@
 <tr><td><code>id</code></td><td>User-defined device ID (useful when using multiple devices).</td></tr>
 <tr><td><code>author</code></td><td>Project author name.</td></tr>
 <tr><td><code>institution</code></td><td>Institution or organization name.</td></tr>
-<tr><td><code>APpasswd</code></td><td>Password for your device’s WiFi access point.</td></tr>
+<tr><td><code>APpasswd</code></td><td>Password for your device’s WiFi access point (8 to 63 characters).</td></tr>
 <tr><td><code>wifiSSID</code></td><td>Name of the external WiFi network to connect to.</td></tr>
 <tr><td><code>wifiPSK</code></td><td>Password for the external WiFi network.</td></tr>
 <tr><td><code>persistentAP</code></td><td>If <code>1</code> (true), the device always creates its own access point. Set to <code>0</code> to disable and reduce radio interference.</td></tr>
@@ -231,22 +232,23 @@
 <hr>
 <h2 id="scan-page"><a class="header" href="#scan-page">Scan Page</a></h2>
 <p>The <strong>Scan Page</strong> displays WiFi networks detected by your device, helping you identify available networks to connect to.</p>
-<p><img src="media/browser_scan.png" alt="Scan Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_scan.png" alt="Scan Page"><span class="img-wrapper"><img src="media/browser_scan.png" alt="Scan Page"></span></label></p>
 <h3 id="features"><a class="header" href="#features">Features</a></h3>
 <ul>
 <li>View a list of available WiFi networks with signal strength.</li>
-<li>Use this information to select a network for the Config Page.</li>
+<li>Click a network to open the Config Page with its name in the SSID field and an empty password field. The <strong>Scan</strong> button next to the SSID field opens this page.</li>
+<li>Hidden networks (networks that do not broadcast their name) are not listed.</li>
 <li>After updating the configuration, reboot the device to apply changes.</li>
 </ul>
 <hr>
 <h2 id="settings-page"><a class="header" href="#settings-page">Settings Page</a></h2>
 <p>The <strong>Settings Page</strong> allows you to view and modify custom application variables defined in your project.</p>
-<p><img src="media/browser_settings_rndm.png" alt="Settings Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_settings_rndm.png" alt="Settings Page"><span class="img-wrapper"><img src="media/browser_settings_rndm.png" alt="Settings Page"></span></label></p>
 <h3 id="features-1"><a class="header" href="#features-1">Features</a></h3>
 <ul>
-<li><strong>View variables</strong>: See all user-defined settings from <code>settings.json</code>.</li>
-<li><strong>Modify values</strong>: Change values directly via the web interface. Changes persist after reboot.</li>
-<li><strong>Add/remove fields</strong>: Edit the <a href="../../data/settings.json">settings.json</a> file directly, maintaining the <code>name:value</code> structure, then rebuild and upload the filesystem.</li>
+<li><strong>View variables</strong>: See all the settings of the device.</li>
+<li><strong>Modify values</strong>: Change values directly via the web interface. Changes persist after a reboot and after a firmware upload.</li>
+<li><strong>Add/remove fields</strong>: Edit the default settings of the sketch (<code>src/puara_defaults.h</code> in our templates), keeping the <code>name</code> and <code>value</code> structure, then build and upload the firmware. A setting removed from the defaults stays on a device that saved it, until a factory reset (see <a href="storage.html#factory-reset">Configuration and Settings</a>).</li>
 </ul>
 <h3 id="accessing-variables-in-code"><a class="header" href="#accessing-variables-in-code">Accessing Variables in Code</a></h3>
 <p>Use the following methods to retrieve variable values in your program:</p>
@@ -257,8 +259,8 @@ std::string my_string = puara.getVarText("variable_name");
 int my_int = puara.getVarNumber("variable_name");
 float my_float = puara.getVarNumber("variable_name");
 </code></pre>
-<h3 id="settingsjson"><a class="header" href="#settingsjson"><code>settings.json</code></a></h3>
-<p>The <code>/data/settings.json</code> file stores custom application settings as an array of name-value pairs:</p>
+<h3 id="default-settings"><a class="header" href="#default-settings">Default settings</a></h3>
+<p>The default settings of the sketch are an array of name-value pairs:</p>
 <pre><code class="language-json">{
     "settings": [
         {
@@ -278,7 +280,7 @@ float my_float = puara.getVarNumber("variable_name");
 </code></pre>
 <h3 id="example-osc-settings"><a class="header" href="#example-osc-settings">Example: OSC Settings</a></h3>
 <p>For projects using OSC communication, the settings page can be used to configure IP addresses and ports:</p>
-<p><img src="media/browser_settings_osc.png" alt="OSC Settings Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_settings_osc.png" alt="OSC Settings Page"><span class="img-wrapper"><img src="media/browser_settings_osc.png" alt="OSC Settings Page"></span></label></p>
 
                     </main>
 
@@ -288,7 +290,7 @@ float my_float = puara.getVarNumber("variable_name");
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="puara.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="usb_control.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -302,7 +304,7 @@ float my_float = puara.getVarNumber("variable_name");
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="puara.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="usb_control.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -324,11 +326,11 @@ float my_float = puara.getVarNumber("variable_name");
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

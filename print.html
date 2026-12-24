@@ -16,8 +16,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,7 +179,7 @@
 <p><strong>Société des Arts Technologiques (SAT)</strong><br><strong>Input Devices and Music Interaction Laboratory (IDMIL)</strong></p>
 <hr>
 <h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
-<p>Puara Module is a library for ESP32 boards that provides a simplified interface for managing WiFi, a web server, and a filesystem. It facilitates the creation of distributed interactive systems, networked controllers, and similar applications, allowing users to focus on prototyping the rest of their system.</p>
+<p>Puara Module is a library for ESP32 boards that provides a simplified interface for managing WiFi, a web server, and the configuration and settings of the device. It facilitates the creation of distributed interactive systems, networked controllers, and similar applications, allowing users to focus on prototyping the rest of their system.</p>
 <hr>
 <h2 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h2>
 <p>This documentation is divided into two main sections:</p>
@@ -196,12 +196,12 @@
 </tbody>
 </table>
 </div>
-<p>Once your project is running, use the <a href="#browser-pages">Browser Pages</a> to configure your device’s network settings and custom variables.</p>
+<p>Once your project is running, use the <a href="#browser-pages">Browser Pages</a> to configure your device’s network settings and custom variables. <a href="#control-over-usb">Control over USB</a> gives the same access with OSC messages on the serial port, from Linux, macOS and Windows.</p>
 <h3 id="2-developer-reference"><a class="header" href="#2-developer-reference">2. Developer Reference</a></h3>
 <p>Technical documentation for understanding and extending the codebase:</p>
 <ul>
 <li><a href="#puara-api-documentation">Puara API</a> - Main <code>Puara</code> object and its methods</li>
-<li><a href="#filesystem-1">Filesystem</a> - LittleFS vs SPIFFS configuration</li>
+<li><a href="#configuration-and-settings-1">Configuration and Settings</a> - Defaults, saved values and NVS partitions</li>
 <li><a href="#web-server-1">Web Server</a> - Integrated web server for device configuration</li>
 <li><a href="#wifi-considerations">WiFi</a> - WiFi connection management</li>
 <li><a href="#serial-and-debug-logging">Serial and Debug Logging</a> - Serial communication and debug output</li>
@@ -211,10 +211,8 @@
 <h1 id="puara-module-for-arduino"><a class="header" href="#puara-module-for-arduino">Puara Module for Arduino</a></h1>
 <h2 id="dependencies"><a class="header" href="#dependencies">Dependencies</a></h2>
 <p>⚠️ Download <a href="https://www.arduino.cc/en/software/">Arduino 2.0 IDE</a> for build/upload of program.</p>
-<p>⚠️ Install <a href="https://github.com/earlephilhower/arduino-littlefs-upload">Arduino-LittleFS-Upload</a> for filesystem uploading.</p>
 <p>⚠️ ESP32 board library: Open <strong>Boards Manager</strong> icon in Arduino 2.0 IDE, type <strong>esp32</strong> in the Boards Manager <strong>search bar</strong> and install <em>esp32</em> by <em>Espressif Systems</em>.</p>
-<p>⚠️ Partition size options: Select any options that offer minimal partition before building the program. These options vary depending on board capabilities and can be found here: <code>/Tools/Partition Scheme/</code>. A common option is <code>Minimal SPIFFS</code> such as: <code>/Tools/Partition Scheme/Minimal SPIFFS</code>.
-Warning: some boards simply do not have such options.</p>
+<p>⚠️ Partition table: The examples include a <code>partitions.csv</code> file, and the Arduino IDE gives this file precedence over the <code>/Tools/Partition Scheme/</code> menu. A sketch without this file uses the scheme of the menu, and the device then saves its settings in the default <code>nvs</code> partition, which holds less (see <a href="#nvs-partitions">Configuration and Settings</a>).</p>
 <h2 id="how-to-use"><a class="header" href="#how-to-use">How to Use</a></h2>
 <ol>
 <li>
@@ -230,48 +228,32 @@ Warning: some boards simply do not have such options.</p>
 <p><strong>Configure the board</strong>: Ensure the <code>board</code> and <code>port</code> variables in the IDE match your board.</p>
 </li>
 <li>
-<p><strong>Edit partition scheme</strong>: Allow more space for your programs. Go to:</p>
+<p><strong>Check the partition table and the partition scheme</strong>: The examples include a <code>partitions.csv</code> file with the partition table of our templates, and the Arduino IDE gives this file precedence over the <strong>Tools/Partition Scheme</strong> menu. Keep this file in the sketch folder (see <a href="#nvs-partitions">Configuration and Settings</a>).</p>
+<p>However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example <code>ble-advertising</code>) stops with the error <code>Sketch too big</code>. Select <strong>Tools/Partition Scheme/Minimal SPIFFS</strong> or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB).</p>
 </li>
-</ol>
-<ul>
-<li>Tools/Partition Scheme/
-Select <code>Minimal Spiffs</code> or similar option. Different boards have different possibilities but generally the <code>Minimal Spiffs:...</code> option should be present.</li>
-</ul>
-<ol start="6">
 <li>
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>
 </li>
 <li>
-<p><strong>Edit the filesystem</strong>: To modify network configurations, add or modify the available variables in the settings, go to:</p>
+<p><strong>Edit the defaults</strong>: To modify the network configuration, or to add and modify the variables of the settings, open the <code>puara_defaults.h</code> tab of the sketch:</p>
 </li>
 </ol>
 <ul>
-<li><code>Sketch/Show Sketch Folder</code> which will open your local project folder</li>
-<li>Enter <code>data/</code> folder:
-<ul>
-<li>Modify network name (SSID) and password (PSK) configurations in config.json;</li>
-<li>Modify/Add variables in settings.json;</li>
+<li>Modify the network name (<code>wifiSSID</code>) and password (<code>wifiPSK</code>) in <code>puara_default_config</code>.</li>
+<li>Modify or add variables in <code>puara_default_settings</code>.</li>
 <li>Save your modifications.</li>
 </ul>
-</li>
-</ul>
 <ol start="8">
-<li><strong>Build and upload the filesystem and firmware</strong>: Once ready, you can:</li>
-</ol>
-<ul>
-<li>Use Arduino IDE to build and upload the firmware to your board.</li>
-<li>Use <a href="https://github.com/earlephilhower/arduino-littlefs-upload">Arduino-LittleFS-Upload</a> for the filesystem uploading:
-<code>[Ctrl]</code> + <code>[Shift]</code> + <code>[P]</code>, then “<code>Upload LittleFS to Pico/ESP8266/ESP32</code>”.</li>
-</ul>
-<p>On macOS, press <code>[⌘]</code> + <code>[Shift]</code> + <code>[P]</code> to open the Command Palette in the Arduino IDE, then “<code>Upload LittleFS to Pico/ESP8266/ESP32</code>”.</p>
-<ol start="9">
-<li><strong>Test your IoT device and validate communication between systems</strong>: At this point your board should either connect to your specified network if it can find it. In either case, if it does or doesn’t connect, your board will create an Access Point you can connect to directly. Use the board’s IP address to communicate with it when needed. More details below.</li>
+<li>
+<p><strong>Build and upload the firmware</strong>: Once ready, use the Arduino IDE to build and upload the firmware to your board. The web pages and the defaults are part of the firmware, so the sketch has no filesystem to upload.</p>
+</li>
+<li>
+<p><strong>Test your IoT device and validate communication between systems</strong>: At this point your board should either connect to your specified network if it can find it. In either case, if it does or doesn’t connect, your board will create an Access Point you can connect to directly. Use the board’s IP address to communicate with it when needed. More details below.</p>
+</li>
 </ol>
 <blockquote>
-<h5 id="-important-detail-for-users"><a class="header" href="#-important-detail-for-users">⚠️ <strong>Important detail for users</strong></a></h5>
-<p>Most Arduino or embedded projects only upload the <strong>code</strong> that runs on the device. However, in this project, the device also needs a <strong>filesystem</strong> to store important data, such as configuration files, templates, or other resources that the code relies on. These two parts—<strong>code</strong> and <strong>filesystem</strong>—serve different purposes and must be built and uploaded separately.
-The <strong>executable code</strong> tells the device what to do, includes the logic, instructions, and behavior of the device such as how to read a sensor, process data, or send information over Wi-Fi.
-The <strong>filesystem</strong> is like a “hard drive” for the device, where additional files are stored and can include configuration files, templates, or other resources that the code needs to function properly. In our approach, the filesystem stores a JSON file with user settings for the network configurations and some global variables that can be modified through the browser without needing to reflash the whole system.</p>
+<h4 id="-important-detail-for-users"><a class="header" href="#-important-detail-for-users">⚠️ <strong>Important detail for users</strong></a></h4>
+<p>The firmware contains the web pages and the default configuration and settings of the device (<code>src/puara_defaults.h</code> in the templates). The values saved from the web pages or the serial port stay on the device after a firmware upload, and they take precedence over the defaults. To return a device to its defaults, send <code>/*/factoryreset</code> in the serial monitor (see <a href="https://puara.github.io/puara-module/usb_control.html">Control over USB</a>).</p>
 </blockquote>
 <hr>
 <h2 id="how-it-works"><a class="header" href="#how-it-works">How It Works</a></h2>
@@ -279,7 +261,7 @@ The <strong>filesystem</strong> is like a “hard drive” for the device, where
 <strong>Every template related to Puara Module has a different set of options but they all generally respect the following explanation.</strong>
 If needed, the following sections are detailed more thoroughly in the <a href="https://puara.github.io/puara-module/introduction.html#2-developer-reference">Puara Module Book</a></p>
 <h3 id="1-establishing-wifi"><a class="header" href="#1-establishing-wifi">1. Establishing WiFi</a></h3>
-<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in <code>config.json</code>.
+<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration.
 The <code>puara-module</code> supports three modes of operation:</p>
 <ol>
 <li>
@@ -311,10 +293,10 @@ The <code>puara-module</code> supports three modes of operation:</p>
 <p>Once the web server is running, you can access it in two ways:</p>
 <ol>
 <li>
-<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>).</p>
+<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>). The serial monitor prints these addresses at boot. On the device network, <code>http://192.168.4.1</code> is the fastest and the most reliable address.</p>
 </li>
 <li>
-<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). Default <code>config.json</code>values enable mDNS with the Puara_001, and browser is accessible with <code>puara_001.local</code>.</p>
+<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at <code>puara_001.local</code>.</p>
 </li>
 </ol>
 <p>Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
@@ -325,8 +307,8 @@ std::string my_string = puara.getVarText("variable_name");
 // For number fields (all numbers are `doubles` -- see JSON documentation for explanation)
 double my_number = puara.getVarNumber("variable_name");
 </code></pre>
-<h4 id="making-of-custom-variables-in-settingsjson"><a class="header" href="#making-of-custom-variables-in-settingsjson">Making of Custom Variables in <code>settings.json</code></a></h4>
-<p>The <code>/data/settings.json</code> file stores custom application settings as an array of name-value pairs:</p>
+<h4 id="making-of-custom-variables"><a class="header" href="#making-of-custom-variables">Making of Custom Variables</a></h4>
+<p>The default settings of a template (<code>puara_default_settings</code> in <code>src/puara_defaults.h</code>) are an array of name-value pairs:</p>
 <pre><code class="language-json">{
     "settings": [
         {
@@ -340,15 +322,14 @@ double my_number = puara.getVarNumber("variable_name");
     ]
 }
 </code></pre>
-<p>User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.</p>
+<p>Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see <a href="https://puara.github.io/puara-module/storage.html">Configuration and Settings</a>).</p>
 <hr>
 <p>For more detailed documentation, please refer to the Puara Module <a href="https://puara.github.io/puara-module/introduction.html#2-developer-reference">developer documents</a></p>
 <hr>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <p>The <a href="https://github.com/Puara/puara-arduino">puara-arduino</a> repository includes five Arduino sketches that demonstrate different use cases and functionalities.
 All examples are identical to the PlatformIO templates available in <a href="https://github.com/Puara/puara-module-templates">puara-module-templates</a>.</p>
-<p>Each example includes a <code>data/</code> folder containing configuration files (<code>config.json</code>, <code>settings.json</code>) and web interface files (HTML and CSS).</p>
-<p>⚠️ <strong>After building and uploading the firmware to your board, you must also upload the filesystem</strong>.</p>
+<p>Each example keeps its default configuration and settings in <code>src/puara_defaults.h</code>, and the web pages are part of the firmware.</p>
 <hr>
 <h3 id="1-basic-example"><a class="header" href="#1-basic-example">1. Basic Example</a></h3>
 <p><strong>File</strong>: <code>examples/basic/basic.ino</code></p>
@@ -409,14 +390,13 @@ All examples are identical to the PlatformIO templates available in <a href="htt
 <li><strong>Broadcast without connection</strong>: Receive data from hundreds of BLE devices simultaneously without establishing individual connections</li>
 <li><strong>Range</strong>: Tested with ~120 devices in a 0-150 metre range with updates every 500ms</li>
 <li><strong>CBOR encoding</strong>: Efficient binary encoding for minimal payload</li>
-<li><strong>Device identification</strong>: Each device can be assigned a unique ID via <code>config.json</code> for easy tracking</li>
+<li><strong>Device identification</strong>: Each device can be assigned a unique ID (<code>id</code> in <code>puara_defaults.h</code>, or on the config page) for easy tracking</li>
 </ul>
 <p><strong>Use Case</strong>: Ideal for IoT scenarios where you need to monitor many sensor devices simultaneously (e.g., distributed sensor networks, interactive installations) and is well-suited for lower data-rate transmission.</p>
 <h4 id="getting-started-with-ble-advertising"><a class="header" href="#getting-started-with-ble-advertising">Getting Started with BLE Advertising</a></h4>
 <ol>
 <li><strong>Build and Upload</strong>: Build and upload the firmware to your ESP32 board</li>
-<li><strong>Configure Device</strong>: Optionally modify the device name and ID in <code>config.json</code></li>
-<li><strong>Upload Filesystem</strong>: Upload the data folder using the LittleFS upload tool</li>
+<li><strong>Configure Device</strong>: Optionally modify the device name and ID in <code>puara_defaults.h</code></li>
 <li><strong>Run BLE-CBOR-to-OSC Script</strong>:
 <ul>
 <li>Clone the <a href="https://gitlab.com/sat-mtl/collaborations/2024-iot/ble-cbor-to-osc">BLE-CBOR-to-OSC repository</a></li>
@@ -462,7 +442,7 @@ All examples are identical to the PlatformIO templates available in <a href="htt
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>
 </li>
 <li>
-<p><strong>Build and upload the filesystem and firmware</strong>: Once ready, you can use PlatformIO to build and upload the filesystem and firmware to your board. You can access the <code>PLATFORMIO</code> Project Tasks by clicking on the extension button on the left. Make sure you upload both the filesystem (<code>Build</code>/<code>Upload Filesystem Image</code> under the <code>Platform</code> icon) and the firmware (<code>Build</code>/<code>Upload</code> under the <code>General</code> icon).</p>
+<p><strong>Build and upload the firmware</strong>: Once ready, you can use PlatformIO to build and upload the firmware to your board (<code>Build</code>/<code>Upload</code> under the <code>General</code> icon of the <code>PLATFORMIO</code> Project Tasks, which open with the extension button on the left). The web pages and the defaults are part of the firmware, so the project has no filesystem to upload.</p>
 </li>
 </ol>
 <p align="center">
@@ -471,16 +451,14 @@ All examples are identical to the PlatformIO templates available in <a href="htt
 
 <blockquote>
 <h4 id="-important-detail-for-users-1"><a class="header" href="#-important-detail-for-users-1">⚠️ <strong>Important detail for users</strong></a></h4>
-<p>Most embedded projects only upload the <strong>code</strong> that runs on the device. However, in this project, the device also needs a <strong>filesystem</strong> to store important data, such as configuration files, templates, or other resources that the code relies on. These two parts—<strong>code</strong> and <strong>filesystem</strong>—serve different purposes and must be built and uploaded separately.
-The <strong>executable code</strong> tells the device what to do, includes the logic, instructions, and behavior of the device such as how to read a sensor, process data, or send information over Wi-Fi.
-The <strong>filesystem</strong> is like a “hard drive” for the device, where additional files are stored and can include configuration files, templates, or other resources that the code needs to function properly. In our approach, the filesystem stores a JSON file with user settings for the network configurations and some global variables that can be modified through the browser without needing to reflash the whole system.</p>
+<p>The firmware contains the web pages and the default configuration and settings of the device (<code>src/puara_defaults.h</code> in the templates). The values saved from the web pages or the serial port stay on the device after a firmware upload, and they take precedence over the defaults. To return a device to its defaults, send <code>/*/factoryreset</code> in the serial monitor (see <a href="https://puara.github.io/puara-module/usb_control.html">Control over USB</a>).</p>
 </blockquote>
 <hr>
 <h2 id="how-it-works-1"><a class="header" href="#how-it-works-1">How It Works</a></h2>
 <p><strong>Every template related to Puara Module has a different set of options but they all generally respect the following explanation.</strong>
 The following sections are detailed more thoroughly in the <a href="https://puara.github.io/puara-module/introduction.html">Puara Module Book</a>.</p>
 <h3 id="1-establishing-wifi-1"><a class="header" href="#1-establishing-wifi-1">1. Establishing WiFi</a></h3>
-<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in <code>config.json</code>.
+<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration.
 The <code>puara-module</code> supports three modes of operation:</p>
 <ol>
 <li>
@@ -512,10 +490,10 @@ The <code>puara-module</code> supports three modes of operation:</p>
 <p>Once the web server is running, you can access it in two ways:</p>
 <ol>
 <li>
-<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>).</p>
+<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>). The serial monitor prints these addresses at boot. On the device network, <code>http://192.168.4.1</code> is the fastest and the most reliable address.</p>
 </li>
 <li>
-<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). Default <code>config.json</code>values enable mDNS with the Puara_001, and browser is accessible with <code>puara_001.local</code>.</p>
+<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at <code>puara_001.local</code>.</p>
 </li>
 </ol>
 <p>Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
@@ -526,8 +504,8 @@ std::string my_string = puara.getVarText("variable_name");
 // For number fields (all numbers are `doubles` -- see JSON documentation for explanation)
 double my_number = puara.getVarNumber("variable_name");
 </code></pre>
-<h4 id="making-of-custom-variables-in-settingsjson-1"><a class="header" href="#making-of-custom-variables-in-settingsjson-1">Making of Custom Variables in <code>settings.json</code></a></h4>
-<p>The <code>/data/settings.json</code> file stores custom application settings as an array of name-value pairs:</p>
+<h4 id="making-of-custom-variables-1"><a class="header" href="#making-of-custom-variables-1">Making of Custom Variables</a></h4>
+<p>The default settings of a template (<code>puara_default_settings</code> in <code>src/puara_defaults.h</code>) are an array of name-value pairs:</p>
 <pre><code class="language-json">{
     "settings": [
         {
@@ -541,12 +519,11 @@ double my_number = puara.getVarNumber("variable_name");
     ]
 }
 </code></pre>
-<p>User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.</p>
+<p>Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see <a href="https://puara.github.io/puara-module/storage.html">Configuration and Settings</a>).</p>
 <hr>
 <h2 id="available-templates"><a class="header" href="#available-templates">Available Templates</a></h2>
 <p>The <a href="https://github.com/Puara/puara-module-templates">puara-module-templates</a> repository includes multiple examples demonstrating different use cases and functionalities.
-Each example includes a <code>data/</code> folder containing configuration files (<code>config.json</code>, <code>settings.json</code>) and web interface files (HTML and CSS).</p>
-<p>⚠️ <strong>After building and uploading the firmware to your board, you must also upload the filesystem</strong>.</p>
+Each example keeps its default configuration and settings in <code>src/puara_defaults.h</code>, and the web pages are part of the firmware.</p>
 <hr>
 <h3 id="1-basic-example-1"><a class="header" href="#1-basic-example-1">1. Basic Example</a></h3>
 <p>A minimal example demonstrating core Puara Module functionality. This template:</p>
@@ -626,10 +603,11 @@ Each example includes a <code>data/</code> folder containing configuration files
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="browser-pages"><a class="header" href="#browser-pages">Browser Pages</a></h1>
 <p>This document explains the browser-accessible pages available for configuring, scanning, and managing settings on your device. For technical details on the web server itself, see <a href="#web-server-1">Web Server</a>.</p>
+<p>The pages follow the light or dark appearance of the operating system, and they adapt to phone screens.</p>
 <hr>
 <h2 id="config-page"><a class="header" href="#config-page">Config Page</a></h2>
 <p>The <strong>Config Page</strong> is the main page of the web interface, allowing you to manage network and device configuration parameters.</p>
-<p><img src="media/browser_config.png" alt="Config Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_config.png" alt="Config Page"><span class="img-wrapper"><img src="media/browser_config.png" alt="Config Page"></span></label></p>
 <h3 id="key-parameters"><a class="header" href="#key-parameters">Key Parameters</a></h3>
 <div class="table-wrapper">
 <table>
@@ -639,17 +617,17 @@ Each example includes a <code>data/</code> folder containing configuration files
 <tbody>
 <tr><td><strong>Network SSID</strong></td><td>The external WiFi network name you want to connect to.</td></tr>
 <tr><td><strong>Network Password</strong></td><td>The password for the external WiFi network.</td></tr>
-<tr><td><strong>Puara Password</strong></td><td>The password for your device’s own WiFi access point.</td></tr>
+<tr><td><strong>Puara Password</strong></td><td>The password for your device’s own WiFi access point. It also protects these pages when the sketch asks for it (see <a href="#password-protection">Password Protection</a>).</td></tr>
 </tbody>
 </table>
 </div>
 <h3 id="important-notes"><a class="header" href="#important-notes">Important Notes</a></h3>
 <ul>
 <li>After making changes, click <strong>“Close and Reboot”</strong> to restart the device and apply the changes.</li>
-<li>See the <a href="../../data/config.json">config.json</a> file for all available parameters.</li>
+<li>The table below lists all the parameters of the configuration.</li>
 </ul>
-<h3 id="configjson"><a class="header" href="#configjson"><code>config.json</code></a></h3>
-<p>You can modify configuration values directly in the source file, then build and upload the filesystem. The <code>/data/config.json</code> file stores the main configuration of your device:</p>
+<h3 id="default-configuration"><a class="header" href="#default-configuration">Default configuration</a></h3>
+<p>The sketch gives the default configuration of your device (in <code>src/puara_defaults.h</code> for our templates), and the values saved from the config page replace it (see <a href="#configuration-and-settings-1">Configuration and Settings</a>). A change of a default takes effect after a firmware upload, on a device that has not saved this value:</p>
 <pre><code class="language-json">{
     "device": "Puara",
     "id": 1,
@@ -671,7 +649,7 @@ Each example includes a <code>data/</code> folder containing configuration files
 <tr><td><code>id</code></td><td>User-defined device ID (useful when using multiple devices).</td></tr>
 <tr><td><code>author</code></td><td>Project author name.</td></tr>
 <tr><td><code>institution</code></td><td>Institution or organization name.</td></tr>
-<tr><td><code>APpasswd</code></td><td>Password for your device’s WiFi access point.</td></tr>
+<tr><td><code>APpasswd</code></td><td>Password for your device’s WiFi access point (8 to 63 characters).</td></tr>
 <tr><td><code>wifiSSID</code></td><td>Name of the external WiFi network to connect to.</td></tr>
 <tr><td><code>wifiPSK</code></td><td>Password for the external WiFi network.</td></tr>
 <tr><td><code>persistentAP</code></td><td>If <code>1</code> (true), the device always creates its own access point. Set to <code>0</code> to disable and reduce radio interference.</td></tr>
@@ -681,22 +659,23 @@ Each example includes a <code>data/</code> folder containing configuration files
 <hr>
 <h2 id="scan-page"><a class="header" href="#scan-page">Scan Page</a></h2>
 <p>The <strong>Scan Page</strong> displays WiFi networks detected by your device, helping you identify available networks to connect to.</p>
-<p><img src="media/browser_scan.png" alt="Scan Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_scan.png" alt="Scan Page"><span class="img-wrapper"><img src="media/browser_scan.png" alt="Scan Page"></span></label></p>
 <h3 id="features"><a class="header" href="#features">Features</a></h3>
 <ul>
 <li>View a list of available WiFi networks with signal strength.</li>
-<li>Use this information to select a network for the Config Page.</li>
+<li>Click a network to open the Config Page with its name in the SSID field and an empty password field. The <strong>Scan</strong> button next to the SSID field opens this page.</li>
+<li>Hidden networks (networks that do not broadcast their name) are not listed.</li>
 <li>After updating the configuration, reboot the device to apply changes.</li>
 </ul>
 <hr>
 <h2 id="settings-page"><a class="header" href="#settings-page">Settings Page</a></h2>
 <p>The <strong>Settings Page</strong> allows you to view and modify custom application variables defined in your project.</p>
-<p><img src="media/browser_settings_rndm.png" alt="Settings Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_settings_rndm.png" alt="Settings Page"><span class="img-wrapper"><img src="media/browser_settings_rndm.png" alt="Settings Page"></span></label></p>
 <h3 id="features-1"><a class="header" href="#features-1">Features</a></h3>
 <ul>
-<li><strong>View variables</strong>: See all user-defined settings from <code>settings.json</code>.</li>
-<li><strong>Modify values</strong>: Change values directly via the web interface. Changes persist after reboot.</li>
-<li><strong>Add/remove fields</strong>: Edit the <a href="../../data/settings.json">settings.json</a> file directly, maintaining the <code>name:value</code> structure, then rebuild and upload the filesystem.</li>
+<li><strong>View variables</strong>: See all the settings of the device.</li>
+<li><strong>Modify values</strong>: Change values directly via the web interface. Changes persist after a reboot and after a firmware upload.</li>
+<li><strong>Add/remove fields</strong>: Edit the default settings of the sketch (<code>src/puara_defaults.h</code> in our templates), keeping the <code>name</code> and <code>value</code> structure, then build and upload the firmware. A setting removed from the defaults stays on a device that saved it, until a factory reset (see <a href="#factory-reset">Configuration and Settings</a>).</li>
 </ul>
 <h3 id="accessing-variables-in-code"><a class="header" href="#accessing-variables-in-code">Accessing Variables in Code</a></h3>
 <p>Use the following methods to retrieve variable values in your program:</p>
@@ -707,8 +686,8 @@ std::string my_string = puara.getVarText("variable_name");
 int my_int = puara.getVarNumber("variable_name");
 float my_float = puara.getVarNumber("variable_name");
 </code></pre>
-<h3 id="settingsjson"><a class="header" href="#settingsjson"><code>settings.json</code></a></h3>
-<p>The <code>/data/settings.json</code> file stores custom application settings as an array of name-value pairs:</p>
+<h3 id="default-settings"><a class="header" href="#default-settings">Default settings</a></h3>
+<p>The default settings of the sketch are an array of name-value pairs:</p>
 <pre><code class="language-json">{
     "settings": [
         {
@@ -728,10 +707,281 @@ float my_float = puara.getVarNumber("variable_name");
 </code></pre>
 <h3 id="example-osc-settings"><a class="header" href="#example-osc-settings">Example: OSC Settings</a></h3>
 <p>For projects using OSC communication, the settings page can be used to configure IP addresses and ports:</p>
-<p><img src="media/browser_settings_osc.png" alt="OSC Settings Page"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_settings_osc.png" alt="OSC Settings Page"><span class="img-wrapper"><img src="media/browser_settings_osc.png" alt="OSC Settings Page"></span></label></p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="control-over-usb"><a class="header" href="#control-over-usb">Control over USB</a></h1>
+<p>A computer can control a Puara device through its USB cable, with OSC messages on the serial port. The messages give access to everything that the <a href="#browser-pages">Browser Pages</a> show and change: the identity of the device, its network, its settings, the network scan, and the reboot. They work without WiFi, so they are also the way to repair the network configuration of a device that you cannot reach with a browser.</p>
+<p>You can type the messages in a serial monitor, or send them from a program.</p>
+<hr>
+<h2 id="find-the-serial-port"><a class="header" href="#find-the-serial-port">Find the Serial Port</a></h2>
+<p>Connect the device with a USB cable that carries data (some cables only charge). The computer gives a name to its serial port. To identify it, list the ports, disconnect the device, list them again, and look for the one that disappeared.</p>
+<p>The following command lists the ports on the three systems. The first one comes with PlatformIO, and the second one with the Python package <code>pyserial</code>:</p>
+<pre><code>pio device list
+python -m serial.tools.list_ports -v
+</code></pre>
+<h3 id="windows"><a class="header" href="#windows">Windows</a></h3>
+<ol>
+<li>Open the <strong>Device Manager</strong> and look under <strong>Ports (COM &amp; LPT)</strong>. The port has a name such as <code>COM3</code>.</li>
+<li>If the device appears with a warning sign, or does not appear at all, install the driver of the USB chip of the board (see <a href="#drivers">Drivers</a>).</li>
+</ol>
+<h3 id="macos"><a class="header" href="#macos">macOS</a></h3>
+<ol>
+<li>Open the Terminal and run <code>ls /dev/cu.*</code>. The port has a name such as <code>/dev/cu.usbserial-0001</code> or <code>/dev/cu.usbmodem1101</code>.</li>
+<li>Use the name that starts with <code>/dev/cu.</code>. The same port also appears as <code>/dev/tty.</code>, which can wait for a signal that the board does not send.</li>
+<li>If no port appears, install the driver of the USB chip of the board (see <a href="#drivers">Drivers</a>). macOS may ask you to allow it in the security settings.</li>
+</ol>
+<h3 id="linux"><a class="header" href="#linux">Linux</a></h3>
+<ol>
+<li>Open a terminal and run <code>ls /dev/ttyUSB* /dev/ttyACM*</code>. The port has a name such as <code>/dev/ttyUSB0</code> or <code>/dev/ttyACM0</code>.</li>
+<li>If a program cannot open the port because of its permissions, add your user to the group that owns it, then log out and log in again. The first command shows the group, which is usually <code>dialout</code> (<code>uucp</code> on Arch Linux):</li>
+</ol>
+<pre><code>ls -l /dev/ttyUSB0
+sudo usermod -a -G dialout $USER
+</code></pre>
+<h3 id="drivers"><a class="header" href="#drivers">Drivers</a></h3>
+<p>The system usually installs the driver by itself. Otherwise, the driver depends on the USB chip of the board:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>USB chip</th><th>Driver</th></tr>
+</thead>
+<tbody>
+<tr><td>Silicon Labs CP210x</td><td><a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers">Silicon Labs</a></td></tr>
+<tr><td>WCH CH340, CH9102</td><td><a href="https://github.com/WCHSoftGroup/ch34xser_macos">WCH for macOS</a>, or the <a href="https://www.wch-ic.com/">WCH site</a> for Windows</td></tr>
+<tr><td>FTDI</td><td><a href="https://ftdichip.com/drivers/vcp-drivers/">FTDI</a></td></tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="type-messages-in-a-serial-monitor"><a class="header" href="#type-messages-in-a-serial-monitor">Type Messages in a Serial Monitor</a></h2>
+<p>Any serial monitor can send the messages. The speed of the port is 115200 baud, and each message ends with Enter. Close the monitor before you upload a firmware or start another program that uses the port.</p>
+<h3 id="serial-monitors-for-the-three-systems"><a class="header" href="#serial-monitors-for-the-three-systems">Serial monitors for the three systems</a></h3>
+<p><strong>Arduino IDE</strong>: Select the board and its port, and open the <strong>Serial Monitor</strong> (the button at the top right). Select <strong>115200 baud</strong> and the line ending <strong>New Line</strong>, then type the message in the field at the top and press Enter.</p>
+<p><strong>PlatformIO</strong>: Click <strong>Monitor</strong> in the project tasks, or run the following command in the project folder. Our templates already set the speed and show what you type. Ctrl+C closes the monitor.</p>
+<pre><code>pio device monitor
+</code></pre>
+<p><strong>Any terminal, with Python</strong>: Install <a href="https://pyserial.readthedocs.io/">pyserial</a> (see <a href="#install-the-python-packages">Install the Python packages</a>) and open its monitor with the name of your port (for example <code>COM3</code>). Ctrl+C closes it.</p>
+<pre><code>python -m serial.tools.miniterm --echo --exit-char 3 &lt;port&gt; 115200
+</code></pre>
+<h3 id="command-line-tools"><a class="header" href="#command-line-tools">Command-line tools</a></h3>
+<p>The usual serial tools work too. Replace <code>&lt;port&gt;</code> with the name of your port (for example <code>/dev/ttyUSB0</code>).</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tool</th><th>Systems</th><th>Open the port</th><th>Close it</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://github.com/npat-efault/picocom">picocom</a></td><td>Linux, macOS</td><td><code>picocom -b 115200 --echo &lt;port&gt;</code></td><td>Ctrl+A, then Ctrl+X</td></tr>
+<tr><td><a href="https://github.com/tio/tio">tio</a></td><td>Linux, macOS</td><td><code>tio -b 115200 --local-echo &lt;port&gt;</code></td><td>Ctrl+T, then Q</td></tr>
+<tr><td>minicom</td><td>Linux, macOS</td><td><code>minicom -b 115200 -D &lt;port&gt;</code></td><td>Ctrl+A, then X, then Enter</td></tr>
+<tr><td>screen</td><td>Linux, macOS</td><td><code>screen &lt;port&gt; 115200</code></td><td>Ctrl+A, then K, then Y</td></tr>
+<tr><td>cu</td><td>Linux, macOS</td><td><code>cu -h -s 115200 -l &lt;port&gt;</code></td><td>Enter, then <code>~.</code></td></tr>
+<tr><td>plink (part of <a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/">PuTTY</a>)</td><td>Windows, Linux</td><td><code>plink -serial &lt;port&gt; -sercfg 115200</code></td><td>Ctrl+C</td></tr>
+</tbody>
+</table>
+</div>
+<p>Linux distributions have a package for each tool (for example <code>sudo apt install picocom</code>), and macOS already includes <code>screen</code> and <code>cu</code>. <a href="https://brew.sh/">Homebrew</a> installs the others on macOS (for example <code>brew install picocom</code>). <code>screen</code> does not show what you type, and <code>minicom</code> shows it after Ctrl+A, then E.</p>
+<p>A script can also use the port without any of these tools. The quotes around the message keep the shell from replacing the <code>*</code>.</p>
+<p>On Linux and macOS, in <code>bash</code> or <code>zsh</code>. The first line opens the port, the second one sets its speed, and <code>cat</code> shows what the device sends until <code>kill</code> stops it:</p>
+<pre><code class="language-sh">exec 3&lt;&gt;/dev/ttyUSB0
+stty 115200 raw -echo &lt;&amp;3
+cat &lt;&amp;3 &amp;
+echo '/*/ping' &gt;&amp;3
+sleep 1
+kill $!
+exec 3&gt;&amp;-
+</code></pre>
+<p>On Windows, in PowerShell:</p>
+<pre><code class="language-powershell">$port = New-Object System.IO.Ports.SerialPort COM3, 115200
+$port.Open()
+$port.WriteLine('/*/ping')
+Start-Sleep -Seconds 1
+$port.ReadExisting()
+$port.Close()
+</code></pre>
+<h3 id="first-messages"><a class="header" href="#first-messages">First messages</a></h3>
+<p>Start with a ping. Every device that receives it answers with its name:</p>
+<pre><code>/*/ping
+&lt;&lt;&lt;/Puara_001/ping "Puara_001"&gt;&gt;&gt;
+</code></pre>
+<p>Then use the name in the next messages. The following ones read the address of the device, change its network, save it, and restart the device:</p>
+<pre><code>/Puara_001/info/staIP
+&lt;&lt;&lt;/Puara_001/info/staIP "192.168.1.20"&gt;&gt;&gt;
+/Puara_001/config/wifiSSID "studio"
+&lt;&lt;&lt;/Puara_001/config/wifiSSID "studio"&gt;&gt;&gt;
+/Puara_001/config/wifiPSK "studio-password"
+&lt;&lt;&lt;/Puara_001/config/wifiPSK "studio-password"&gt;&gt;&gt;
+/Puara_001/writeconfig
+&lt;&lt;&lt;/Puara_001/writeconfig&gt;&gt;&gt;
+/Puara_001/reboot
+&lt;&lt;&lt;/Puara_001/reboot&gt;&gt;&gt;
+</code></pre>
+<ul>
+<li>A message starts with <code>/</code>, and its arguments follow the address, separated by spaces.</li>
+<li>Quotes are necessary around a text that contains spaces or looks like a number (for example the password <code>"12345678"</code>). Inside quotes, write <code>\"</code> for a quote and <code>\\</code> for a backslash. An address that contains a space needs quotes too.</li>
+<li>The debug output of the firmware appears on the same port. The marks <code>&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> show which lines are replies.</li>
+<li>In a terminal, the debug output can split on the screen the message that you are typing. The device still receives the complete message. The Arduino IDE has a separate field for the message.</li>
+</ul>
+<hr>
+<h2 id="messages"><a class="header" href="#messages">Messages</a></h2>
+<p>An address starts with the name of the device, followed by the command: <code>/Puara_001/ping</code>. A device ignores the messages for another name, so a computer connected to several devices (for example through a USB hub) can send the same message to every port, and only the right device executes it.</p>
+<p>The name part accepts the OSC wildcards <code>*</code> (any text) and <code>?</code> (any character). <code>/*/ping</code> reaches every device, which is how a program finds the name of the device on each port.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Address (after <code>/&lt;device name&gt;</code>)</th><th>Arguments</th><th>Replies on success</th></tr>
+</thead>
+<tbody>
+<tr><td><code>/ping</code></td><td>none</td><td>the device name</td></tr>
+<tr><td><code>/info</code></td><td>none</td><td>one message for each item, then <code>/info</code> with their number</td></tr>
+<tr><td><code>/info/&lt;item&gt;</code></td><td>none</td><td>the value of the item</td></tr>
+<tr><td><code>/config</code></td><td>none</td><td>one message for each configuration key, then <code>/config</code> with their number</td></tr>
+<tr><td><code>/config/&lt;key&gt;</code></td><td>none</td><td>the current value</td></tr>
+<tr><td><code>/config/&lt;key&gt;</code></td><td>the new value</td><td>the new value</td></tr>
+<tr><td><code>/writeconfig</code></td><td>none</td><td><code>/writeconfig</code></td></tr>
+<tr><td><code>/settings</code></td><td>none</td><td>one message for each setting, then <code>/settings</code> with their number</td></tr>
+<tr><td><code>/settings/&lt;name&gt;</code></td><td>none</td><td>the current value</td></tr>
+<tr><td><code>/settings/&lt;name&gt;</code></td><td>the new value</td><td>the new value</td></tr>
+<tr><td><code>/writesettings</code></td><td>none</td><td><code>/writesettings</code></td></tr>
+<tr><td><code>/scan</code></td><td>none</td><td><code>/scan/network</code> with the SSID, the RSSI in dBm, and the channel of each network, then <code>/scan</code> with their number</td></tr>
+<tr><td><code>/factoryreset</code></td><td>none</td><td><code>/factoryreset</code>, then the device restarts after 3 seconds</td></tr>
+<tr><td><code>/reboot</code></td><td>none</td><td><code>/reboot</code>, then the device restarts after 3 seconds</td></tr>
+</tbody>
+</table>
+</div>
+<p>The last reply to a request always has the address of the request, or <code>/&lt;device name&gt;/error</code> with two text arguments (the address of the request and the reason). The first argument is empty when the device could not read the message.</p>
+<pre><code>/Puara_001/error "/Puara_001/config/APpasswd" "expected 8 to 63 characters"
+</code></pre>
+<h3 id="information"><a class="header" href="#information">Information</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Item of <code>/info</code></th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td>Name of the device in the addresses</td></tr>
+<tr><td><code>id</code>, <code>author</code>, <code>institution</code></td><td>Identity of the device</td></tr>
+<tr><td><code>connected</code></td><td>1 when the device joined the external network at boot, and 0 otherwise</td></tr>
+<tr><td><code>currentSSID</code></td><td>Network that the device joined at boot</td></tr>
+<tr><td><code>savedSSID</code></td><td>Network of the configuration (<code>wifiSSID</code>)</td></tr>
+<tr><td><code>staIP</code>, <code>staMAC</code></td><td>Addresses on the external network</td></tr>
+<tr><td><code>apIP</code>, <code>apMAC</code></td><td>Addresses on the network of the device</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="configuration-and-settings"><a class="header" href="#configuration-and-settings">Configuration and settings</a></h3>
+<p>The configuration holds the identity and the network of the device. Its keys are <code>device</code>, <code>id</code>, <code>author</code>, <code>institution</code>, <code>APpasswd</code> (8 to 63 characters), <code>wifiSSID</code> (up to 32 characters), <code>wifiPSK</code> (up to 64 characters), and <code>persistentAP</code> (0 or 1).</p>
+<p>The settings hold the variables of the firmware, for example <code>oscIP</code>, <code>oscPORT</code>, and <code>localPORT</code> in our OSC templates. A setting must exist in the firmware, and it keeps its type. The device refuses a number for a text setting and a text for a number setting.</p>
+<blockquote>
+<p><code>/config</code> includes the two passwords. Anyone with access to the USB port can read them, and the password of the web pages (see <a href="#web-server-1">Web Server</a>) does not protect the serial port. <code>/info</code> holds no password.</p>
+</blockquote>
+<h3 id="saving-a-change"><a class="header" href="#saving-a-change">Saving a change</a></h3>
+<p>A new value stays in memory until you save it:</p>
+<ol>
+<li>Send the new values with <code>/config/&lt;key&gt;</code> or <code>/settings/&lt;name&gt;</code>.</li>
+<li>Send <code>/writeconfig</code> or <code>/writesettings</code>, which saves the values in the flash of the device.</li>
+<li>Send <code>/reboot</code>, which restarts the device with the saved values.</li>
+</ol>
+<p>The network and the device name (<code>device</code> and <code>id</code>) take effect only after the reboot, and the addresses keep the previous name until then. Settings that the firmware reads in <code>setup()</code> also need the reboot, unless the firmware registers a handler with <code>set_settings_changed_handler()</code>, which <code>/writesettings</code> calls.</p>
+<p><code>/factoryreset</code> erases the saved configuration and settings, and the device restarts with the defaults of its sketch (see <a href="#configuration-and-settings-1">Configuration and Settings</a>).</p>
+<hr>
+<h2 id="send-messages-from-a-program"><a class="header" href="#send-messages-from-a-program">Send Messages from a Program</a></h2>
+<p>Programs send binary OSC messages in SLIP frames, as OSC 1.1 specifies for serial ports. The replies use the same format.</p>
+<h3 id="ossia-score"><a class="header" href="#ossia-score">ossia score</a></h3>
+<p><a href="https://ossia.io/">ossia score</a> sends OSC on a serial port without another program. Add an <strong>OSC</strong> device, and select the protocol <strong>Serial port</strong>, the name of the port, 115200 baud, and the framing <strong>SLIP</strong> (see <a href="https://ossia.io/score-docs/devices/osc-device.html">OSC device</a> in its documentation).</p>
+<h3 id="install-the-python-packages"><a class="header" href="#install-the-python-packages">Install the Python packages</a></h3>
+<p>The <a href="https://www.python.org/">Python</a> script of the next section and the serial monitor of pyserial need two packages. Install them in a virtual environment:</p>
+<p>On Windows:</p>
+<pre><code>py -m venv puara-env
+puara-env\Scripts\activate
+python -m pip install pyserial python-osc
+</code></pre>
+<p>On macOS and Linux:</p>
+<pre><code>python3 -m venv puara-env
+source puara-env/bin/activate
+python -m pip install pyserial python-osc
+</code></pre>
+<h3 id="python"><a class="header" href="#python">Python</a></h3>
+<p>The following script works on the three systems. It finds the devices on the USB serial ports and shows their information:</p>
+<pre><code class="language-python">import serial
+from serial.tools import list_ports
+from pythonosc.osc_message import OscMessage, ParseError
+from pythonosc.osc_message_builder import OscMessageBuilder
+
+END, ESC = b"\xc0", b"\xdb"
+
+
+def send(port, address, *arguments):
+    builder = OscMessageBuilder(address)
+    for argument in arguments:
+        builder.add_arg(argument)
+    packet = builder.build().dgram
+    packet = packet.replace(ESC, ESC + b"\xdd").replace(END, ESC + b"\xdc")
+    port.write(END + packet + END)
+
+
+def receive(port):
+    """Return the next message, or None when nothing arrives before the timeout."""
+    port.read_until(END)  # skips the debug output
+    while (packet := port.read_until(END)).endswith(END):
+        packet = packet[:-1].replace(ESC + b"\xdc", END).replace(ESC + b"\xdd", ESC)
+        try:
+            return OscMessage(packet)
+        except ParseError:
+            pass  # noise, and its last byte starts the next frame
+    return None
+
+
+for info in list_ports.comports():
+    if info.vid is None:  # not a USB port
+        continue
+    with serial.Serial(info.device, 115200, timeout=2) as port:
+        # a board that restarts when the port opens needs more attempts
+        for attempt in range(3):
+            send(port, "/*/ping")
+            reply = receive(port)
+            if reply:
+                break
+        else:
+            continue
+        name = reply.params[0]
+        print(f"{info.device}: {name}")
+        send(port, f"/{name}/info")
+        while (reply := receive(port)) and reply.address != f"/{name}/info":
+            print(" ", reply.address, *reply.params)
+</code></pre>
+<p>To change a setting from this script, send its new value and save it:</p>
+<pre><code class="language-python">send(port, f"/{name}/settings/oscPORT", 9000)
+send(port, f"/{name}/writesettings")
+</code></pre>
+<h3 id="frame-format"><a class="header" href="#frame-format">Frame format</a></h3>
+<p>This section is for programs without a SLIP library. A frame is the OSC packet between two <code>0xC0</code> bytes. Inside the packet, <code>0xDB 0xDC</code> replaces each <code>0xC0</code> byte, and <code>0xDB 0xDD</code> replaces each <code>0xDB</code> byte.</p>
+<ul>
+<li>The debug output uses the same port. The <code>0xC0</code> byte never appears in UTF-8 text, so a program can discard everything that arrives outside of a frame.</li>
+<li>The device reads messages and bundles (it executes the messages of a bundle in order, and ignores the time tag), with arguments of the types <code>i</code>, <code>h</code>, <code>f</code>, <code>d</code>, <code>s</code>, <code>S</code>, <code>T</code>, and <code>F</code>. Integers, floats, and booleans all count as numbers.</li>
+<li>The device replies with a 32-bit integer when a value is a whole number, and with a 32-bit float otherwise.</li>
+<li>The device keeps up to 64 messages while it executes a previous one (a scan takes a few seconds), and replies with the error <code>too many pending messages</code> to each message over this limit. A program that sends more messages should wait for the replies.</li>
+</ul>
+<hr>
+<h2 id="tools-written-for-earlier-versions"><a class="header" href="#tools-written-for-earlier-versions">Tools Written for Earlier Versions</a></h2>
+<p>puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them (for example <a href="https://github.com/Puara/puara-serial-manager">puara-serial-manager</a>) need an update before they can control a device with version 2.0.0.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command until 1.0.1</th><th>Message</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ping</code>, <code>whatareyou</code></td><td><code>/*/ping</code></td></tr>
+<tr><td><code>readconfig</code>, <code>readsettings</code></td><td><code>/&lt;device name&gt;/config</code>, <code>/&lt;device name&gt;/settings</code></td></tr>
+<tr><td><code>sendconfig {...}</code>, <code>sendsettings {...}</code></td><td><code>/&lt;device name&gt;/config/&lt;key&gt;</code>, <code>/&lt;device name&gt;/settings/&lt;name&gt;</code>, with one message for each value</td></tr>
+<tr><td><code>writeconfig</code>, <code>writesettings</code></td><td><code>/&lt;device name&gt;/writeconfig</code>, <code>/&lt;device name&gt;/writesettings</code></td></tr>
+<tr><td><code>reboot</code>, <code>reset</code></td><td><code>/&lt;device name&gt;/reboot</code></td></tr>
+</tbody>
+</table>
+</div>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="puara-api-documentation"><a class="header" href="#puara-api-documentation">Puara API Documentation</a></h1>
-<p>The <code>Puara</code> object is the main entry point for using the <code>puara-module</code> library. It provides a simple interface for managing the different modules of the library, including WiFi, filesystem, web server, and more.</p>
+<p>The <code>Puara</code> object is the main entry point for using the <code>puara-module</code> library. It provides a simple interface for managing the different modules of the library, including WiFi, the web server, the configuration and the settings, and more.</p>
 <hr>
 <h2 id="initialization"><a class="header" href="#initialization">Initialization</a></h2>
 <p>To use the <code>Puara</code> object, you first need to include the <code>puara.h</code> header file and create an instance of the <code>Puara</code> class:</p>
@@ -746,8 +996,7 @@ Puara puara;
 </code></pre>
 <p>The <code>start()</code> method initializes the following:</p>
 <ul>
-<li>Filesystem</li>
-<li>Configuration and settings (from the JSON files)</li>
+<li>Configuration and settings (the defaults of the sketch, then the values saved in NVS)</li>
 <li>WiFi (in STA-AP, AP or STA mode)</li>
 <li>Web server</li>
 <li>Serial listening</li>
@@ -782,6 +1031,14 @@ Puara puara;
 <pre><code class="language-cpp">void stop_webserver(void);
 </code></pre>
 <p>Stops the HTTP web server.</p>
+<h4 id="require_web_password"><a class="header" href="#require_web_password"><code>require_web_password()</code></a></h4>
+<pre><code class="language-cpp">void require_web_password(bool required = true);
+</code></pre>
+<p>Asks for the access point password (<code>APpasswd</code>) before showing the web pages. The browser also asks for a user name, and any name works. The protection is off by default. Call this function before <code>start()</code> (see <a href="#password-protection">Password Protection</a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>required</code>: <code>true</code> (default) protects the pages, and <code>false</code> opens them to everyone on the network.</li>
+</ul>
 <hr>
 <h3 id="device-information"><a class="header" href="#device-information">Device Information</a></h3>
 <h4 id="dmi_name"><a class="header" href="#dmi_name"><code>dmi_name()</code></a></h4>
@@ -789,47 +1046,48 @@ Puara puara;
 </code></pre>
 <p>Returns the DMI (Device/Module Identifier) name of the device, which is a combination of the device type and ID.</p>
 <p><strong>Returns:</strong> The device’s DMI name as a <code>std::string</code>.</p>
-<h4 id="version"><a class="header" href="#version"><code>version()</code></a></h4>
+<h4 id="version-deprecated"><a class="header" href="#version-deprecated"><code>version()</code> (deprecated)</a></h4>
 <pre><code class="language-cpp">unsigned int version();
 </code></pre>
-<p>Returns the current firmware version number.</p>
-<p><strong>Returns:</strong> The version as an <code>unsigned int</code>.</p>
-<h4 id="set_version"><a class="header" href="#set_version"><code>set_version()</code></a></h4>
+<p>puara-module no longer stores a firmware version, so this function always returns <code>0</code>. It will be removed in a future release. Firmware that needs a version number can define it as a constant in its own code.</p>
+<h4 id="set_version-deprecated"><a class="header" href="#set_version-deprecated"><code>set_version()</code> (deprecated)</a></h4>
 <pre><code class="language-cpp">void set_version(unsigned int user_version);
 </code></pre>
-<p>Sets a custom firmware version number.</p>
-<p><strong>Parameters:</strong></p>
-<ul>
-<li><code>user_version</code>: The version number to set.</li>
-</ul>
+<p>This function does nothing and will be removed in a future release (see <code>version()</code>).</p>
 <hr>
 <h3 id="filesystem"><a class="header" href="#filesystem">Filesystem</a></h3>
-<h4 id="mount"><a class="header" href="#mount"><code>mount()</code></a></h4>
+<h4 id="mount-and-unmount"><a class="header" href="#mount-and-unmount"><code>mount()</code> and <code>unmount()</code></a></h4>
 <pre><code class="language-cpp">void mount();
+void unmount();
 </code></pre>
-<p>Mounts the device’s filesystem (LittleFS or SPIFFS). This is automatically called by <code>start()</code>, but can be used manually if needed.</p>
-<h4 id="unmount"><a class="header" href="#unmount"><code>unmount()</code></a></h4>
-<pre><code class="language-cpp">void unmount();
-</code></pre>
-<p>Unmounts the device’s filesystem. Useful before deep sleep or when filesystem access is no longer needed.</p>
+<p>puara-module no longer uses a filesystem, and these functions do nothing. They will be removed in a future release (see <a href="#updating-a-project-that-used-a-filesystem">Configuration and Settings</a>).</p>
 <hr>
 <h3 id="configuration-management"><a class="header" href="#configuration-management">Configuration Management</a></h3>
+<h4 id="set_default_config_json-and-set_default_settings_json"><a class="header" href="#set_default_config_json-and-set_default_settings_json"><code>set_default_config_json()</code> and <code>set_default_settings_json()</code></a></h4>
+<pre><code class="language-cpp">void set_default_config_json(std::string_view json);
+void set_default_settings_json(std::string_view json);
+</code></pre>
+<p>Give the default configuration and settings of the sketch, as JSON. Call them before <code>start()</code>. A default configuration can give only some keys, and the others keep their built-in value (see <a href="#configuration-and-settings-1">Configuration and Settings</a>).</p>
 <h4 id="read_config_json"><a class="header" href="#read_config_json"><code>read_config_json()</code></a></h4>
 <pre><code class="language-cpp">void read_config_json();
 </code></pre>
-<p>Reads the device configuration from the <code>config.json</code> file stored in the filesystem. This includes device name, ID, author, institution, and WiFi credentials.</p>
+<p>Reads the device configuration (device name, ID, author, institution, and WiFi credentials). The built-in configuration and the defaults of the sketch come first, and the configuration saved in NVS replaces them (see <a href="#configuration-and-settings-1">Configuration and Settings</a>).</p>
 <h4 id="write_config_json"><a class="header" href="#write_config_json"><code>write_config_json()</code></a></h4>
 <pre><code class="language-cpp">void write_config_json();
 </code></pre>
-<p>Writes the current device configuration to the <code>config.json</code> file in the filesystem.</p>
+<p>Saves the current device configuration in NVS. The defaults of the sketch do not change.</p>
 <h4 id="read_settings_json"><a class="header" href="#read_settings_json"><code>read_settings_json()</code></a></h4>
 <pre><code class="language-cpp">void read_settings_json();
 </code></pre>
-<p>Reads user-defined settings from the <code>settings.json</code> file stored in the filesystem.</p>
+<p>Reads the user-defined settings. The defaults of the sketch come first, and the settings saved in NVS replace the ones with the same name.</p>
 <h4 id="write_settings_json"><a class="header" href="#write_settings_json"><code>write_settings_json()</code></a></h4>
 <pre><code class="language-cpp">void write_settings_json();
 </code></pre>
-<p>Writes the current user-defined settings to the <code>settings.json</code> file in the filesystem.</p>
+<p>Saves the current user-defined settings in NVS. The defaults of the sketch do not change.</p>
+<h4 id="factory_reset"><a class="header" href="#factory_reset"><code>factory_reset()</code></a></h4>
+<pre><code class="language-cpp">bool factory_reset();
+</code></pre>
+<p>Erases the configuration and the settings saved in NVS, and applies the defaults. The WiFi keeps its current network until the next reboot. Returns <code>false</code>, and changes nothing, when NVS could not erase the saved values.</p>
 <h4 id="set_settings_changed_handler"><a class="header" href="#set_settings_changed_handler"><code>set_settings_changed_handler()</code></a></h4>
 <pre><code class="language-cpp">void set_settings_changed_handler(std::function&lt;void()&gt;);
 </code></pre>
@@ -849,7 +1107,7 @@ Puara puara;
 <h4 id="start_serial_listening"><a class="header" href="#start_serial_listening"><code>start_serial_listening()</code></a></h4>
 <pre><code class="language-cpp">bool start_serial_listening();
 </code></pre>
-<p>Starts listening for serial commands. This allows configuration and control via serial terminal.</p>
+<p>Starts listening for OSC messages on the serial port. This allows configuration and control from a serial monitor or from a program (see <a href="#control-over-usb">Control over USB</a>).</p>
 <p><strong>Returns:</strong> <code>true</code> if serial listening was successfully started, <code>false</code> otherwise.</p>
 <h4 id="send_serial_data"><a class="header" href="#send_serial_data"><code>send_serial_data()</code></a></h4>
 <pre><code class="language-cpp">void send_serial_data(std::string data);
@@ -864,7 +1122,7 @@ Puara puara;
 <h4 id="start_mdns_service"><a class="header" href="#start_mdns_service"><code>start_mdns_service()</code></a></h4>
 <pre><code class="language-cpp">void start_mdns_service(std::string_view device_name, std::string_view instance_name);
 </code></pre>
-<p>Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname.</p>
+<p>Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname. It also advertises the web server as an <code>_http._tcp</code> service under the instance name.</p>
 <p><strong>Parameters:</strong></p>
 <ul>
 <li><code>device_name</code>: The hostname for mDNS discovery (e.g., “puara-device”).</li>
@@ -905,7 +1163,7 @@ Puara puara;
 <ul>
 <li><code>varName</code>: The name of the variable to retrieve.</li>
 </ul>
-<p><strong>Returns:</strong> The value of the variable as a <code>double</code>.</p>
+<p><strong>Returns:</strong> The value of the variable as a <code>double</code>. If no setting has this name, or if the setting holds text, the function returns <code>0</code> and logs an error.</p>
 <h4 id="getvartext"><a class="header" href="#getvartext"><code>getVarText()</code></a></h4>
 <pre><code class="language-cpp">std::string getVarText(std::string varName);
 </code></pre>
@@ -914,49 +1172,116 @@ Puara puara;
 <ul>
 <li><code>varName</code>: The name of the variable to retrieve.</li>
 </ul>
-<p><strong>Returns:</strong> The value of the variable as a <code>std::string</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="filesystem-1"><a class="header" href="#filesystem-1">Filesystem</a></h1>
-<p>The <code>puara-module</code> library provides a simple interface for working with the filesystem. It supports both <strong>LittleFS</strong> (default) and <strong>SPIFFS</strong>, though the available options depend on your development environment.</p>
-<hr>
-<h2 id="mounting-the-filesystem"><a class="header" href="#mounting-the-filesystem">Mounting the Filesystem</a></h2>
-<p>The filesystem is mounted automatically when you call the <code>puara.start()</code> method. You can also mount and unmount it manually using the <code>mount()</code> and <code>unmount()</code> methods:</p>
-<pre><code class="language-cpp">puara.mount();
-puara.unmount();
+<p><strong>Returns:</strong> The value of the variable as a <code>std::string</code>. If no setting has this name, or if the setting holds a number, the function returns an empty string and logs an error.</p>
+<h4 id="setvarnumber-and-setvartext"><a class="header" href="#setvarnumber-and-setvartext"><code>setVarNumber()</code> and <code>setVarText()</code></a></h4>
+<pre><code class="language-cpp">void setVarNumber(std::string varName, double value);
+void setVarText(std::string varName, std::string value);
 </code></pre>
-<hr>
-<h2 id="reading-and-writing-files"><a class="header" href="#reading-and-writing-files">Reading and Writing Files</a></h2>
-<p>You can read and write configuration files using the following methods:</p>
+<p>Set the value of a setting. If no setting has this name, the function creates it. If the setting exists with the other type, it takes the new type and value.</p>
+<p>The change stays in memory, and the settings page of the web interface shows it. To keep it after a reboot, call <code>write_settings_json()</code>, which saves every setting and calls the handler registered with <code>set_settings_changed_handler()</code>.</p>
+<pre><code class="language-cpp">// keep a calibration value between sessions
+puara.setVarNumber("accel_offset", offset);
+puara.write_settings_json();
+</code></pre>
+<p>Writing to flash takes time and wears the memory, so save after a change (at the end of a calibration, for example) and avoid saving in <code>loop()</code>.</p>
+<p><strong>Parameters:</strong></p>
 <ul>
-<li><code>read_config_json()</code> / <code>write_config_json()</code> - Manage the <code>config.json</code> file (device configuration)</li>
-<li><code>read_settings_json()</code> / <code>write_settings_json()</code> - Manage the <code>settings.json</code> file (user settings)</li>
+<li><code>varName</code>: The name of the setting.</li>
+<li><code>value</code>: The new value.</li>
 </ul>
-<p>For working with other files, you can use the standard <code>LittleFS</code> or <code>SPIFFS</code> APIs directly.</p>
+<h4 id="removevar"><a class="header" href="#removevar"><code>removeVar()</code></a></h4>
+<pre><code class="language-cpp">bool removeVar(std::string varName);
+</code></pre>
+<p>Removes a setting. Call <code>write_settings_json()</code> to remove it from the saved settings too. A setting of <code>set_default_settings_json()</code> comes back with its default value at the next boot.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>varName</code>: The name of the setting to remove.</li>
+</ul>
+<p><strong>Returns:</strong> <code>true</code> if the setting existed, <code>false</code> otherwise.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="configuration-and-settings-1"><a class="header" href="#configuration-and-settings-1">Configuration and Settings</a></h1>
+<p>A Puara device keeps two JSON documents:</p>
+<ul>
+<li>the configuration, with the identity of the device and its network (<code>device</code>, <code>id</code>, <code>author</code>, <code>institution</code>, <code>APpasswd</code>, <code>wifiSSID</code>, <code>wifiPSK</code> and <code>persistentAP</code>, see <a href="#browser-pages">Browser Pages</a>)</li>
+<li>the settings, with the variables of the firmware, which it reads with <code>getVarNumber()</code> and <code>getVarText()</code> (see <a href="#puara-api-documentation">Puara API</a>)</li>
+</ul>
+<p>The web pages, the OSC messages on the serial port (see <a href="#control-over-usb">Control over USB</a>) and the firmware can read and change both documents.</p>
 <hr>
-<h2 id="littlefs-vs-spiffs"><a class="header" href="#littlefs-vs-spiffs">LittleFS vs SPIFFS</a></h2>
-<p>By default, the <code>puara-module</code> library uses <strong>LittleFS</strong>, which offers better performance and wear leveling compared to SPIFFS.</p>
-<h3 id="arduino-ide"><a class="header" href="#arduino-ide">Arduino IDE</a></h3>
-<p>When using the <strong>Arduino IDE</strong>, only <strong>LittleFS</strong> is supported. You must use the <a href="https://github.com/earlephilhower/arduino-littlefs-upload">arduino-littlefs uploader tool</a> to upload the filesystem data to your device.</p>
-<h3 id="platformio"><a class="header" href="#platformio">PlatformIO</a></h3>
-<p>When using <strong>PlatformIO</strong>, you have the flexibility to choose between LittleFS (default) and SPIFFS.</p>
-<h4 id="default-configuration-littlefs"><a class="header" href="#default-configuration-littlefs">Default Configuration (LittleFS)</a></h4>
-<p>By default, PlatformIO projects are configured to use LittleFS. No changes are required.</p>
-<h4 id="switching-to-spiffs"><a class="header" href="#switching-to-spiffs">Switching to SPIFFS</a></h4>
-<p>To use SPIFFS instead of LittleFS, you need to modify two settings in your <code>platformio.ini</code> file:</p>
-<p><strong>1. Change the filesystem type:</strong></p>
-<pre><code class="language-ini">; to use spiffs, comment out "board_build.filesystem = littlefs", 
-; uncomment "board_build.filesystem = spiffs" and "-DPUARA_SPIFFS"
-;board_build.filesystem = littlefs
-board_build.filesystem = spiffs
+<h2 id="defaults-and-saved-values"><a class="header" href="#defaults-and-saved-values">Defaults and Saved Values</a></h2>
+<p>At boot, <code>puara.start()</code> builds each document in three layers:</p>
+<ol>
+<li>the built-in configuration of puara-module (device <code>Puara</code>, ID 1, access point password <code>mappings</code>, no external network)</li>
+<li>the defaults of the sketch, which <code>set_default_config_json()</code> and <code>set_default_settings_json()</code> give before <code>start()</code></li>
+<li>the values saved in NVS (the key-value storage of ESP-IDF, in the flash of the board), which the web pages, the OSC messages on the serial port, <code>write_config_json()</code> and <code>write_settings_json()</code> write</li>
+</ol>
+<p>Each layer replaces the values with the same name in the layer under it. A default configuration can therefore give only some keys, and a setting added to the defaults of the sketch appears on the device after a firmware update, with its default value.</p>
+<p>Our templates keep their defaults in <code>src/puara_defaults.h</code>:</p>
+<pre><code class="language-cpp">// src/puara_defaults.h
+static constexpr const char* puara_default_config = R"json({
+    "device": "Puara",
+    "id": 1,
+    "APpasswd": "mappings",
+    "wifiSSID": "networkSSID",
+    "wifiPSK": "mappings",
+    "persistentAP": 1
+})json";
+
+static constexpr const char* puara_default_settings = R"json({
+    "settings": [
+        {"name": "oscIP", "value": "192.168.4.2"},
+        {"name": "oscPORT", "value": 8000}
+    ]
+})json";
 </code></pre>
-<p><strong>2. Add the SPIFFS build flag:</strong></p>
-<pre><code class="language-ini">build_flags =
-    -DBOARD_HAS_PSRAM
-    -DPUARA_SPIFFS    ; compilation flag to indicate the usage of spiffs lib instead of littlefs
+<p>The sketch passes both documents to puara before <code>start()</code>:</p>
+<pre><code class="language-cpp">// src/main.cpp
+#include "puara.h"
+#include "puara_defaults.h"
+
+Puara puara;
+
+void setup() {
+    puara.set_default_config_json(puara_default_config);
+    puara.set_default_settings_json(puara_default_settings);
+    puara.start();
+}
 </code></pre>
-<blockquote>
-<p><strong>Note:</strong> Make sure both settings are changed together. The <code>board_build.filesystem</code> setting determines how PlatformIO uploads the filesystem data, while the <code>-DPUARA_SPIFFS</code> build flag tells the puara-module library to use the SPIFFS API at compile time.</p>
-</blockquote>
+<p>A default document that is not valid JSON changes nothing. The device logs an error and keeps the values of the layer under it.</p>
+<hr>
+<h2 id="factory-reset"><a class="header" href="#factory-reset">Factory Reset</a></h2>
+<p>A firmware upload keeps the values saved in NVS. A saved value takes precedence over the default with the same name, so a new default in <code>puara_defaults.h</code> does not change a device that already saved its configuration from the web page or the serial port. A device returns to its defaults in one of three ways:</p>
+<ul>
+<li>the OSC message <code>/&lt;device name&gt;/factoryreset</code> on the serial port, which erases the saved values and reboots the device (see <a href="#control-over-usb">Control over USB</a>)</li>
+<li><code>puara.factory_reset()</code> in the firmware (for example when a button is held at boot), followed by a reboot to apply the network of the defaults</li>
+<li>an erase of the flash (PlatformIO “Erase Flash”, or “Erase All Flash Before Sketch Upload” in the Arduino IDE), followed by a firmware upload</li>
+</ul>
+<hr>
+<h2 id="nvs-partitions"><a class="header" href="#nvs-partitions">NVS Partitions</a></h2>
+<p>The partition table of our templates (<code>partitions.csv</code> in the folder of each template) has a 64 KB NVS partition labelled <code>puara</code> for the saved values. When the partition table has no <code>puara</code> partition (for example the schemes of the <strong>Tools/Partition Scheme</strong> menu of the Arduino IDE), the device saves in the default <code>nvs</code> partition, which the WiFi driver also uses. The serial monitor shows the partition at boot (<code>NVS: saving in the "puara" partition</code>). The Arduino IDE gives a <code>partitions.csv</code> file in the sketch folder precedence over the Partition Scheme menu, so the same file serves PlatformIO and the Arduino IDE. The IDE still takes the size limit of the sketch from the menu (see step 5 of <a href="#how-to-use">Puara Module for Arduino</a>).</p>
+<p>NVS keeps the previous copy of a document until the new one is written, and the WiFi driver uses part of the default partition. On a TinyPico, we measured the largest settings document that the device can save again and again:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Partition</th><th>Settings document</th><th>Short text settings</th></tr>
+</thead>
+<tbody>
+<tr><td><code>puara</code> (64 KB)</td><td>about 29 KB</td><td>about 500</td></tr>
+<tr><td><code>nvs</code> (20 KB, shared with the WiFi driver)</td><td>about 4.7 KB</td><td>about 75</td></tr>
+</tbody>
+</table>
+</div>
+<p>A larger document fails to save with <code>ESP_ERR_NVS_NOT_ENOUGH_SPACE</code>, and the device keeps the values it saved before. The settings of our templates take a few hundred bytes.</p>
+<hr>
+<h2 id="updating-a-project-that-used-a-filesystem"><a class="header" href="#updating-a-project-that-used-a-filesystem">Updating a Project That Used a Filesystem</a></h2>
+<p>puara-module 1.0.1 and earlier kept the web pages, <code>config.json</code> and <code>settings.json</code> in a filesystem (LittleFS or SPIFFS), which had to be uploaded after the firmware. The web pages are now part of the firmware, and the defaults come from the sketch. A device updated from such a release does not read its old files. It starts with the defaults of its sketch, and its network and settings have to be entered again (on the config page at <code>http://192.168.4.1</code>, or with <a href="#control-over-usb">OSC messages over USB</a>).</p>
+<p>To update a project:</p>
+<ol>
+<li>Move the content of <code>data/config.json</code> and <code>data/settings.json</code> to <code>src/puara_defaults.h</code>, and pass both documents to puara before <code>start()</code> (see <a href="#defaults-and-saved-values">Defaults and Saved Values</a>).</li>
+<li>Delete the <code>data/</code> folder.</li>
+<li>Copy the <code>partitions.csv</code> file of one of our templates into the project folder. In <code>platformio.ini</code>, remove <code>board_build.filesystem</code> and the <code>-DPUARA_SPIFFS</code> flag, and use this table (<code>board_build.partitions = partitions.csv</code>).</li>
+<li>Remove the calls to <code>puara.mount()</code> and <code>puara.unmount()</code>, which do nothing and will be removed in a future release.</li>
+</ol>
+<p>A project with its own files (for example sequences, calibration tables, or logs) can still use LittleFS. The <code>filesystem</code> template of <a href="https://github.com/Puara/puara-module-templates">puara-module-templates</a> adds a LittleFS partition next to the <code>puara</code> partition, and explains how to upload the files.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="web-server-1"><a class="header" href="#web-server-1">Web Server</a></h1>
 <p>The <code>puara-module</code> library includes an integrated web server that allows you to configure your device from a web browser. For more details on the browser pages from a user perspective, see <a href="#browser-pages">Browser Pages</a>.</p>
@@ -968,18 +1293,31 @@ puara.stop_webserver();
 </code></pre>
 <hr>
 <h2 id="accessing-the-web-interface"><a class="header" href="#accessing-the-web-interface">Accessing the Web Interface</a></h2>
-<p>Once the web server is running, you can access it in two ways:</p>
+<p>Once the web server is running, you can access it in two ways. The serial monitor prints both addresses at boot.</p>
 <ol>
 <li>
-<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA mode which can be retrieved using <code>puara.staIP()</code>).</p>
+<p><strong>Via IP Address</strong>: On the device network, open <code>http://192.168.4.1/</code>. This address needs no name lookup, so it is the fastest and the most reliable one. On an external network, use the address the device received (printed at boot, or returned by <code>puara.staIP()</code>).</p>
 </li>
 <li>
-<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>).</p>
+<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). This works only where the computer and the network support mDNS (see <a href="#mdns">mDNS</a>).</p>
 </li>
 </ol>
 <hr>
+<h2 id="password-protection"><a class="header" href="#password-protection">Password Protection</a></h2>
+<p>By default, anyone on the same network as the device can open its pages, read the password of the external network, and change the configuration. A sketch can protect the pages with the password of the access point (<code>APpasswd</code>). Call <code>require_web_password()</code> before <code>start()</code>:</p>
+<pre><code class="language-cpp">puara.require_web_password();
+puara.start();
+</code></pre>
+<p>The browser then asks for a user name and a password. Type the access point password, with any user name. Requests without the right password receive the error <code>401 Unauthorized</code>, and the device does not apply their changes.</p>
+<ul>
+<li><strong>Changing the password</strong>: Save a new Puara Password on the <a href="#config-page">config page</a>, then reboot the device. The access point and the pages use the new password after the reboot.</li>
+<li><strong>Default password</strong>: The default access point password of puara-module and of our templates (<code>mappings</code>) is public, so change it before you rely on this protection. When <code>APpasswd</code> has less than 8 characters, the device uses <code>password</code>.</li>
+<li><strong>Forgotten password</strong>: Connect the device to a computer with a USB cable. Type <code>/*/config/APpasswd</code> in a serial monitor to read the password, or <code>/*/factoryreset</code> to restore the defaults of the sketch (see <a href="#control-over-usb">Control over USB</a>). The serial port does not ask for a password.</li>
+<li><strong>Encryption</strong>: The web server uses HTTP, which does not encrypt the password or the pages. Someone who can capture the traffic of the network can read them, and this password also opens the access point. Choose a password that you use only for this device.</li>
+</ul>
+<hr>
 <h2 id="web-pages"><a class="header" href="#web-pages">Web Pages</a></h2>
-<p>The web pages are stored in the <code>data</code> directory of your project. The <code>puara-module</code> library provides a set of default web pages that you can customize to suit your needs.</p>
+<p>The web pages are part of the firmware. Their sources are in the <code>web/</code> folder of puara-module, and <code>scripts/embed_web_pages.py</code> turns them into <code>src/puara_web_pages.hpp</code>, which the firmware serves from flash.</p>
 <h3 id="default-pages"><a class="header" href="#default-pages">Default Pages</a></h3>
 <div class="table-wrapper">
 <table>
@@ -997,12 +1335,27 @@ puara.stop_webserver();
 </table>
 </div>
 <h3 id="styling"><a class="header" href="#styling">Styling</a></h3>
-<p>The <code>style.css</code> file in the <code>data</code> directory controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.</p>
+<p>The <code>style.css</code> file in the <code>web/</code> folder controls the appearance of all web pages. You can modify this file to customize the look and feel of the web interface.</p>
+<p>The default style follows the SAT application theme of LivePose and Koaia (a sidebar for navigation, the DM Sans font when the computer has it, and the light or dark palette of the operating system). The colours are CSS variables at the top of <code>style.css</code>, so a project can change its accent colour by editing <code>--accent</code>. On screens narrower than 600 pixels (most phones), the sidebar becomes a bar at the top of the page.</p>
+<p>The firmware generates part of the markup, and <code>style.css</code> styles it with these classes:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Class</th><th>Generated for</th></tr>
+</thead>
+<tbody>
+<tr><td><code>row</code>, <code>col-25</code>, <code>col-75</code></td><td>Each variable of the settings page</td></tr>
+<tr><td><code>network</code>, <code>ssid</code>, <code>meta</code></td><td>Each network of the scan page</td></tr>
+<tr><td><code>dot</code>, <code>dot on</code></td><td>The connection indicator of <code>%STATUS%</code> on the config page</td></tr>
+</tbody>
+</table>
+</div>
+<p>The firmware escapes the text it writes into a page (the device name, the SSIDs, the password, the author, the institution, and the names and values of settings), so this text can contain characters such as <code>&lt;</code>, <code>"</code> or <code>%</code>.</p>
 <hr>
 <h2 id="customizing-web-pages"><a class="header" href="#customizing-web-pages">Customizing Web Pages</a></h2>
-<p>You can edit the HTML files in the <code>data</code> directory to change the appearance and functionality of the web interface. The web pages use a simple template system that allows you to insert dynamic values from your device into the HTML.</p>
+<p>You can edit the files in the <code>web/</code> folder of puara-module to change the appearance and functionality of the web interface. The web pages use a simple template system that allows you to insert dynamic values from your device into the HTML.</p>
 <blockquote>
-<p><strong>Note:</strong> After modifying files in the <code>data</code> directory, you need to re-upload the filesystem to your device. See <a href="#filesystem-1">Filesystem</a> for instructions on uploading filesystem data.</p>
+<p><strong>Note:</strong> After modifying a file in <code>web/</code>, run <code>python3 scripts/embed_web_pages.py</code> from the root of puara-module to regenerate <code>src/puara_web_pages.hpp</code>, then build and upload the firmware. Our CI checks that the header matches the files of <code>web/</code>.</p>
 </blockquote>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="wifi-considerations"><a class="header" href="#wifi-considerations">WiFi Considerations</a></h1>
@@ -1045,8 +1398,8 @@ puara.stop_webserver();
 <ul>
 <li>The <code>puara-module</code> will attempt to connect to a known WiFi network. If the connection succeeds or fails, the device will then activate it’s AP mode.</li>
 </ul>
-<p>To deactivate STA, leave useless connection information (SSID, PSK) in <code>config.json</code>.
-To deactivate AP mode, set the <code>persistent_AP</code> option to <code>0</code> in the <code>config.json</code> file or access the config page through the web server and tick the proper option about AP mode.</p>
+<p>To deactivate STA, leave useless connection information (SSID, PSK) in the configuration (see <a href="#configuration-and-settings-1">Configuration and Settings</a>).
+To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the configuration, or untick the access point option on the config page of the web server.</p>
 <hr>
 <h2 id="public-api-functions"><a class="header" href="#public-api-functions">Public API Functions</a></h2>
 <p>The <code>puara-module</code> exposes the following public API functions for managing WiFi:</p>
@@ -1058,7 +1411,7 @@ To deactivate AP mode, set the <code>persistent_AP</code> option to <code>0</cod
 <li>
 <p><strong>Behavior</strong>:</p>
 <ul>
-<li>Configures the device to operate in either STA-AP, STA or AP mode based on the <code>config.json</code> settings.</li>
+<li>Configures the device to operate in either STA-AP, STA or AP mode based on the configuration.</li>
 <li>Ensures default values for SSID and passwords if they are missing or invalid.</li>
 </ul>
 <h3 id="void-wifi_scan"><a class="header" href="#void-wifi_scan"><code>void wifi_scan()</code></a></h3>
@@ -1090,19 +1443,36 @@ To deactivate AP mode, set the <code>persistent_AP</code> option to <code>0</cod
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="serial-and-debug-logging"><a class="header" href="#serial-and-debug-logging">Serial and Debug Logging</a></h1>
-<p>The <code>puara-module</code> library provides a simple interface for serial communication, allowing you to send data and receive commands via the serial port.</p>
+<p>The <code>puara-module</code> library provides a simple interface for serial communication, allowing you to send data and receive OSC messages via the serial port.</p>
 <hr>
 <h2 id="starting-serial-listening"><a class="header" href="#starting-serial-listening">Starting Serial Listening</a></h2>
 <p>Serial listening is started automatically when you call <code>puara.start()</code>. You can also start it manually:</p>
 <pre><code class="language-cpp">bool success = puara.start_serial_listening();
 </code></pre>
 <p><strong>Returns:</strong> <code>true</code> if serial listening was successfully started, <code>false</code> otherwise.</p>
-<p>When serial listening is active, the device will listen for incoming commands on the serial port, allowing you to interact with and configure the device via a serial terminal.</p>
+<p>When serial listening is active, the device executes the OSC messages that arrive on the serial port (see <a href="#control-over-usb">Control over USB</a>).</p>
 <hr>
 <h2 id="sending-serial-data"><a class="header" href="#sending-serial-data">Sending Serial Data</a></h2>
 <p>You can send data over the serial port using the <code>send_serial_data()</code> method:</p>
 <pre><code class="language-cpp">puara.send_serial_data("Hello, world!");
 </code></pre>
+<p>The data is framed between <code>&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;</code>, so that a program can find it among the debug output. The replies to typed OSC messages use the same marks.</p>
+<hr>
+<h2 id="receiving-messages"><a class="header" href="#receiving-messages">Receiving Messages</a></h2>
+<p>The device executes the OSC messages that it receives on the serial port. <a href="#control-over-usb">Control over USB</a> lists them, and shows how to send them from Linux, macOS and Windows. The messages work with the UART and JTAG monitors.</p>
+<p>The device ends a typed message at a newline (<code>\n</code>) or a carriage return (<code>\r</code>). The following build flags (for example <code>-DPUARA_SERIAL_MAX_LINE=8192</code> in the <code>build_flags</code> of <code>platformio.ini</code>) change the limits:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Flag</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PUARA_SERIAL_MAX_LINE</code></td><td><code>4096</code></td><td>Longest accepted message, in bytes. The device replies with an error to a longer one.</td></tr>
+<tr><td><code>PUARA_SERIAL_FRAME_TIMEOUT_MS</code></td><td><code>500</code></td><td>Time in milliseconds after which the device discards an incomplete binary message.</td></tr>
+<tr><td><code>PUARA_SERIAL_BUFSIZE</code></td><td><code>1024</code></td><td>Size of each read from the serial driver, in bytes.</td></tr>
+</tbody>
+</table>
+</div>
 <hr>
 <h2 id="monitor-types"><a class="header" href="#monitor-types">Monitor Types</a></h2>
 <p>You can specify the serial monitor type when calling the <code>start()</code> method:</p>
@@ -1139,6 +1509,28 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 </tbody>
 </table>
 </div>
+<h3 id="log-tags"><a class="header" href="#log-tags">Log Tags</a></h3>
+<p>Each module logs with its own tag, and <code>start()</code> applies the debug level to all of them:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tag</th><th>Module</th></tr>
+</thead>
+<tbody>
+<tr><td><code>puara-module</code></td><td>Startup (<code>puara.cpp</code>)</td></tr>
+<tr><td><code>puara-config</code></td><td>Configuration, settings and NVS</td></tr>
+<tr><td><code>puara-mdns</code></td><td>mDNS</td></tr>
+<tr><td><code>puara-serial</code></td><td>Serial monitor and OSC messages</td></tr>
+<tr><td><code>puara-web</code></td><td>Web server and pages</td></tr>
+<tr><td><code>puara-wifi</code></td><td>WiFi</td></tr>
+</tbody>
+</table>
+</div>
+<p>To change the level of one module after <code>start()</code>, call <code>esp_log_level_set()</code> with its tag:</p>
+<pre><code class="language-cpp">puara.start(PuaraAPI::UART_MONITOR, ESP_LOG_WARN);
+// show the WiFi debug messages only
+esp_log_level_set("puara-wifi", ESP_LOG_DEBUG);
+</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="mdns"><a class="header" href="#mdns">mDNS</a></h1>
 <p>The <code>puara-module</code> library includes built-in support for <strong>mDNS</strong> (multicast DNS), allowing your device to be discovered and accessed on the local network using a human-readable hostname instead of an IP address.</p>
@@ -1147,7 +1539,7 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 <p>mDNS is a protocol that resolves hostnames to IP addresses within small networks without requiring a dedicated DNS server. It enables you to access your device using a <code>.local</code> domain name, making it much easier to connect to your device without needing to know its IP address.</p>
 <hr>
 <h2 id="automatic-configuration"><a class="header" href="#automatic-configuration">Automatic Configuration</a></h2>
-<p>When you call <code>puara.start()</code>, the mDNS service is started automatically using the device’s <strong>DMI name</strong> (a combination of <code>device</code> and <code>id</code> from your <code>config.json</code>).</p>
+<p>When you call <code>puara.start()</code>, the mDNS service is started automatically using the device’s <strong>DMI name</strong> (a combination of <code>device</code> and <code>id</code> from the configuration).</p>
 <p>For example, with this configuration:</p>
 <pre><code class="language-json">{
     "device": "Puara",
@@ -1155,6 +1547,7 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 }
 </code></pre>
 <p>The device will be accessible at: <strong><code>http://puara_001.local/</code></strong></p>
+<p>The device also advertises its web server as an <code>_http._tcp</code> service on port 80, so it appears under its instance name in service browsers (for example, <code>avahi-browse -r _http._tcp</code> on Linux or <code>dns-sd -B _http._tcp</code> on macOS).</p>
 <hr>
 <h2 id="manual-configuration"><a class="header" href="#manual-configuration">Manual Configuration</a></h2>
 <p>If you need to start the mDNS service manually with a custom name, use the <code>start_mdns_service()</code> method:</p>
@@ -1190,9 +1583,10 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 <li><strong>mDNS support</strong>: Some networks (especially corporate/enterprise) block mDNS traffic. Try using the IP address directly instead.</li>
 <li><strong>Windows</strong>: Older Windows versions may require <a href="https://support.apple.com/bonjour">Bonjour</a> to be installed for <code>.local</code> resolution.</li>
 <li><strong>Firewall</strong>: Check that your firewall allows mDNS traffic (UDP port 5353).</li>
+<li><strong>VPN</strong>: A VPN on the computer can send name lookups and local traffic through the tunnel. In our tests, the <code>.local</code> address resolved only after we disconnected the VPN.</li>
 </ul>
 <blockquote>
-<p><strong>Tip:</strong> If you’re having trouble with mDNS, you can always access the device via its IP address. Use <code>puara.staIP()</code> to retrieve the IP address in your code, or check your router’s connected devices list.</p>
+<p><strong>Tip:</strong> If you’re having trouble with mDNS, you can always access the device via its IP address. The serial monitor prints the addresses at boot, <code>puara.staIP()</code> returns the address on the external network, and a router that lists its connected devices can show the device under its name.</p>
 </blockquote>
 
                     </main>
@@ -1227,11 +1621,11 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

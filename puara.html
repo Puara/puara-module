@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,7 +175,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="puara-api-documentation"><a class="header" href="#puara-api-documentation">Puara API Documentation</a></h1>
-<p>The <code>Puara</code> object is the main entry point for using the <code>puara-module</code> library. It provides a simple interface for managing the different modules of the library, including WiFi, filesystem, web server, and more.</p>
+<p>The <code>Puara</code> object is the main entry point for using the <code>puara-module</code> library. It provides a simple interface for managing the different modules of the library, including WiFi, the web server, the configuration and the settings, and more.</p>
 <hr>
 <h2 id="initialization"><a class="header" href="#initialization">Initialization</a></h2>
 <p>To use the <code>Puara</code> object, you first need to include the <code>puara.h</code> header file and create an instance of the <code>Puara</code> class:</p>
@@ -190,8 +190,7 @@ Puara puara;
 </code></pre>
 <p>The <code>start()</code> method initializes the following:</p>
 <ul>
-<li>Filesystem</li>
-<li>Configuration and settings (from the JSON files)</li>
+<li>Configuration and settings (the defaults of the sketch, then the values saved in NVS)</li>
 <li>WiFi (in STA-AP, AP or STA mode)</li>
 <li>Web server</li>
 <li>Serial listening</li>
@@ -226,6 +225,14 @@ Puara puara;
 <pre><code class="language-cpp">void stop_webserver(void);
 </code></pre>
 <p>Stops the HTTP web server.</p>
+<h4 id="require_web_password"><a class="header" href="#require_web_password"><code>require_web_password()</code></a></h4>
+<pre><code class="language-cpp">void require_web_password(bool required = true);
+</code></pre>
+<p>Asks for the access point password (<code>APpasswd</code>) before showing the web pages. The browser also asks for a user name, and any name works. The protection is off by default. Call this function before <code>start()</code> (see <a href="web.html#password-protection">Password Protection</a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>required</code>: <code>true</code> (default) protects the pages, and <code>false</code> opens them to everyone on the network.</li>
+</ul>
 <hr>
 <h3 id="device-information"><a class="header" href="#device-information">Device Information</a></h3>
 <h4 id="dmi_name"><a class="header" href="#dmi_name"><code>dmi_name()</code></a></h4>
@@ -233,47 +240,48 @@ Puara puara;
 </code></pre>
 <p>Returns the DMI (Device/Module Identifier) name of the device, which is a combination of the device type and ID.</p>
 <p><strong>Returns:</strong> The device’s DMI name as a <code>std::string</code>.</p>
-<h4 id="version"><a class="header" href="#version"><code>version()</code></a></h4>
+<h4 id="version-deprecated"><a class="header" href="#version-deprecated"><code>version()</code> (deprecated)</a></h4>
 <pre><code class="language-cpp">unsigned int version();
 </code></pre>
-<p>Returns the current firmware version number.</p>
-<p><strong>Returns:</strong> The version as an <code>unsigned int</code>.</p>
-<h4 id="set_version"><a class="header" href="#set_version"><code>set_version()</code></a></h4>
+<p>puara-module no longer stores a firmware version, so this function always returns <code>0</code>. It will be removed in a future release. Firmware that needs a version number can define it as a constant in its own code.</p>
+<h4 id="set_version-deprecated"><a class="header" href="#set_version-deprecated"><code>set_version()</code> (deprecated)</a></h4>
 <pre><code class="language-cpp">void set_version(unsigned int user_version);
 </code></pre>
-<p>Sets a custom firmware version number.</p>
-<p><strong>Parameters:</strong></p>
-<ul>
-<li><code>user_version</code>: The version number to set.</li>
-</ul>
+<p>This function does nothing and will be removed in a future release (see <code>version()</code>).</p>
 <hr>
 <h3 id="filesystem"><a class="header" href="#filesystem">Filesystem</a></h3>
-<h4 id="mount"><a class="header" href="#mount"><code>mount()</code></a></h4>
+<h4 id="mount-and-unmount"><a class="header" href="#mount-and-unmount"><code>mount()</code> and <code>unmount()</code></a></h4>
 <pre><code class="language-cpp">void mount();
+void unmount();
 </code></pre>
-<p>Mounts the device’s filesystem (LittleFS or SPIFFS). This is automatically called by <code>start()</code>, but can be used manually if needed.</p>
-<h4 id="unmount"><a class="header" href="#unmount"><code>unmount()</code></a></h4>
-<pre><code class="language-cpp">void unmount();
-</code></pre>
-<p>Unmounts the device’s filesystem. Useful before deep sleep or when filesystem access is no longer needed.</p>
+<p>puara-module no longer uses a filesystem, and these functions do nothing. They will be removed in a future release (see <a href="storage.html#updating-a-project-that-used-a-filesystem">Configuration and Settings</a>).</p>
 <hr>
 <h3 id="configuration-management"><a class="header" href="#configuration-management">Configuration Management</a></h3>
+<h4 id="set_default_config_json-and-set_default_settings_json"><a class="header" href="#set_default_config_json-and-set_default_settings_json"><code>set_default_config_json()</code> and <code>set_default_settings_json()</code></a></h4>
+<pre><code class="language-cpp">void set_default_config_json(std::string_view json);
+void set_default_settings_json(std::string_view json);
+</code></pre>
+<p>Give the default configuration and settings of the sketch, as JSON. Call them before <code>start()</code>. A default configuration can give only some keys, and the others keep their built-in value (see <a href="storage.html">Configuration and Settings</a>).</p>
 <h4 id="read_config_json"><a class="header" href="#read_config_json"><code>read_config_json()</code></a></h4>
 <pre><code class="language-cpp">void read_config_json();
 </code></pre>
-<p>Reads the device configuration from the <code>config.json</code> file stored in the filesystem. This includes device name, ID, author, institution, and WiFi credentials.</p>
+<p>Reads the device configuration (device name, ID, author, institution, and WiFi credentials). The built-in configuration and the defaults of the sketch come first, and the configuration saved in NVS replaces them (see <a href="storage.html">Configuration and Settings</a>).</p>
 <h4 id="write_config_json"><a class="header" href="#write_config_json"><code>write_config_json()</code></a></h4>
 <pre><code class="language-cpp">void write_config_json();
 </code></pre>
-<p>Writes the current device configuration to the <code>config.json</code> file in the filesystem.</p>
+<p>Saves the current device configuration in NVS. The defaults of the sketch do not change.</p>
 <h4 id="read_settings_json"><a class="header" href="#read_settings_json"><code>read_settings_json()</code></a></h4>
 <pre><code class="language-cpp">void read_settings_json();
 </code></pre>
-<p>Reads user-defined settings from the <code>settings.json</code> file stored in the filesystem.</p>
+<p>Reads the user-defined settings. The defaults of the sketch come first, and the settings saved in NVS replace the ones with the same name.</p>
 <h4 id="write_settings_json"><a class="header" href="#write_settings_json"><code>write_settings_json()</code></a></h4>
 <pre><code class="language-cpp">void write_settings_json();
 </code></pre>
-<p>Writes the current user-defined settings to the <code>settings.json</code> file in the filesystem.</p>
+<p>Saves the current user-defined settings in NVS. The defaults of the sketch do not change.</p>
+<h4 id="factory_reset"><a class="header" href="#factory_reset"><code>factory_reset()</code></a></h4>
+<pre><code class="language-cpp">bool factory_reset();
+</code></pre>
+<p>Erases the configuration and the settings saved in NVS, and applies the defaults. The WiFi keeps its current network until the next reboot. Returns <code>false</code>, and changes nothing, when NVS could not erase the saved values.</p>
 <h4 id="set_settings_changed_handler"><a class="header" href="#set_settings_changed_handler"><code>set_settings_changed_handler()</code></a></h4>
 <pre><code class="language-cpp">void set_settings_changed_handler(std::function&lt;void()&gt;);
 </code></pre>
@@ -293,7 +301,7 @@ Puara puara;
 <h4 id="start_serial_listening"><a class="header" href="#start_serial_listening"><code>start_serial_listening()</code></a></h4>
 <pre><code class="language-cpp">bool start_serial_listening();
 </code></pre>
-<p>Starts listening for serial commands. This allows configuration and control via serial terminal.</p>
+<p>Starts listening for OSC messages on the serial port. This allows configuration and control from a serial monitor or from a program (see <a href="usb_control.html">Control over USB</a>).</p>
 <p><strong>Returns:</strong> <code>true</code> if serial listening was successfully started, <code>false</code> otherwise.</p>
 <h4 id="send_serial_data"><a class="header" href="#send_serial_data"><code>send_serial_data()</code></a></h4>
 <pre><code class="language-cpp">void send_serial_data(std::string data);
@@ -308,7 +316,7 @@ Puara puara;
 <h4 id="start_mdns_service"><a class="header" href="#start_mdns_service"><code>start_mdns_service()</code></a></h4>
 <pre><code class="language-cpp">void start_mdns_service(std::string_view device_name, std::string_view instance_name);
 </code></pre>
-<p>Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname.</p>
+<p>Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname. It also advertises the web server as an <code>_http._tcp</code> service under the instance name.</p>
 <p><strong>Parameters:</strong></p>
 <ul>
 <li><code>device_name</code>: The hostname for mDNS discovery (e.g., “puara-device”).</li>
@@ -349,7 +357,7 @@ Puara puara;
 <ul>
 <li><code>varName</code>: The name of the variable to retrieve.</li>
 </ul>
-<p><strong>Returns:</strong> The value of the variable as a <code>double</code>.</p>
+<p><strong>Returns:</strong> The value of the variable as a <code>double</code>. If no setting has this name, or if the setting holds text, the function returns <code>0</code> and logs an error.</p>
 <h4 id="getvartext"><a class="header" href="#getvartext"><code>getVarText()</code></a></h4>
 <pre><code class="language-cpp">std::string getVarText(std::string varName);
 </code></pre>
@@ -358,17 +366,42 @@ Puara puara;
 <ul>
 <li><code>varName</code>: The name of the variable to retrieve.</li>
 </ul>
-<p><strong>Returns:</strong> The value of the variable as a <code>std::string</code>.</p>
+<p><strong>Returns:</strong> The value of the variable as a <code>std::string</code>. If no setting has this name, or if the setting holds a number, the function returns an empty string and logs an error.</p>
+<h4 id="setvarnumber-and-setvartext"><a class="header" href="#setvarnumber-and-setvartext"><code>setVarNumber()</code> and <code>setVarText()</code></a></h4>
+<pre><code class="language-cpp">void setVarNumber(std::string varName, double value);
+void setVarText(std::string varName, std::string value);
+</code></pre>
+<p>Set the value of a setting. If no setting has this name, the function creates it. If the setting exists with the other type, it takes the new type and value.</p>
+<p>The change stays in memory, and the settings page of the web interface shows it. To keep it after a reboot, call <code>write_settings_json()</code>, which saves every setting and calls the handler registered with <code>set_settings_changed_handler()</code>.</p>
+<pre><code class="language-cpp">// keep a calibration value between sessions
+puara.setVarNumber("accel_offset", offset);
+puara.write_settings_json();
+</code></pre>
+<p>Writing to flash takes time and wears the memory, so save after a change (at the end of a calibration, for example) and avoid saving in <code>loop()</code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>varName</code>: The name of the setting.</li>
+<li><code>value</code>: The new value.</li>
+</ul>
+<h4 id="removevar"><a class="header" href="#removevar"><code>removeVar()</code></a></h4>
+<pre><code class="language-cpp">bool removeVar(std::string varName);
+</code></pre>
+<p>Removes a setting. Call <code>write_settings_json()</code> to remove it from the saved settings too. A setting of <code>set_default_settings_json()</code> comes back with its default value at the next boot.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>varName</code>: The name of the setting to remove.</li>
+</ul>
+<p><strong>Returns:</strong> <code>true</code> if the setting existed, <code>false</code> otherwise.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="browser.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="usb_control.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="filesystem.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="storage.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -378,11 +411,11 @@ Puara puara;
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="browser.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="usb_control.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="filesystem.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="storage.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -404,11 +437,11 @@ Puara puara;
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

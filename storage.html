@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Filesystem - puara-module documentation</title>
+        <title>Configuration and Settings - puara-module documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -174,47 +174,89 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="filesystem"><a class="header" href="#filesystem">Filesystem</a></h1>
-<p>The <code>puara-module</code> library provides a simple interface for working with the filesystem. It supports both <strong>LittleFS</strong> (default) and <strong>SPIFFS</strong>, though the available options depend on your development environment.</p>
-<hr>
-<h2 id="mounting-the-filesystem"><a class="header" href="#mounting-the-filesystem">Mounting the Filesystem</a></h2>
-<p>The filesystem is mounted automatically when you call the <code>puara.start()</code> method. You can also mount and unmount it manually using the <code>mount()</code> and <code>unmount()</code> methods:</p>
-<pre><code class="language-cpp">puara.mount();
-puara.unmount();
-</code></pre>
-<hr>
-<h2 id="reading-and-writing-files"><a class="header" href="#reading-and-writing-files">Reading and Writing Files</a></h2>
-<p>You can read and write configuration files using the following methods:</p>
+                        <h1 id="configuration-and-settings"><a class="header" href="#configuration-and-settings">Configuration and Settings</a></h1>
+<p>A Puara device keeps two JSON documents:</p>
 <ul>
-<li><code>read_config_json()</code> / <code>write_config_json()</code> - Manage the <code>config.json</code> file (device configuration)</li>
-<li><code>read_settings_json()</code> / <code>write_settings_json()</code> - Manage the <code>settings.json</code> file (user settings)</li>
+<li>the configuration, with the identity of the device and its network (<code>device</code>, <code>id</code>, <code>author</code>, <code>institution</code>, <code>APpasswd</code>, <code>wifiSSID</code>, <code>wifiPSK</code> and <code>persistentAP</code>, see <a href="browser.html">Browser Pages</a>)</li>
+<li>the settings, with the variables of the firmware, which it reads with <code>getVarNumber()</code> and <code>getVarText()</code> (see <a href="puara.html">Puara API</a>)</li>
 </ul>
-<p>For working with other files, you can use the standard <code>LittleFS</code> or <code>SPIFFS</code> APIs directly.</p>
+<p>The web pages, the OSC messages on the serial port (see <a href="usb_control.html">Control over USB</a>) and the firmware can read and change both documents.</p>
 <hr>
-<h2 id="littlefs-vs-spiffs"><a class="header" href="#littlefs-vs-spiffs">LittleFS vs SPIFFS</a></h2>
-<p>By default, the <code>puara-module</code> library uses <strong>LittleFS</strong>, which offers better performance and wear leveling compared to SPIFFS.</p>
-<h3 id="arduino-ide"><a class="header" href="#arduino-ide">Arduino IDE</a></h3>
-<p>When using the <strong>Arduino IDE</strong>, only <strong>LittleFS</strong> is supported. You must use the <a href="https://github.com/earlephilhower/arduino-littlefs-upload">arduino-littlefs uploader tool</a> to upload the filesystem data to your device.</p>
-<h3 id="platformio"><a class="header" href="#platformio">PlatformIO</a></h3>
-<p>When using <strong>PlatformIO</strong>, you have the flexibility to choose between LittleFS (default) and SPIFFS.</p>
-<h4 id="default-configuration-littlefs"><a class="header" href="#default-configuration-littlefs">Default Configuration (LittleFS)</a></h4>
-<p>By default, PlatformIO projects are configured to use LittleFS. No changes are required.</p>
-<h4 id="switching-to-spiffs"><a class="header" href="#switching-to-spiffs">Switching to SPIFFS</a></h4>
-<p>To use SPIFFS instead of LittleFS, you need to modify two settings in your <code>platformio.ini</code> file:</p>
-<p><strong>1. Change the filesystem type:</strong></p>
-<pre><code class="language-ini">; to use spiffs, comment out "board_build.filesystem = littlefs", 
-; uncomment "board_build.filesystem = spiffs" and "-DPUARA_SPIFFS"
-;board_build.filesystem = littlefs
-board_build.filesystem = spiffs
+<h2 id="defaults-and-saved-values"><a class="header" href="#defaults-and-saved-values">Defaults and Saved Values</a></h2>
+<p>At boot, <code>puara.start()</code> builds each document in three layers:</p>
+<ol>
+<li>the built-in configuration of puara-module (device <code>Puara</code>, ID 1, access point password <code>mappings</code>, no external network)</li>
+<li>the defaults of the sketch, which <code>set_default_config_json()</code> and <code>set_default_settings_json()</code> give before <code>start()</code></li>
+<li>the values saved in NVS (the key-value storage of ESP-IDF, in the flash of the board), which the web pages, the OSC messages on the serial port, <code>write_config_json()</code> and <code>write_settings_json()</code> write</li>
+</ol>
+<p>Each layer replaces the values with the same name in the layer under it. A default configuration can therefore give only some keys, and a setting added to the defaults of the sketch appears on the device after a firmware update, with its default value.</p>
+<p>Our templates keep their defaults in <code>src/puara_defaults.h</code>:</p>
+<pre><code class="language-cpp">// src/puara_defaults.h
+static constexpr const char* puara_default_config = R"json({
+    "device": "Puara",
+    "id": 1,
+    "APpasswd": "mappings",
+    "wifiSSID": "networkSSID",
+    "wifiPSK": "mappings",
+    "persistentAP": 1
+})json";
+
+static constexpr const char* puara_default_settings = R"json({
+    "settings": [
+        {"name": "oscIP", "value": "192.168.4.2"},
+        {"name": "oscPORT", "value": 8000}
+    ]
+})json";
 </code></pre>
-<p><strong>2. Add the SPIFFS build flag:</strong></p>
-<pre><code class="language-ini">build_flags =
-    -DBOARD_HAS_PSRAM
-    -DPUARA_SPIFFS    ; compilation flag to indicate the usage of spiffs lib instead of littlefs
+<p>The sketch passes both documents to puara before <code>start()</code>:</p>
+<pre><code class="language-cpp">// src/main.cpp
+#include "puara.h"
+#include "puara_defaults.h"
+
+Puara puara;
+
+void setup() {
+    puara.set_default_config_json(puara_default_config);
+    puara.set_default_settings_json(puara_default_settings);
+    puara.start();
+}
 </code></pre>
-<blockquote>
-<p><strong>Note:</strong> Make sure both settings are changed together. The <code>board_build.filesystem</code> setting determines how PlatformIO uploads the filesystem data, while the <code>-DPUARA_SPIFFS</code> build flag tells the puara-module library to use the SPIFFS API at compile time.</p>
-</blockquote>
+<p>A default document that is not valid JSON changes nothing. The device logs an error and keeps the values of the layer under it.</p>
+<hr>
+<h2 id="factory-reset"><a class="header" href="#factory-reset">Factory Reset</a></h2>
+<p>A firmware upload keeps the values saved in NVS. A saved value takes precedence over the default with the same name, so a new default in <code>puara_defaults.h</code> does not change a device that already saved its configuration from the web page or the serial port. A device returns to its defaults in one of three ways:</p>
+<ul>
+<li>the OSC message <code>/&lt;device name&gt;/factoryreset</code> on the serial port, which erases the saved values and reboots the device (see <a href="usb_control.html">Control over USB</a>)</li>
+<li><code>puara.factory_reset()</code> in the firmware (for example when a button is held at boot), followed by a reboot to apply the network of the defaults</li>
+<li>an erase of the flash (PlatformIO “Erase Flash”, or “Erase All Flash Before Sketch Upload” in the Arduino IDE), followed by a firmware upload</li>
+</ul>
+<hr>
+<h2 id="nvs-partitions"><a class="header" href="#nvs-partitions">NVS Partitions</a></h2>
+<p>The partition table of our templates (<code>partitions.csv</code> in the folder of each template) has a 64 KB NVS partition labelled <code>puara</code> for the saved values. When the partition table has no <code>puara</code> partition (for example the schemes of the <strong>Tools/Partition Scheme</strong> menu of the Arduino IDE), the device saves in the default <code>nvs</code> partition, which the WiFi driver also uses. The serial monitor shows the partition at boot (<code>NVS: saving in the "puara" partition</code>). The Arduino IDE gives a <code>partitions.csv</code> file in the sketch folder precedence over the Partition Scheme menu, so the same file serves PlatformIO and the Arduino IDE. The IDE still takes the size limit of the sketch from the menu (see step 5 of <a href="arduino_user.html#how-to-use">Puara Module for Arduino</a>).</p>
+<p>NVS keeps the previous copy of a document until the new one is written, and the WiFi driver uses part of the default partition. On a TinyPico, we measured the largest settings document that the device can save again and again:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Partition</th><th>Settings document</th><th>Short text settings</th></tr>
+</thead>
+<tbody>
+<tr><td><code>puara</code> (64 KB)</td><td>about 29 KB</td><td>about 500</td></tr>
+<tr><td><code>nvs</code> (20 KB, shared with the WiFi driver)</td><td>about 4.7 KB</td><td>about 75</td></tr>
+</tbody>
+</table>
+</div>
+<p>A larger document fails to save with <code>ESP_ERR_NVS_NOT_ENOUGH_SPACE</code>, and the device keeps the values it saved before. The settings of our templates take a few hundred bytes.</p>
+<hr>
+<h2 id="updating-a-project-that-used-a-filesystem"><a class="header" href="#updating-a-project-that-used-a-filesystem">Updating a Project That Used a Filesystem</a></h2>
+<p>puara-module 1.0.1 and earlier kept the web pages, <code>config.json</code> and <code>settings.json</code> in a filesystem (LittleFS or SPIFFS), which had to be uploaded after the firmware. The web pages are now part of the firmware, and the defaults come from the sketch. A device updated from such a release does not read its old files. It starts with the defaults of its sketch, and its network and settings have to be entered again (on the config page at <code>http://192.168.4.1</code>, or with <a href="usb_control.html">OSC messages over USB</a>).</p>
+<p>To update a project:</p>
+<ol>
+<li>Move the content of <code>data/config.json</code> and <code>data/settings.json</code> to <code>src/puara_defaults.h</code>, and pass both documents to puara before <code>start()</code> (see <a href="#defaults-and-saved-values">Defaults and Saved Values</a>).</li>
+<li>Delete the <code>data/</code> folder.</li>
+<li>Copy the <code>partitions.csv</code> file of one of our templates into the project folder. In <code>platformio.ini</code>, remove <code>board_build.filesystem</code> and the <code>-DPUARA_SPIFFS</code> flag, and use this table (<code>board_build.partitions = partitions.csv</code>).</li>
+<li>Remove the calls to <code>puara.mount()</code> and <code>puara.unmount()</code>, which do nothing and will be removed in a future release.</li>
+</ol>
+<p>A project with its own files (for example sequences, calibration tables, or logs) can still use LittleFS. The <code>filesystem</code> template of <a href="https://github.com/Puara/puara-module-templates">puara-module-templates</a> adds a LittleFS partition next to the <code>puara</code> partition, and explains how to upload the files.</p>
 
                     </main>
 
@@ -260,11 +302,11 @@ board_build.filesystem = spiffs
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

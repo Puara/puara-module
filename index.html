@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,7 +178,7 @@
 <p><strong>Société des Arts Technologiques (SAT)</strong><br><strong>Input Devices and Music Interaction Laboratory (IDMIL)</strong></p>
 <hr>
 <h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
-<p>Puara Module is a library for ESP32 boards that provides a simplified interface for managing WiFi, a web server, and a filesystem. It facilitates the creation of distributed interactive systems, networked controllers, and similar applications, allowing users to focus on prototyping the rest of their system.</p>
+<p>Puara Module is a library for ESP32 boards that provides a simplified interface for managing WiFi, a web server, and the configuration and settings of the device. It facilitates the creation of distributed interactive systems, networked controllers, and similar applications, allowing users to focus on prototyping the rest of their system.</p>
 <hr>
 <h2 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h2>
 <p>This documentation is divided into two main sections:</p>
@@ -195,12 +195,12 @@
 </tbody>
 </table>
 </div>
-<p>Once your project is running, use the <a href="browser.html">Browser Pages</a> to configure your device’s network settings and custom variables.</p>
+<p>Once your project is running, use the <a href="browser.html">Browser Pages</a> to configure your device’s network settings and custom variables. <a href="usb_control.html">Control over USB</a> gives the same access with OSC messages on the serial port, from Linux, macOS and Windows.</p>
 <h3 id="2-developer-reference"><a class="header" href="#2-developer-reference">2. Developer Reference</a></h3>
 <p>Technical documentation for understanding and extending the codebase:</p>
 <ul>
 <li><a href="puara.html">Puara API</a> - Main <code>Puara</code> object and its methods</li>
-<li><a href="filesystem.html">Filesystem</a> - LittleFS vs SPIFFS configuration</li>
+<li><a href="storage.html">Configuration and Settings</a> - Defaults, saved values and NVS partitions</li>
 <li><a href="web.html">Web Server</a> - Integrated web server for device configuration</li>
 <li><a href="wifi.html">WiFi</a> - WiFi connection management</li>
 <li><a href="serial.html">Serial and Debug Logging</a> - Serial communication and debug output</li>
@@ -245,11 +245,11 @@
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,19 +175,36 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="serial-and-debug-logging"><a class="header" href="#serial-and-debug-logging">Serial and Debug Logging</a></h1>
-<p>The <code>puara-module</code> library provides a simple interface for serial communication, allowing you to send data and receive commands via the serial port.</p>
+<p>The <code>puara-module</code> library provides a simple interface for serial communication, allowing you to send data and receive OSC messages via the serial port.</p>
 <hr>
 <h2 id="starting-serial-listening"><a class="header" href="#starting-serial-listening">Starting Serial Listening</a></h2>
 <p>Serial listening is started automatically when you call <code>puara.start()</code>. You can also start it manually:</p>
 <pre><code class="language-cpp">bool success = puara.start_serial_listening();
 </code></pre>
 <p><strong>Returns:</strong> <code>true</code> if serial listening was successfully started, <code>false</code> otherwise.</p>
-<p>When serial listening is active, the device will listen for incoming commands on the serial port, allowing you to interact with and configure the device via a serial terminal.</p>
+<p>When serial listening is active, the device executes the OSC messages that arrive on the serial port (see <a href="usb_control.html">Control over USB</a>).</p>
 <hr>
 <h2 id="sending-serial-data"><a class="header" href="#sending-serial-data">Sending Serial Data</a></h2>
 <p>You can send data over the serial port using the <code>send_serial_data()</code> method:</p>
 <pre><code class="language-cpp">puara.send_serial_data("Hello, world!");
 </code></pre>
+<p>The data is framed between <code>&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;</code>, so that a program can find it among the debug output. The replies to typed OSC messages use the same marks.</p>
+<hr>
+<h2 id="receiving-messages"><a class="header" href="#receiving-messages">Receiving Messages</a></h2>
+<p>The device executes the OSC messages that it receives on the serial port. <a href="usb_control.html">Control over USB</a> lists them, and shows how to send them from Linux, macOS and Windows. The messages work with the UART and JTAG monitors.</p>
+<p>The device ends a typed message at a newline (<code>\n</code>) or a carriage return (<code>\r</code>). The following build flags (for example <code>-DPUARA_SERIAL_MAX_LINE=8192</code> in the <code>build_flags</code> of <code>platformio.ini</code>) change the limits:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Flag</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PUARA_SERIAL_MAX_LINE</code></td><td><code>4096</code></td><td>Longest accepted message, in bytes. The device replies with an error to a longer one.</td></tr>
+<tr><td><code>PUARA_SERIAL_FRAME_TIMEOUT_MS</code></td><td><code>500</code></td><td>Time in milliseconds after which the device discards an incomplete binary message.</td></tr>
+<tr><td><code>PUARA_SERIAL_BUFSIZE</code></td><td><code>1024</code></td><td>Size of each read from the serial driver, in bytes.</td></tr>
+</tbody>
+</table>
+</div>
 <hr>
 <h2 id="monitor-types"><a class="header" href="#monitor-types">Monitor Types</a></h2>
 <p>You can specify the serial monitor type when calling the <code>start()</code> method:</p>
@@ -224,6 +241,28 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 </tbody>
 </table>
 </div>
+<h3 id="log-tags"><a class="header" href="#log-tags">Log Tags</a></h3>
+<p>Each module logs with its own tag, and <code>start()</code> applies the debug level to all of them:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tag</th><th>Module</th></tr>
+</thead>
+<tbody>
+<tr><td><code>puara-module</code></td><td>Startup (<code>puara.cpp</code>)</td></tr>
+<tr><td><code>puara-config</code></td><td>Configuration, settings and NVS</td></tr>
+<tr><td><code>puara-mdns</code></td><td>mDNS</td></tr>
+<tr><td><code>puara-serial</code></td><td>Serial monitor and OSC messages</td></tr>
+<tr><td><code>puara-web</code></td><td>Web server and pages</td></tr>
+<tr><td><code>puara-wifi</code></td><td>WiFi</td></tr>
+</tbody>
+</table>
+</div>
+<p>To change the level of one module after <code>start()</code>, call <code>esp_log_level_set()</code> with its tag:</p>
+<pre><code class="language-cpp">puara.start(PuaraAPI::UART_MONITOR, ESP_LOG_WARN);
+// show the WiFi debug messages only
+esp_log_level_set("puara-wifi", ESP_LOG_DEBUG);
+</code></pre>
 
                     </main>
 
@@ -269,11 +308,11 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

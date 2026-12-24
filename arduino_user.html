@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,10 +177,8 @@
                         <h1 id="puara-module-for-arduino"><a class="header" href="#puara-module-for-arduino">Puara Module for Arduino</a></h1>
 <h2 id="dependencies"><a class="header" href="#dependencies">Dependencies</a></h2>
 <p>⚠️ Download <a href="https://www.arduino.cc/en/software/">Arduino 2.0 IDE</a> for build/upload of program.</p>
-<p>⚠️ Install <a href="https://github.com/earlephilhower/arduino-littlefs-upload">Arduino-LittleFS-Upload</a> for filesystem uploading.</p>
 <p>⚠️ ESP32 board library: Open <strong>Boards Manager</strong> icon in Arduino 2.0 IDE, type <strong>esp32</strong> in the Boards Manager <strong>search bar</strong> and install <em>esp32</em> by <em>Espressif Systems</em>.</p>
-<p>⚠️ Partition size options: Select any options that offer minimal partition before building the program. These options vary depending on board capabilities and can be found here: <code>/Tools/Partition Scheme/</code>. A common option is <code>Minimal SPIFFS</code> such as: <code>/Tools/Partition Scheme/Minimal SPIFFS</code>.
-Warning: some boards simply do not have such options.</p>
+<p>⚠️ Partition table: The examples include a <code>partitions.csv</code> file, and the Arduino IDE gives this file precedence over the <code>/Tools/Partition Scheme/</code> menu. A sketch without this file uses the scheme of the menu, and the device then saves its settings in the default <code>nvs</code> partition, which holds less (see <a href="storage.html#nvs-partitions">Configuration and Settings</a>).</p>
 <h2 id="how-to-use"><a class="header" href="#how-to-use">How to Use</a></h2>
 <ol>
 <li>
@@ -196,48 +194,32 @@ Warning: some boards simply do not have such options.</p>
 <p><strong>Configure the board</strong>: Ensure the <code>board</code> and <code>port</code> variables in the IDE match your board.</p>
 </li>
 <li>
-<p><strong>Edit partition scheme</strong>: Allow more space for your programs. Go to:</p>
+<p><strong>Check the partition table and the partition scheme</strong>: The examples include a <code>partitions.csv</code> file with the partition table of our templates, and the Arduino IDE gives this file precedence over the <strong>Tools/Partition Scheme</strong> menu. Keep this file in the sketch folder (see <a href="storage.html#nvs-partitions">Configuration and Settings</a>).</p>
+<p>However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example <code>ble-advertising</code>) stops with the error <code>Sketch too big</code>. Select <strong>Tools/Partition Scheme/Minimal SPIFFS</strong> or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB).</p>
 </li>
-</ol>
-<ul>
-<li>Tools/Partition Scheme/
-Select <code>Minimal Spiffs</code> or similar option. Different boards have different possibilities but generally the <code>Minimal Spiffs:...</code> option should be present.</li>
-</ul>
-<ol start="6">
 <li>
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>
 </li>
 <li>
-<p><strong>Edit the filesystem</strong>: To modify network configurations, add or modify the available variables in the settings, go to:</p>
+<p><strong>Edit the defaults</strong>: To modify the network configuration, or to add and modify the variables of the settings, open the <code>puara_defaults.h</code> tab of the sketch:</p>
 </li>
 </ol>
 <ul>
-<li><code>Sketch/Show Sketch Folder</code> which will open your local project folder</li>
-<li>Enter <code>data/</code> folder:
-<ul>
-<li>Modify network name (SSID) and password (PSK) configurations in config.json;</li>
-<li>Modify/Add variables in settings.json;</li>
+<li>Modify the network name (<code>wifiSSID</code>) and password (<code>wifiPSK</code>) in <code>puara_default_config</code>.</li>
+<li>Modify or add variables in <code>puara_default_settings</code>.</li>
 <li>Save your modifications.</li>
 </ul>
-</li>
-</ul>
 <ol start="8">
-<li><strong>Build and upload the filesystem and firmware</strong>: Once ready, you can:</li>
-</ol>
-<ul>
-<li>Use Arduino IDE to build and upload the firmware to your board.</li>
-<li>Use <a href="https://github.com/earlephilhower/arduino-littlefs-upload">Arduino-LittleFS-Upload</a> for the filesystem uploading:
-<code>[Ctrl]</code> + <code>[Shift]</code> + <code>[P]</code>, then “<code>Upload LittleFS to Pico/ESP8266/ESP32</code>”.</li>
-</ul>
-<p>On macOS, press <code>[⌘]</code> + <code>[Shift]</code> + <code>[P]</code> to open the Command Palette in the Arduino IDE, then “<code>Upload LittleFS to Pico/ESP8266/ESP32</code>”.</p>
-<ol start="9">
-<li><strong>Test your IoT device and validate communication between systems</strong>: At this point your board should either connect to your specified network if it can find it. In either case, if it does or doesn’t connect, your board will create an Access Point you can connect to directly. Use the board’s IP address to communicate with it when needed. More details below.</li>
+<li>
+<p><strong>Build and upload the firmware</strong>: Once ready, use the Arduino IDE to build and upload the firmware to your board. The web pages and the defaults are part of the firmware, so the sketch has no filesystem to upload.</p>
+</li>
+<li>
+<p><strong>Test your IoT device and validate communication between systems</strong>: At this point your board should either connect to your specified network if it can find it. In either case, if it does or doesn’t connect, your board will create an Access Point you can connect to directly. Use the board’s IP address to communicate with it when needed. More details below.</p>
+</li>
 </ol>
 <blockquote>
-<h5 id="-important-detail-for-users"><a class="header" href="#-important-detail-for-users">⚠️ <strong>Important detail for users</strong></a></h5>
-<p>Most Arduino or embedded projects only upload the <strong>code</strong> that runs on the device. However, in this project, the device also needs a <strong>filesystem</strong> to store important data, such as configuration files, templates, or other resources that the code relies on. These two parts—<strong>code</strong> and <strong>filesystem</strong>—serve different purposes and must be built and uploaded separately.
-The <strong>executable code</strong> tells the device what to do, includes the logic, instructions, and behavior of the device such as how to read a sensor, process data, or send information over Wi-Fi.
-The <strong>filesystem</strong> is like a “hard drive” for the device, where additional files are stored and can include configuration files, templates, or other resources that the code needs to function properly. In our approach, the filesystem stores a JSON file with user settings for the network configurations and some global variables that can be modified through the browser without needing to reflash the whole system.</p>
+<h4 id="-important-detail-for-users"><a class="header" href="#-important-detail-for-users">⚠️ <strong>Important detail for users</strong></a></h4>
+<p>The firmware contains the web pages and the default configuration and settings of the device (<code>src/puara_defaults.h</code> in the templates). The values saved from the web pages or the serial port stay on the device after a firmware upload, and they take precedence over the defaults. To return a device to its defaults, send <code>/*/factoryreset</code> in the serial monitor (see <a href="https://puara.github.io/puara-module/usb_control.html">Control over USB</a>).</p>
 </blockquote>
 <hr>
 <h2 id="how-it-works"><a class="header" href="#how-it-works">How It Works</a></h2>
@@ -245,7 +227,7 @@ The <strong>filesystem</strong> is like a “hard drive” for the device, where
 <strong>Every template related to Puara Module has a different set of options but they all generally respect the following explanation.</strong>
 If needed, the following sections are detailed more thoroughly in the <a href="https://puara.github.io/puara-module/introduction.html#2-developer-reference">Puara Module Book</a></p>
 <h3 id="1-establishing-wifi"><a class="header" href="#1-establishing-wifi">1. Establishing WiFi</a></h3>
-<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in <code>config.json</code>.
+<p>When initiating the program, the module manager will try to connect to the WiFi Network (SSID) defined in the configuration.
 The <code>puara-module</code> supports three modes of operation:</p>
 <ol>
 <li>
@@ -277,10 +259,10 @@ The <code>puara-module</code> supports three modes of operation:</p>
 <p>Once the web server is running, you can access it in two ways:</p>
 <ol>
 <li>
-<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>).</p>
+<p><strong>Via IP Address</strong>: Navigate to the device’s IP address in your web browser (e.g., <code>http://192.168.4.1</code> for AP mode, or the assigned IP in STA/STA-AP modes which can be retrieved using <code>puara.staIP()</code>). The serial monitor prints these addresses at boot. On the device network, <code>http://192.168.4.1</code> is the fastest and the most reliable address.</p>
 </li>
 <li>
-<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). Default <code>config.json</code>values enable mDNS with the Puara_001, and browser is accessible with <code>puara_001.local</code>.</p>
+<p><strong>Via mDNS Hostname</strong>: If mDNS is enabled, you can access the device using its hostname (e.g., <code>http://your-device-name.local</code>). The default configuration enables mDNS with the name Puara_001, and the browser reaches the device at <code>puara_001.local</code>.</p>
 </li>
 </ol>
 <p>Using the web browser, users can modify variables that keep their value after reboot/shutdown of device without needing to rebuild/upload their program.
@@ -291,8 +273,8 @@ std::string my_string = puara.getVarText("variable_name");
 // For number fields (all numbers are `doubles` -- see JSON documentation for explanation)
 double my_number = puara.getVarNumber("variable_name");
 </code></pre>
-<h4 id="making-of-custom-variables-in-settingsjson"><a class="header" href="#making-of-custom-variables-in-settingsjson">Making of Custom Variables in <code>settings.json</code></a></h4>
-<p>The <code>/data/settings.json</code> file stores custom application settings as an array of name-value pairs:</p>
+<h4 id="making-of-custom-variables"><a class="header" href="#making-of-custom-variables">Making of Custom Variables</a></h4>
+<p>The default settings of a template (<code>puara_default_settings</code> in <code>src/puara_defaults.h</code>) are an array of name-value pairs:</p>
 <pre><code class="language-json">{
     "settings": [
         {
@@ -306,15 +288,14 @@ double my_number = puara.getVarNumber("variable_name");
     ]
 }
 </code></pre>
-<p>User may add/modify fields in this file and then upload the new filesystem in order to have a more custom device.</p>
+<p>Add or modify fields in this array, then build and upload the firmware. A device that already saved a setting keeps its saved value until a factory reset (see <a href="https://puara.github.io/puara-module/storage.html">Configuration and Settings</a>).</p>
 <hr>
 <p>For more detailed documentation, please refer to the Puara Module <a href="https://puara.github.io/puara-module/introduction.html#2-developer-reference">developer documents</a></p>
 <hr>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <p>The <a href="https://github.com/Puara/puara-arduino">puara-arduino</a> repository includes five Arduino sketches that demonstrate different use cases and functionalities.
 All examples are identical to the PlatformIO templates available in <a href="https://github.com/Puara/puara-module-templates">puara-module-templates</a>.</p>
-<p>Each example includes a <code>data/</code> folder containing configuration files (<code>config.json</code>, <code>settings.json</code>) and web interface files (HTML and CSS).</p>
-<p>⚠️ <strong>After building and uploading the firmware to your board, you must also upload the filesystem</strong>.</p>
+<p>Each example keeps its default configuration and settings in <code>src/puara_defaults.h</code>, and the web pages are part of the firmware.</p>
 <hr>
 <h3 id="1-basic-example"><a class="header" href="#1-basic-example">1. Basic Example</a></h3>
 <p><strong>File</strong>: <code>examples/basic/basic.ino</code></p>
@@ -375,14 +356,13 @@ All examples are identical to the PlatformIO templates available in <a href="htt
 <li><strong>Broadcast without connection</strong>: Receive data from hundreds of BLE devices simultaneously without establishing individual connections</li>
 <li><strong>Range</strong>: Tested with ~120 devices in a 0-150 metre range with updates every 500ms</li>
 <li><strong>CBOR encoding</strong>: Efficient binary encoding for minimal payload</li>
-<li><strong>Device identification</strong>: Each device can be assigned a unique ID via <code>config.json</code> for easy tracking</li>
+<li><strong>Device identification</strong>: Each device can be assigned a unique ID (<code>id</code> in <code>puara_defaults.h</code>, or on the config page) for easy tracking</li>
 </ul>
 <p><strong>Use Case</strong>: Ideal for IoT scenarios where you need to monitor many sensor devices simultaneously (e.g., distributed sensor networks, interactive installations) and is well-suited for lower data-rate transmission.</p>
 <h4 id="getting-started-with-ble-advertising"><a class="header" href="#getting-started-with-ble-advertising">Getting Started with BLE Advertising</a></h4>
 <ol>
 <li><strong>Build and Upload</strong>: Build and upload the firmware to your ESP32 board</li>
-<li><strong>Configure Device</strong>: Optionally modify the device name and ID in <code>config.json</code></li>
-<li><strong>Upload Filesystem</strong>: Upload the data folder using the LittleFS upload tool</li>
+<li><strong>Configure Device</strong>: Optionally modify the device name and ID in <code>puara_defaults.h</code></li>
 <li><strong>Run BLE-CBOR-to-OSC Script</strong>:
 <ul>
 <li>Clone the <a href="https://gitlab.com/sat-mtl/collaborations/2024-iot/ble-cbor-to-osc">BLE-CBOR-to-OSC repository</a></li>
@@ -446,11 +426,11 @@ All examples are identical to the PlatformIO templates available in <a href="htt
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

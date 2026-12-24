@@ -15,8 +15,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-68ef5567.js";
+            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-18862a05.js"></script>
+        <script src="toc-0a0a7514.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
 <p>mDNS is a protocol that resolves hostnames to IP addresses within small networks without requiring a dedicated DNS server. It enables you to access your device using a <code>.local</code> domain name, making it much easier to connect to your device without needing to know its IP address.</p>
 <hr>
 <h2 id="automatic-configuration"><a class="header" href="#automatic-configuration">Automatic Configuration</a></h2>
-<p>When you call <code>puara.start()</code>, the mDNS service is started automatically using the device’s <strong>DMI name</strong> (a combination of <code>device</code> and <code>id</code> from your <code>config.json</code>).</p>
+<p>When you call <code>puara.start()</code>, the mDNS service is started automatically using the device’s <strong>DMI name</strong> (a combination of <code>device</code> and <code>id</code> from the configuration).</p>
 <p>For example, with this configuration:</p>
 <pre><code class="language-json">{
     "device": "Puara",
@@ -189,6 +189,7 @@
 }
 </code></pre>
 <p>The device will be accessible at: <strong><code>http://puara_001.local/</code></strong></p>
+<p>The device also advertises its web server as an <code>_http._tcp</code> service on port 80, so it appears under its instance name in service browsers (for example, <code>avahi-browse -r _http._tcp</code> on Linux or <code>dns-sd -B _http._tcp</code> on macOS).</p>
 <hr>
 <h2 id="manual-configuration"><a class="header" href="#manual-configuration">Manual Configuration</a></h2>
 <p>If you need to start the mDNS service manually with a custom name, use the <code>start_mdns_service()</code> method:</p>
@@ -224,9 +225,10 @@
 <li><strong>mDNS support</strong>: Some networks (especially corporate/enterprise) block mDNS traffic. Try using the IP address directly instead.</li>
 <li><strong>Windows</strong>: Older Windows versions may require <a href="https://support.apple.com/bonjour">Bonjour</a> to be installed for <code>.local</code> resolution.</li>
 <li><strong>Firewall</strong>: Check that your firewall allows mDNS traffic (UDP port 5353).</li>
+<li><strong>VPN</strong>: A VPN on the computer can send name lookups and local traffic through the tunnel. In our tests, the <code>.local</code> address resolved only after we disconnected the VPN.</li>
 </ul>
 <blockquote>
-<p><strong>Tip:</strong> If you’re having trouble with mDNS, you can always access the device via its IP address. Use <code>puara.staIP()</code> to retrieve the IP address in your code, or check your router’s connected devices list.</p>
+<p><strong>Tip:</strong> If you’re having trouble with mDNS, you can always access the device via its IP address. The serial monitor prints the addresses at boot, <code>puara.staIP()</code> returns the address on the external network, and a router that lists its connected devices can show the device under its name.</p>
 </blockquote>
 
                     </main>
@@ -267,11 +269,11 @@
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-3550ef20.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 
