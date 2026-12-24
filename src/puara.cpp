@@ -11,6 +11,7 @@ Edu Meneses (2022) - https://www.edumeneses.com
 */
 
 #include "puara_config.hpp"
+#include "puara_control.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
 #include "puara_settings.hpp"
@@ -33,8 +34,9 @@ struct PuaraGlobal
   PuaraAPI::Device device;
   PuaraAPI::PuaraStorage storage;
   PuaraAPI::JSONSettings settings{config, storage};
-  PuaraAPI::Serial serial{config, device, settings};
   PuaraAPI::WiFi wifi{config};
+  PuaraAPI::Control control{config, device, settings, wifi};
+  PuaraAPI::Serial serial{config, control};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
 
@@ -73,8 +75,8 @@ struct PuaraGlobal
     vTaskDelay(50 / portTICK_RATE_MS);
     ESP_LOGI(PuaraAPI::PUARA_TAG,"serial listening ready");
 
-    std::cout << "Puara Start Done!\n\n  Type \"reboot\" in the serial monitor to reset "
-                 "the ESP32.\n\n";
+    std::cout << "Puara Start Done!\n\n  Type /*/info in the serial monitor to see the state of "
+                 "the device, or /*/reboot to restart it.\n\n";
   }
 
   void print_addresses(bool mdns_started)

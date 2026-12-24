@@ -17,43 +17,40 @@ namespace PuaraAPI
 {
 namespace
 {
-// The helpers below leave the target unchanged when the key is absent, and log a
-// warning when the value has the wrong type (for example "device": 1). They return
-// false only in the second case.
-bool read_string_field(cJSON* root, const char* key, std::string& target)
+// The helpers below leave the target unchanged when the key is absent, or when the value has
+// the wrong type (for example "device": 1). The second case logs a warning.
+void read_string_field(cJSON* root, const char* key, std::string& target)
 {
   cJSON* item = cJSON_GetObjectItem(root, key);
   if(item == nullptr)
-    return true;
+    return;
   if(!cJSON_IsString(item) || item->valuestring == nullptr)
   {
     ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" must be a string, keeping the current value", key);
-    return false;
+    return;
   }
   target = item->valuestring;
-  return true;
 }
 
-bool read_unsigned_field(cJSON* root, const char* key, unsigned int& target)
+void read_unsigned_field(cJSON* root, const char* key, unsigned int& target)
 {
   cJSON* item = cJSON_GetObjectItem(root, key);
   if(item == nullptr)
-    return true;
+    return;
   if(!cJSON_IsNumber(item) || item->valuedouble < 0
      || item->valuedouble > std::numeric_limits<unsigned int>::max())
   {
     ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" must be a number between 0 and %u, keeping the current value", key, std::numeric_limits<unsigned int>::max());
-    return false;
+    return;
   }
   target = static_cast<unsigned int>(item->valuedouble);
-  return true;
 }
 
-bool read_bool_field(cJSON* root, const char* key, bool& target)
+void read_bool_field(cJSON* root, const char* key, bool& target)
 {
   cJSON* item = cJSON_GetObjectItem(root, key);
   if(item == nullptr)
-    return true;
+    return;
   if(cJSON_IsBool(item))
   {
     target = cJSON_IsTrue(item);
@@ -65,9 +62,8 @@ bool read_bool_field(cJSON* root, const char* key, bool& target)
   else
   {
     ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" must be a boolean or a number, keeping the current value", key);
-    return false;
+    return;
   }
-  return true;
 }
 
 // Keys of the configuration. cJSON_GetObjectItem ignores case, so the comparison does too.
@@ -85,9 +81,9 @@ bool is_config_key(const char* key)
 }
 
 // cJSON_Print allocates the returned buffer, which must be released with cJSON_free.
-std::string print_json(cJSON* root, bool indent)
+std::string print_json(cJSON* root)
 {
-  char* printed = indent ? cJSON_Print(root) : cJSON_PrintUnformatted(root);
+  char* printed = cJSON_PrintUnformatted(root);
   if(printed == nullptr)
     return {};
   std::string contents{printed};
@@ -209,76 +205,39 @@ void JSONSettings::read_config_json()
     ESP_LOGE(PUARA_CONFIG_TAG,"json: could not apply the configuration");
 }
 
-JSONReadResult JSONSettings::read_config_json_internal(std::string& contents)
-{
-  JSONReadResult result;
-  if(apply_config_json(contents, result))
-    print_config();
-  return result;
-}
-
-bool JSONSettings::apply_config_json(const std::string& contents, JSONReadResult& result)
+bool JSONSettings::apply_config_json(const std::string& contents)
 {
   ESP_LOGI(PUARA_CONFIG_TAG,"json: Getting data");
   cJSON* root = cJSON_Parse(contents.c_str());
   if(root == nullptr)
   {
     ESP_LOGE(PUARA_CONFIG_TAG,"json: could not parse the configuration, keeping the current values");
-    result.ok = false;
-    result.error = "invalid JSON";
     return false;
   }
   if(!cJSON_IsObject(root))
   {
     ESP_LOGE(PUARA_CONFIG_TAG,"json: the configuration must be a JSON object, keeping the current values");
     cJSON_Delete(root);
-    result.ok = false;
-    result.error = "expected a JSON object";
     return false;
   }
 
-  // Keys that do not belong to the configuration, such as the OSC keys that moved to
-  // the settings, are reported instead of being dropped silently.
-  int applied = 0;
   cJSON* item = nullptr;
   cJSON_ArrayForEach(item, root)
   {
-    if(item->string == nullptr)
-      continue;
-    if(is_config_key(item->string))
-    {
-      applied++;
-    }
-    else
+    if(item->string != nullptr && !is_config_key(item->string))
     {
       ESP_LOGW(PUARA_CONFIG_TAG,"json: \"%s\" is not a configuration key, ignoring it", item->string);
-      result.ignored.push_back(item->string);
     }
   }
 
-  const std::pair<const char*, bool> reads[] = {
-      {"device", read_string_field(root, "device", config.device)},
-      {"id", read_unsigned_field(root, "id", config.id)},
-      {"author", read_string_field(root, "author", config.author)},
-      {"institution", read_string_field(root, "institution", config.institution)},
-      {"APpasswd", read_string_field(root, "APpasswd", config.APpasswd)},
-      {"wifiSSID", read_string_field(root, "wifiSSID", config.wifiSSID)},
-      {"wifiPSK", read_string_field(root, "wifiPSK", config.wifiPSK)},
-      {"persistentAP", read_bool_field(root, "persistentAP", config.persistentAP)},
-  };
-  for(const auto& [key, valid] : reads)
-  {
-    if(!valid)
-    {
-      applied--;
-      result.ignored.push_back(key);
-    }
-  }
-  if(applied <= 0 && !result.ignored.empty())
-  {
-    result.ok = false;
-    result.error = "no valid configuration key";
-  }
+  read_string_field(root, "device", config.device);
+  read_unsigned_field(root, "id", config.id);
+  read_string_field(root, "author", config.author);
+  read_string_field(root, "institution", config.institution);
+  read_string_field(root, "APpasswd", config.APpasswd);
+  read_string_field(root, "wifiSSID", config.wifiSSID);
+  read_string_field(root, "wifiPSK", config.wifiPSK);
+  read_bool_field(root, "persistentAP", config.persistentAP);
 
   cJSON_Delete(root);
 
@@ -290,14 +249,13 @@ bool JSONSettings::apply_config_json(const std::string& contents, JSONReadResult
 
 bool JSONSettings::load_config()
 {
-  JSONReadResult result;
   bool loaded = false;
-  loaded = apply_config_json(std::string{builtin_config_json}, result);
+  loaded = apply_config_json(std::string{builtin_config_json});
   if(!default_config_json.empty())
-    loaded = apply_config_json(default_config_json, result) || loaded;
+    loaded = apply_config_json(default_config_json) || loaded;
   const std::string saved = storage.load(PuaraStorage::Document::config);
   if(!saved.empty())
-    loaded = apply_config_json(saved, result) || loaded;
+    loaded = apply_config_json(saved) || loaded;
   return loaded;
 }
 
@@ -315,15 +273,6 @@ void JSONSettings::print_config() const
   std::cout << "Device unique name defined: " << config.dmiName.c_str() << std::endl;
 }
 
-std::string JSONSettings::saved_config_json()
-{
-  DeviceConfiguration saved_config{};
-  JSONSettings saved{saved_config, storage, default_config_json, default_settings_json};
-  if(!saved.load_config())
-    return {};
-  return saved.config_to_json(true);
-}
-
 void JSONSettings::read_settings_json()
 {
   if(load_settings())
@@ -332,15 +281,7 @@ void JSONSettings::read_settings_json()
     ESP_LOGI(PUARA_CONFIG_TAG,"json: no settings (the sketch sets no default and NVS has none)");
 }
 
-JSONReadResult JSONSettings::read_settings_json_internal(std::string& contents, bool merge)
-{
-  JSONReadResult result;
-  if(apply_settings_json(contents, merge, result))
-    print_settings();
-  return result;
-}
-
-bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, JSONReadResult& result)
+bool JSONSettings::apply_settings_json(const std::string& contents, bool merge)
 {
   // Now parse the JSON
   ESP_LOGI(PUARA_CONFIG_TAG,"json: Getting data");
@@ -348,8 +289,6 @@ bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, 
   if(root == nullptr)
   {
     ESP_LOGE(PUARA_CONFIG_TAG,"json: could not parse the settings, keeping the current values");
-    result.ok = false;
-    result.error = "invalid JSON";
     return false;
   }
 
@@ -359,8 +298,6 @@ bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, 
   {
     ESP_LOGE(PUARA_CONFIG_TAG,"json: \"settings\" must be an array, keeping the current values");
     cJSON_Delete(root);
-    result.ok = false;
-    result.error = "expected a \"settings\" array";
     return false;
   }
 
@@ -373,17 +310,13 @@ bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, 
   }
   ESP_LOGI(PUARA_CONFIG_TAG,"json: Extract info");
   cJSON* setting = nullptr;
-  int entry_index = -1;
   cJSON_ArrayForEach(setting, settings)
   {
-    entry_index++;
     cJSON* name = cJSON_GetObjectItemCaseSensitive(setting, "name");
     cJSON* value = cJSON_GetObjectItemCaseSensitive(setting, "value");
     if(!cJSON_IsString(name) || name->valuestring == nullptr)
     {
       ESP_LOGW(PUARA_CONFIG_TAG,"json: skipping a setting without a string \"name\"");
-      // entries without a name are reported by their position in the array
-      result.ignored.push_back("#" + std::to_string(entry_index));
       continue;
     }
 
@@ -403,7 +336,6 @@ bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, 
     else
     {
       ESP_LOGW(PUARA_CONFIG_TAG,"json: skipping setting \"%s\" (the value must be a number or a string)", temp.name.c_str());
-      result.ignored.push_back(temp.name);
       continue;
     }
 
@@ -425,15 +357,14 @@ bool JSONSettings::apply_settings_json(const std::string& contents, bool merge, 
 
 bool JSONSettings::load_settings()
 {
-  JSONReadResult result;
   bool loaded = false;
   if(!default_settings_json.empty())
-    loaded = apply_settings_json(default_settings_json, false, result);
+    loaded = apply_settings_json(default_settings_json, false);
   // The saved settings replace the defaults with the same name and keep the others,
   // so a setting added to the defaults of the sketch appears after a firmware update.
   const std::string saved = storage.load(PuaraStorage::Document::settings);
   if(!saved.empty())
-    loaded = apply_settings_json(saved, loaded, result) || loaded;
+    loaded = apply_settings_json(saved, loaded) || loaded;
   return loaded;
 }
 
@@ -455,16 +386,7 @@ void JSONSettings::print_settings() const
   std::cout << std::endl;
 }
 
-std::string JSONSettings::saved_settings_json()
-{
-  DeviceConfiguration unused{};
-  JSONSettings saved{unused, storage, default_config_json, default_settings_json};
-  if(!saved.load_settings())
-    return {};
-  return saved.settings_to_json(true);
-}
-
-std::string JSONSettings::config_to_json(bool indent) const
+std::string JSONSettings::config_to_json() const
 {
   cJSON* root = cJSON_CreateObject();
   cJSON_AddItemToObject(root, "device", cJSON_CreateString(config.device.c_str()));
@@ -475,12 +397,12 @@ std::string JSONSettings::config_to_json(bool indent) const
   cJSON_AddItemToObject(root, "wifiSSID", cJSON_CreateString(config.wifiSSID.c_str()));
   cJSON_AddItemToObject(root, "wifiPSK", cJSON_CreateString(config.wifiPSK.c_str()));
   cJSON_AddItemToObject(root, "persistentAP", cJSON_CreateNumber(config.persistentAP));
-  std::string contents = print_json(root, indent);
+  std::string contents = print_json(root);
   cJSON_Delete(root);
   return contents;
 }
 
-std::string JSONSettings::settings_to_json(bool indent) const
+std::string JSONSettings::settings_to_json() const
 {
   cJSON* root = cJSON_CreateObject();
   cJSON* settings = cJSON_CreateArray();
@@ -495,7 +417,7 @@ std::string JSONSettings::settings_to_json(bool indent) const
     else
       cJSON_AddItemToObject(setting, "value", cJSON_CreateNumber(it.numberValue));
   }
-  std::string contents = print_json(root, indent);
+  std::string contents = print_json(root);
   cJSON_Delete(root);
   return contents;
 }

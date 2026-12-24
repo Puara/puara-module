@@ -9,6 +9,7 @@
 - [Arduino User](arduino_user.md)
 - [PlatformIO User](pio_user.md)
 - [Browser Pages](browser.md)
+- [Control over USB](usb_control.md)
 
 ---
 

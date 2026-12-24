@@ -19,6 +19,7 @@
 #include <iomanip>
 #include <new>
 #include <iostream>
+#include <mutex>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -428,6 +429,7 @@ esp_err_t Webserver::style_get_handler(httpd_req_t* req)
 esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
 {
   std::string contents{web_pages::scan_html};
+  std::unique_lock<std::mutex> scan_lock{wifi.scan_mutex};
   wifi.wifi_scan();
   std::string networks;
   for(const auto& network : wifi.scan_results)
@@ -441,6 +443,7 @@ esp_err_t Webserver::scan_get_handler(httpd_req_t* req)
                 + std::to_string(network.rssi) + " dBm, channel "
                 + std::to_string(network.channel) + ")</span></a>";
   }
+  scan_lock.unlock();
   if(networks.empty())
   {
     networks = "<p>No network found.</p>";
