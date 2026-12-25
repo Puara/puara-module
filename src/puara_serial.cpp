@@ -1,16 +1,9 @@
 #include "puara_serial.hpp"
 
 #include "puara_config.hpp"
-#include "puara_device.hpp"
+#include "puara_control.hpp"
 #include "puara_logger.hpp"
-#include "puara_filesystem.hpp"
 #include "puara_utils.hpp"
-
-#if defined(PUARA_SPIFFS)
-#include "puara_spiffs.hpp"
-#else
-#include "puara_littlefs.hpp"
-#endif
 
 #include <driver/uart.h>
 #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
@@ -21,85 +14,275 @@
 #include "esp32-hal-tinyusb.h"
 #endif
 
+#include <algorithm>
+#include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <iostream>
-#include <istream>
+#include <memory>
 
 namespace PuaraAPI
 {
 static constexpr std::string_view data_start = "<<<";
 static constexpr std::string_view data_end = ">>>";
 
+// UART used by the UART monitor and by the console of ESP-IDF
+static constexpr uart_port_t monitor_uart = UART_NUM_0;
+static constexpr int jtag_tx_buffer_size = 256;
+
 void Serial::send_serial_data(std::string data)
 {
   std::cout << PuaraAPI::data_start << data << PuaraAPI::data_end << std::endl;
 }
 
+void Serial::send_message(const OSCMessage& message, bool binary)
+{
+  if(binary)
+    send_frame(message);
+  else
+    send_serial_data(format_osc_text(message));
+}
+
+void Serial::send_error(const std::string& reason, bool binary)
+{
+  // the address of the request is unknown, so it stays empty
+  control.reply_error("", reason, [this, binary](const OSCMessage& reply) { send_message(reply, binary); });
+}
+
+void Serial::send_frame(const OSCMessage& message)
+{
+  const std::string frame = slip_encode(encode_osc(message));
+  // The console replaces each "\n" with "\r\n", which would change the bytes of a frame, so
+  // the frame goes to the driver directly. The lock of stdout keeps the text that other
+  // tasks print out of the frame.
+  flockfile(stdout);
+  fflush(stdout);
+  if(module_monitor == JTAG_MONITOR)
+  {
+#if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
+    static constexpr TickType_t timeout = pdMS_TO_TICKS(100);
+    std::size_t sent = 0;
+    while(sent < frame.size())
+    {
+      // the driver refuses a write larger than its buffer
+      const std::size_t chunk = std::min<std::size_t>(frame.size() - sent, jtag_tx_buffer_size / 2);
+      const int written = usb_serial_jtag_write_bytes(frame.data() + sent, chunk, timeout);
+      if(written <= 0)
+      {
+        // no host reads the port
+        break;
+      }
+      sent += written;
+    }
+    usb_serial_jtag_wait_tx_done(timeout);
+#endif
+  }
+  else
+  {
+    uart_write_bytes(monitor_uart, frame.data(), frame.size());
+    uart_wait_tx_done(monitor_uart, portMAX_DELAY);
+  }
+  funlockfile(stdout);
+}
+
+// Programs can send many OSC messages without waiting for the replies
+static constexpr UBaseType_t input_queue_length = 64;
+// Read timeout of the monitor tasks. It bounds the latency of the frame timeout.
+static constexpr TickType_t read_timeout = pdMS_TO_TICKS(20);
+
+void Serial::receive_bytes(const char* data, std::size_t length)
+{
+  for(std::size_t i = 0; i < length; i++)
+  {
+    const char c = data[i];
+    if(in_frame)
+    {
+      receive_frame_byte(c);
+      continue;
+    }
+    if(c == slip_end)
+    {
+      // the end byte never appears in text, so a frame starts here
+      emit_line();
+      in_frame = true;
+      continue;
+    }
+    if(c == '\n' || c == '\r')
+    {
+      emit_line();
+      continue;
+    }
+    if(c == '\b' || c == '\x7F')
+    {
+      // most serial monitors send each key as the user types it
+      if(!line_buffer.empty())
+      {
+        line_buffer.pop_back();
+      }
+      continue;
+    }
+    if(line_buffer.size() >= PUARA_SERIAL_MAX_LINE)
+    {
+      // keep discarding until the end of the line
+      line_overflow = true;
+      continue;
+    }
+    line_buffer.push_back(c);
+  }
+  last_byte_tick = xTaskGetTickCount();
+}
+
+void Serial::receive_frame_byte(char c)
+{
+  if(c == slip_end)
+  {
+    end_frame();
+    return;
+  }
+  if(c == slip_escape)
+  {
+    frame_escape = true;
+    return;
+  }
+  if(frame_escape)
+  {
+    frame_escape = false;
+    c = c == slip_escaped_end ? slip_end : c == slip_escaped_escape ? slip_escape : c;
+  }
+  if(line_buffer.size() >= PUARA_SERIAL_MAX_LINE)
+  {
+    line_overflow = true;
+    return;
+  }
+  line_buffer.push_back(c);
+}
+
+void Serial::end_frame()
+{
+  frame_escape = false;
+  if(line_buffer.empty())
+  {
+    // two end bytes in a row, the frame starts at the second one
+    return;
+  }
+  if(line_overflow)
+  {
+    send_error("message longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes", true);
+    line_buffer.clear();
+    line_overflow = false;
+    in_frame = false;
+    return;
+  }
+  if(line_buffer.size() % 4 != 0 || (line_buffer[0] != '/' && line_buffer[0] != '#'))
+  {
+    // Not an OSC packet, so an end byte was lost and this one starts the next frame
+    send_error("invalid OSC packet", true);
+    line_buffer.clear();
+    return;
+  }
+  in_frame = false;
+  enqueue(std::move(line_buffer), true);
+  line_buffer.clear();
+}
+
+void Serial::check_frame_timeout()
+{
+  if(!in_frame
+     || (xTaskGetTickCount() - last_byte_tick) < pdMS_TO_TICKS(PUARA_SERIAL_FRAME_TIMEOUT_MS))
+  {
+    return;
+  }
+  if(!line_buffer.empty())
+  {
+    send_error("incomplete OSC packet", true);
+  }
+  line_buffer.clear();
+  line_overflow = false;
+  frame_escape = false;
+  in_frame = false;
+}
+
+void Serial::emit_line()
+{
+  if(line_overflow)
+  {
+    send_error("message longer than " + std::to_string(PUARA_SERIAL_MAX_LINE) + " bytes", false);
+    line_buffer.clear();
+    line_overflow = false;
+    return;
+  }
+  if(line_buffer.empty())
+  {
+    // empty line, such as the "\n" of a "\r\n" line ending
+    return;
+  }
+
+  enqueue(std::move(line_buffer), false);
+  line_buffer.clear();
+}
+
+void Serial::enqueue(std::string&& data, bool binary)
+{
+  auto* input = new Input{std::move(data), binary};
+  // The monitor task must not wait here. The Arduino serial driver holds only 256 bytes, and
+  // the bytes that arrive when it is full are lost.
+  if(xQueueSend(input_queue, &input, 0) != pdTRUE)
+  {
+    send_error("too many pending messages", binary);
+    delete input;
+  }
+}
+
 void Serial::interpret_serial()
 {
-  while(1)
+  while(true)
   {
-    vTaskDelay(1000 / portTICK_RATE_MS);
-    if(serial_data_str.empty())
+    Input* received = nullptr;
+    if(xQueueReceive(input_queue, &received, portMAX_DELAY) != pdTRUE)
     {
       continue;
     }
-    if(serial_data_str.compare("reset") == 0 || serial_data_str.compare("reboot") == 0)
-    {
-      std::cout << "\nRebooting...\n" << std::endl;
-      createTask<&Device::reboot_with_delay>(&device, "reboot_with_delay", 1024);
-    }
-    else if(serial_data_str.compare("ping") == 0)
-    {
-      std::cout << "pong\n";
-    }
-    else if(serial_data_str.compare("whatareyou") == 0)
-    {
-      this->send_serial_data(config.dmiName);
-    }
-    else if(serial_data_str.rfind("sendconfig", 0) == 0)
-    {
-      serial_data_str_buffer = serial_data_str.substr(serial_data_str.find(" ") + 1);
-      settings.read_config_json_internal(serial_data_str_buffer);
-    }
-    else if(serial_data_str.rfind("writeconfig") == 0)
-    {
-      settings.write_config_json();
-    }
-    else if(serial_data_str.compare("readconfig") == 0)
-    {
-      std::string contents = fs.read_file("/config.json");
-      this->send_serial_data(contents);
-    }
-    else if(serial_data_str.rfind("sendsettings", 0) == 0)
-    {
-      serial_data_str_buffer = serial_data_str.substr(serial_data_str.find(" ") + 1);
-      settings.read_settings_json_internal(serial_data_str_buffer, true);
-    }
-    else if(serial_data_str.rfind("writesettings") == 0)
-    {
-      settings.write_settings_json();
-    }
-    else if(serial_data_str.compare("readsettings") == 0)
-    {
-      std::string contents = fs.read_file("/settings.json");
-      this->send_serial_data(contents);
-    }
+    const std::unique_ptr<Input> input{received};
+    if(input->binary)
+      handle_packet(input->data);
     else
-    {
-      std::cout << "\nI don´t recognize the command \"" << serial_data_str << "\""
-                << std::endl;
-    }
-    serial_data_str.clear();
+      handle_line(input->data);
   }
+}
+
+void Serial::handle_packet(const std::string& packet)
+{
+  const auto messages = decode_osc(packet);
+  if(!messages)
+  {
+    send_error("invalid OSC packet", true);
+    return;
+  }
+  for(const auto& message : *messages)
+  {
+    control.handle(message, [this](const OSCMessage& reply) { send_message(reply, true); });
+  }
+}
+
+void Serial::handle_line(const std::string& line)
+{
+  if(line.find_first_not_of(" \t") == std::string::npos)
+  {
+    return;
+  }
+  const auto message = parse_osc_text(line);
+  if(!message)
+  {
+    send_error("expected an OSC message, for example /*/ping", false);
+    return;
+  }
+  control.handle(*message, [this](const OSCMessage& reply) { send_message(reply, false); });
 }
 
 /// REFACTOR: this is related to logging & debugging
 
 void Serial::uart_monitor()
 {
-  const uart_port_t uart_num0 = UART_NUM_0; // UART port 0
+  const uart_port_t uart_num0 = monitor_uart;
   uart_config_t uart_config0 = {
       .baud_rate = 115200,
       .data_bits = UART_DATA_8_BITS,
@@ -107,7 +290,11 @@ void Serial::uart_monitor()
       .stop_bits = UART_STOP_BITS_1,
       .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, // UART_HW_FLOWCTRL_CTS_RTS,
       .rx_flow_ctrl_thresh = 122,
+#if CONFIG_IDF_TARGET_ESP32C6
+      .source_clk = UART_SCLK_RTC,
+#else
       .source_clk = UART_SCLK_APB,
+#endif
   };
 
   // Configure UART1 parameters
@@ -121,28 +308,31 @@ void Serial::uart_monitor()
   // In this example we don't even use a buffer for sending data.
   if(uart_is_driver_installed(uart_num0))
   {
-    ESP_LOGI(PUARA_TAG,"UART driver already installed. Skipping installation.");
+    ESP_LOGI(PUARA_SERIAL_TAG,"UART driver already installed. Skipping installation.");
   }
   else
   {
-    esp_err_t err = uart_driver_install(uart_num0, UART_FIFO_LEN + 1, 0, 0, NULL, 0);
+    // The RX buffer must be larger than the hardware FIFO (128 bytes). ESP-IDF 6
+    // removed the UART_FIFO_LEN constant used here before (Arduino core 4.0).
+    esp_err_t err = uart_driver_install(uart_num0, 2 * PUARA_SERIAL_BUFSIZE, 0, 0, NULL, 0);
     if (err != ESP_OK)
     {
-      ESP_LOGE(PUARA_TAG,"Failed to install UART driver. Error code: %d", err);
+      ESP_LOGE(PUARA_SERIAL_TAG,"Failed to install UART driver. Error code: %d", err);
       return;
     }
   }
 
-  while(1)
+  while(true)
   {
-    // Read data from UART
-    serial_data_length = uart_read_bytes(
-        uart_num0, serial_data, PUARA_SERIAL_BUFSIZE, 500 / portTICK_RATE_MS);
-    if(serial_data_length > 0)
+    const int length
+        = uart_read_bytes(uart_num0, serial_data, sizeof(serial_data), read_timeout);
+    if(length > 0)
     {
-      serial_data_str = std::string(serial_data);
-      memset(serial_data, 0, sizeof serial_data);
-      uart_flush(uart_num0);
+      receive_bytes(serial_data, length);
+    }
+    else
+    {
+      check_frame_timeout();
     }
   }
 }
@@ -152,30 +342,33 @@ void Serial::jtag_monitor()
 #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
   // Setup jtag module for USB Serial reads
   usb_serial_jtag_driver_config_t jtag_config{
-      .tx_buffer_size = 256,
-      .rx_buffer_size = 256,
+      .tx_buffer_size = jtag_tx_buffer_size,
+      .rx_buffer_size = PUARA_SERIAL_BUFSIZE,
   };
 
   // Install jtag module
-  usb_serial_jtag_driver_install(&jtag_config);
-
-  while(1)
+  esp_err_t err = usb_serial_jtag_driver_install(&jtag_config);
+  if(err != ESP_OK)
   {
-    // serial_data_length = USBSerial.read();
-    // Only read if connected to PC
-    serial_data_length = usb_serial_jtag_read_bytes(
-        serial_data, PUARA_SERIAL_BUFSIZE, 500 / portTICK_RATE_MS);
-    if(serial_data_length > 0)
+    ESP_LOGE(PUARA_SERIAL_TAG,"Failed to install the USB Serial JTAG driver. Error code: %d", err);
+    return;
+  }
+
+  while(true)
+  {
+    const int length
+        = usb_serial_jtag_read_bytes(serial_data, sizeof(serial_data), read_timeout);
+    if(length > 0)
     {
-      serial_data_str = std::string(serial_data);
-      // remove new line character at end
-      if(serial_data_str[serial_data_str.size() - 1] == '\n')
-        serial_data_str.erase(serial_data_str.size() - 1);
-      if(serial_data_str[serial_data_str.size() - 1] == '\r')
-        serial_data_str.erase(serial_data_str.size() - 1);
-      memset(serial_data, 0, sizeof serial_data);
+      receive_bytes(serial_data, length);
+    }
+    else
+    {
+      check_frame_timeout();
     }
   }
+#else
+  ESP_LOGE(PUARA_SERIAL_TAG,"JTAG monitor not supported on this target, use the UART monitor");
 #endif
 }
 
@@ -206,31 +399,47 @@ void Serial::usb_monitor()
   // // Setup USB interface
   // tinyusb_init(&usb_config);
   // TODO: Read from USB interface
-  ESP_LOGE(PUARA_TAG,"USB OTG monitor not supported, use the USB Serial JTAG or UART interface");
+  ESP_LOGE(PUARA_SERIAL_TAG,"USB OTG monitor not supported, use the USB Serial JTAG or UART interface");
 #endif
 }
 
 bool Serial::start_serial_listening()
 {
+  if(listening)
+  {
+    ESP_LOGW(PUARA_SERIAL_TAG,"Serial listening already started");
+    return true;
+  }
+  if(module_monitor != UART_MONITOR && module_monitor != JTAG_MONITOR
+     && module_monitor != USB_MONITOR)
+  {
+    ESP_LOGW(PUARA_SERIAL_TAG,"Invalid Monitor Type");
+    return false;
+  }
+
+  control.name = config.dmiName;
+  input_queue = xQueueCreate(input_queue_length, sizeof(Input*));
+  if(input_queue == nullptr)
+  {
+    ESP_LOGE(PUARA_SERIAL_TAG,"Could not create the serial input queue");
+    return false;
+  }
+
   if(module_monitor == UART_MONITOR)
   {
-    createTask<&Serial::uart_monitor>(this, "serial_monitor", 2048);
-    createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
+    createTask<&Serial::uart_monitor>(this, "serial_monitor", 4096);
   }
   else if(module_monitor == JTAG_MONITOR)
   {
-    createTask<&Serial::jtag_monitor>(this, "serial_monitor", 2048);
-    createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
-  }
-  else if(module_monitor == USB_MONITOR)
-  {
-    createTask<&Serial::usb_monitor>(this, "serial_monitor", 2048);
-    createTask<&Serial::interpret_serial>(this, "interpret_serial", 4096);
+    createTask<&Serial::jtag_monitor>(this, "serial_monitor", 4096);
   }
   else
   {
-    ESP_LOGW(PUARA_TAG,"Invalid Monitor Type");
+    createTask<&Serial::usb_monitor>(this, "serial_monitor", 4096);
   }
-  return 1;
+  // a WiFi scan needs most of this stack
+  createTask<&Serial::interpret_serial>(this, "interpret_serial", 8192);
+  listening = true;
+  return true;
 }
 }

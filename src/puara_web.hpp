@@ -3,7 +3,6 @@
 #include <esp_http_server.h>
 
 #include <string>
-#include <unordered_map>
 #include <functional>
 
 typedef void* httpd_handle_t;
@@ -14,7 +13,6 @@ namespace PuaraAPI
 {
 struct DeviceConfiguration;
 struct Device;
-struct PuaraFileSystem;
 struct JSONSettings;
 struct WiFi;
 
@@ -22,15 +20,19 @@ struct Webserver
 {
   DeviceConfiguration& config;
   Device& device;
-  PuaraFileSystem& fs;
   JSONSettings& settings;
   WiFi& wifi;
+
+  // The pages ask for the AP password
+  bool password_required = false;
 
   // public API
   httpd_handle_t start_webserver();
   void stop_webserver();
 
   // private API
+  // Returns true when the request can continue. Otherwise, the reply asks for the password.
+  bool authorize(httpd_req_t* req) const;
   esp_err_t index_get_handler(httpd_req_t* req);
   esp_err_t get_handler(httpd_req_t* req);
   esp_err_t style_get_handler(httpd_req_t* req);
@@ -55,10 +57,5 @@ struct Webserver
 
   httpd_handle_t webserver;
   httpd_config_t webserver_config = HTTPD_DEFAULT_CONFIG();
-
-  // FIXME frozen::hash_map
-  std::unordered_map<std::string, int> config_fields
-      = {{"SSID", 1},     {"APpasswd", 2}, {"APpasswdValidate", 3},
-         {"password", 4}, {"reboot", 5},   {"persistentAP", 6}};
 };
 }

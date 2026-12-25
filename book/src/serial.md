@@ -1,6 +1,6 @@
 # Serial and Debug Logging
 
-The `puara-module` library provides a simple interface for serial communication, allowing you to send data and receive commands via the serial port.
+The `puara-module` library provides a simple interface for serial communication, allowing you to send data and receive OSC messages via the serial port.
 
 ---
 
@@ -14,7 +14,7 @@ bool success = puara.start_serial_listening();
 
 **Returns:** `true` if serial listening was successfully started, `false` otherwise.
 
-When serial listening is active, the device will listen for incoming commands on the serial port, allowing you to interact with and configure the device via a serial terminal.
+When serial listening is active, the device executes the OSC messages that arrive on the serial port (see [Control over USB](usb_control.md)).
 
 ---
 
@@ -25,6 +25,22 @@ You can send data over the serial port using the `send_serial_data()` method:
 ```cpp
 puara.send_serial_data("Hello, world!");
 ```
+
+The data is framed between `<<<` and `>>>`, so that a program can find it among the debug output. The replies to typed OSC messages use the same marks.
+
+---
+
+## Receiving Messages
+
+The device executes the OSC messages that it receives on the serial port. [Control over USB](usb_control.md) lists them, and shows how to send them from Linux, macOS and Windows. The messages work with the UART and JTAG monitors.
+
+The device ends a typed message at a newline (`\n`) or a carriage return (`\r`). The following build flags (for example `-DPUARA_SERIAL_MAX_LINE=8192` in the `build_flags` of `platformio.ini`) change the limits:
+
+| Flag | Default | Effect |
+|------|---------|--------|
+| `PUARA_SERIAL_MAX_LINE` | `4096` | Longest accepted message, in bytes. The device replies with an error to a longer one. |
+| `PUARA_SERIAL_FRAME_TIMEOUT_MS` | `500` | Time in milliseconds after which the device discards an incomplete binary message. |
+| `PUARA_SERIAL_BUFSIZE` | `1024` | Size of each read from the serial driver, in bytes. |
 
 ---
 
@@ -57,3 +73,24 @@ The second parameter of `start()` sets the ESP-IDF logging level:
 | `ESP_LOG_INFO` | Informational messages, warnings, and errors. |
 | `ESP_LOG_DEBUG` | Debug messages and all above. |
 | `ESP_LOG_VERBOSE` | All messages including verbose output. |
+
+### Log Tags
+
+Each module logs with its own tag, and `start()` applies the debug level to all of them:
+
+| Tag | Module |
+|-----|--------|
+| `puara-module` | Startup (`puara.cpp`) |
+| `puara-config` | Configuration, settings and NVS |
+| `puara-mdns` | mDNS |
+| `puara-serial` | Serial monitor and OSC messages |
+| `puara-web` | Web server and pages |
+| `puara-wifi` | WiFi |
+
+To change the level of one module after `start()`, call `esp_log_level_set()` with its tag:
+
+```cpp
+puara.start(PuaraAPI::UART_MONITOR, ESP_LOG_WARN);
+// show the WiFi debug messages only
+esp_log_level_set("puara-wifi", ESP_LOG_DEBUG);
+```

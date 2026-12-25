@@ -2,6 +2,8 @@
 
 This document explains the browser-accessible pages available for configuring, scanning, and managing settings on your device. For technical details on the web server itself, see [Web Server](web.md).
 
+The pages follow the light or dark appearance of the operating system, and they adapt to phone screens.
+
 ---
 
 ## Config Page
@@ -16,16 +18,16 @@ The **Config Page** is the main page of the web interface, allowing you to manag
 |-----------|-------------|
 | **Network SSID** | The external WiFi network name you want to connect to. |
 | **Network Password** | The password for the external WiFi network. |
-| **Puara Password** | The password for your device's own WiFi access point. |
+| **Puara Password** | The password for your device's own WiFi access point. It also protects these pages when the sketch asks for it (see [Password Protection](web.md#password-protection)). |
 
 ### Important Notes
 
 - After making changes, click **"Close and Reboot"** to restart the device and apply the changes.
-- See the [config.json](../../data/config.json) file for all available parameters.
+- The table below lists all the parameters of the configuration.
 
-### `config.json`
+### Default configuration
 
-You can modify configuration values directly in the source file, then build and upload the filesystem. The `/data/config.json` file stores the main configuration of your device:
+The sketch gives the default configuration of your device (in `src/puara_defaults.h` for our templates), and the values saved from the config page replace it (see [Configuration and Settings](storage.md)). A change of a default takes effect after a firmware upload, on a device that has not saved this value:
 
 ```json
 {
@@ -46,7 +48,7 @@ You can modify configuration values directly in the source file, then build and 
 | `id` | User-defined device ID (useful when using multiple devices). |
 | `author` | Project author name. |
 | `institution` | Institution or organization name. |
-| `APpasswd` | Password for your device's WiFi access point. |
+| `APpasswd` | Password for your device's WiFi access point (8 to 63 characters). |
 | `wifiSSID` | Name of the external WiFi network to connect to. |
 | `wifiPSK` | Password for the external WiFi network. |
 | `persistentAP` | If `1` (true), the device always creates its own access point. Set to `0` to disable and reduce radio interference. |
@@ -62,7 +64,8 @@ The **Scan Page** displays WiFi networks detected by your device, helping you id
 ### Features
 
 - View a list of available WiFi networks with signal strength.
-- Use this information to select a network for the Config Page.
+- Click a network to open the Config Page with its name in the SSID field and an empty password field. The **Scan** button next to the SSID field opens this page.
+- Hidden networks (networks that do not broadcast their name) are not listed.
 - After updating the configuration, reboot the device to apply changes.
 
 ---
@@ -75,9 +78,9 @@ The **Settings Page** allows you to view and modify custom application variables
 
 ### Features
 
-- **View variables**: See all user-defined settings from `settings.json`.
-- **Modify values**: Change values directly via the web interface. Changes persist after reboot.
-- **Add/remove fields**: Edit the [settings.json](../../data/settings.json) file directly, maintaining the `name:value` structure, then rebuild and upload the filesystem.
+- **View variables**: See all the settings of the device.
+- **Modify values**: Change values directly via the web interface. Changes persist after a reboot and after a firmware upload.
+- **Add/remove fields**: Edit the default settings of the sketch (`src/puara_defaults.h` in our templates), keeping the `name` and `value` structure, then build and upload the firmware. A setting removed from the defaults stays on a device that saved it, until a factory reset (see [Configuration and Settings](storage.md#factory-reset)).
 
 ### Accessing Variables in Code
 
@@ -92,9 +95,9 @@ int my_int = puara.getVarNumber("variable_name");
 float my_float = puara.getVarNumber("variable_name");
 ```
 
-### `settings.json`
+### Default settings
 
-The `/data/settings.json` file stores custom application settings as an array of name-value pairs:
+The default settings of the sketch are an array of name-value pairs:
 
 ```json
 {

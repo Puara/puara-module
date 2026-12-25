@@ -1,6 +1,6 @@
 # Puara API Documentation
 
-The `Puara` object is the main entry point for using the `puara-module` library. It provides a simple interface for managing the different modules of the library, including WiFi, filesystem, web server, and more.
+The `Puara` object is the main entry point for using the `puara-module` library. It provides a simple interface for managing the different modules of the library, including WiFi, the web server, the configuration and the settings, and more.
 
 ---
 
@@ -24,8 +24,7 @@ void setup() {
 ```
 
 The `start()` method initializes the following:
-*   Filesystem
-*   Configuration and settings (from the JSON files)
+*   Configuration and settings (the defaults of the sketch, then the values saved in NVS)
 *   WiFi (in STA-AP, AP or STA mode)
 *   Web server
 *   Serial listening
@@ -73,6 +72,17 @@ void stop_webserver(void);
 
 Stops the HTTP web server.
 
+#### `require_web_password()`
+
+```cpp
+void require_web_password(bool required = true);
+```
+
+Asks for the access point password (`APpasswd`) before showing the web pages. The browser also asks for a user name, and any name works. The protection is off by default. Call this function before `start()` (see [Password Protection](web.md#password-protection)).
+
+**Parameters:**
+- `required`: `true` (default) protects the pages, and `false` opens them to everyone on the network.
+
 ---
 
 ### Device Information
@@ -87,50 +97,47 @@ Returns the DMI (Device/Module Identifier) name of the device, which is a combin
 
 **Returns:** The device's DMI name as a `std::string`.
 
-#### `version()`
+#### `version()` (deprecated)
 
 ```cpp
 unsigned int version();
 ```
 
-Returns the current firmware version number.
+puara-module no longer stores a firmware version, so this function always returns `0`. It will be removed in a future release. Firmware that needs a version number can define it as a constant in its own code.
 
-**Returns:** The version as an `unsigned int`.
-
-#### `set_version()`
+#### `set_version()` (deprecated)
 
 ```cpp
 void set_version(unsigned int user_version);
 ```
 
-Sets a custom firmware version number.
-
-**Parameters:**
-- `user_version`: The version number to set.
+This function does nothing and will be removed in a future release (see `version()`).
 
 ---
 
 ### Filesystem
 
-#### `mount()`
+#### `mount()` and `unmount()`
 
 ```cpp
 void mount();
-```
-
-Mounts the device's filesystem (LittleFS or SPIFFS). This is automatically called by `start()`, but can be used manually if needed.
-
-#### `unmount()`
-
-```cpp
 void unmount();
 ```
 
-Unmounts the device's filesystem. Useful before deep sleep or when filesystem access is no longer needed.
+puara-module no longer uses a filesystem, and these functions do nothing. They will be removed in a future release (see [Configuration and Settings](storage.md#updating-a-project-that-used-a-filesystem)).
 
 ---
 
 ### Configuration Management
+
+#### `set_default_config_json()` and `set_default_settings_json()`
+
+```cpp
+void set_default_config_json(std::string_view json);
+void set_default_settings_json(std::string_view json);
+```
+
+Give the default configuration and settings of the sketch, as JSON. Call them before `start()`. A default configuration can give only some keys, and the others keep their built-in value (see [Configuration and Settings](storage.md)).
 
 #### `read_config_json()`
 
@@ -138,7 +145,7 @@ Unmounts the device's filesystem. Useful before deep sleep or when filesystem ac
 void read_config_json();
 ```
 
-Reads the device configuration from the `config.json` file stored in the filesystem. This includes device name, ID, author, institution, and WiFi credentials.
+Reads the device configuration (device name, ID, author, institution, and WiFi credentials). The built-in configuration and the defaults of the sketch come first, and the configuration saved in NVS replaces them (see [Configuration and Settings](storage.md)).
 
 #### `write_config_json()`
 
@@ -146,7 +153,7 @@ Reads the device configuration from the `config.json` file stored in the filesys
 void write_config_json();
 ```
 
-Writes the current device configuration to the `config.json` file in the filesystem.
+Saves the current device configuration in NVS. The defaults of the sketch do not change.
 
 #### `read_settings_json()`
 
@@ -154,7 +161,7 @@ Writes the current device configuration to the `config.json` file in the filesys
 void read_settings_json();
 ```
 
-Reads user-defined settings from the `settings.json` file stored in the filesystem.
+Reads the user-defined settings. The defaults of the sketch come first, and the settings saved in NVS replace the ones with the same name.
 
 #### `write_settings_json()`
 
@@ -162,7 +169,15 @@ Reads user-defined settings from the `settings.json` file stored in the filesyst
 void write_settings_json();
 ```
 
-Writes the current user-defined settings to the `settings.json` file in the filesystem.
+Saves the current user-defined settings in NVS. The defaults of the sketch do not change.
+
+#### `factory_reset()`
+
+```cpp
+bool factory_reset();
+```
+
+Erases the configuration and the settings saved in NVS, and applies the defaults. The WiFi keeps its current network until the next reboot. Returns `false`, and changes nothing, when NVS could not erase the saved values.
 
 #### `set_settings_changed_handler()`
 
@@ -193,7 +208,7 @@ puara.set_settings_changed_handler([]() {
 bool start_serial_listening();
 ```
 
-Starts listening for serial commands. This allows configuration and control via serial terminal.
+Starts listening for OSC messages on the serial port. This allows configuration and control from a serial monitor or from a program (see [Control over USB](usb_control.md)).
 
 **Returns:** `true` if serial listening was successfully started, `false` otherwise.
 
@@ -218,7 +233,7 @@ Sends data through the serial interface.
 void start_mdns_service(std::string_view device_name, std::string_view instance_name);
 ```
 
-Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname.
+Starts the mDNS (multicast DNS) service, allowing the device to be discovered on the local network by its hostname. It also advertises the web server as an `_http._tcp` service under the instance name.
 
 **Parameters:**
 - `device_name`: The hostname for mDNS discovery (e.g., "puara-device").
@@ -282,7 +297,7 @@ Retrieves the value of a numeric setting variable by name from the settings.
 **Parameters:**
 - `varName`: The name of the variable to retrieve.
 
-**Returns:** The value of the variable as a `double`.
+**Returns:** The value of the variable as a `double`. If no setting has this name, or if the setting holds text, the function returns `0` and logs an error.
 
 #### `getVarText()`
 
@@ -295,5 +310,41 @@ Retrieves the value of a text setting variable by name from the settings.
 **Parameters:**
 - `varName`: The name of the variable to retrieve.
 
-**Returns:** The value of the variable as a `std::string`.
+**Returns:** The value of the variable as a `std::string`. If no setting has this name, or if the setting holds a number, the function returns an empty string and logs an error.
+
+#### `setVarNumber()` and `setVarText()`
+
+```cpp
+void setVarNumber(std::string varName, double value);
+void setVarText(std::string varName, std::string value);
+```
+
+Set the value of a setting. If no setting has this name, the function creates it. If the setting exists with the other type, it takes the new type and value.
+
+The change stays in memory, and the settings page of the web interface shows it. To keep it after a reboot, call `write_settings_json()`, which saves every setting and calls the handler registered with `set_settings_changed_handler()`.
+
+```cpp
+// keep a calibration value between sessions
+puara.setVarNumber("accel_offset", offset);
+puara.write_settings_json();
+```
+
+Writing to flash takes time and wears the memory, so save after a change (at the end of a calibration, for example) and avoid saving in `loop()`.
+
+**Parameters:**
+- `varName`: The name of the setting.
+- `value`: The new value.
+
+#### `removeVar()`
+
+```cpp
+bool removeVar(std::string varName);
+```
+
+Removes a setting. Call `write_settings_json()` to remove it from the saved settings too. A setting of `set_default_settings_json()` comes back with its default value at the next boot.
+
+**Parameters:**
+- `varName`: The name of the setting to remove.
+
+**Returns:** `true` if the setting existed, `false` otherwise.
 

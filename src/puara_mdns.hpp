@@ -4,6 +4,7 @@ namespace PuaraAPI
 {
 struct MDNSService
 {
-  void start(std::string_view device_name, std::string_view instance_name);
+  // Returns false when mDNS could not start
+  bool start(std::string_view device_name, std::string_view instance_name);
 };
 } 
