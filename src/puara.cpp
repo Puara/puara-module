@@ -14,12 +14,14 @@ Edu Meneses (2022) - https://www.edumeneses.com
 #include "puara_control.hpp"
 #include "puara_device.hpp"
 #include "puara_logger.hpp"
+#include "puara_ftm.hpp"
 #include "puara_settings.hpp"
 #include "puara_mdns.hpp"
 #include "puara_serial.hpp"
 #include "puara_web.hpp"
 #include "puara_wifi.hpp"
 #include <memory>
+
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -39,8 +41,11 @@ struct PuaraGlobal
   PuaraAPI::Serial serial{config, control};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
+  PuaraAPI::FTM ftm;
 
-  PuaraGlobal() { }
+  PuaraGlobal() { 
+    wifi.ftm = &ftm;
+ }
 
   void start(PuaraAPI::Monitors monitor, esp_log_level_t debug_level)
   {
@@ -237,4 +242,32 @@ bool Puara::set_wifi_channel(int8_t primary)
 int8_t Puara::get_wifi_channel()
 {
   return g_puara.wifi.get_wifi_channel();
+}
+// FTM related functions
+int Puara::get_num_responder_aps() {
+    return g_puara.ftm.scanned_responder_aps.size();
+}
+bool Puara::ftm_report_available()
+{
+  return g_puara.ftm.ftm_report_available; // flag to indicate if FTM report data is available  
+}
+const std::map<std::string, wifi_ftm_initiator_cfg_t> Puara::get_map_of_responder_configs(
+    uint8_t frame_count, uint16_t burst_period, const std::vector<std::string>& returned_ssids)
+{
+  return g_puara.ftm.get_map_of_responder_configs(frame_count, burst_period, returned_ssids); 
+}
+
+const PuaraAPI::FTM::ftm_report_info& Puara::get_last_ftm_report()
+{
+  return g_puara.ftm.get_last_ftm_report();
+}
+
+bool Puara::get_ftm_report(PuaraAPI::FTM::ftm_report_info &out)
+{
+  return g_puara.ftm.get_ftm_report(out);
+}
+
+void Puara::set_ftm_report_as_consumed()
+{
+  g_puara.ftm.ftm_report_available = false;
 }

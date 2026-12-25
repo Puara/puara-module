@@ -1,8 +1,9 @@
-#include "puara_wifi.hpp"
 
 #include "puara_config.hpp"
+#include "puara_ftm.hpp"
 #include "puara_logger.hpp"
 #include "puara_storage.hpp"
+#include "puara_wifi.hpp"
 
 #include <esp_idf_version.h>
 
@@ -44,6 +45,9 @@ void set_driver_field(uint8_t (&field)[N], const std::string& value, const char*
 
 void WiFi::wifi_init()
 {
+// Set device as FTM responder capable
+  this->wifi_config_ap.ap.ftm_responder = true;
+//
   this->s_wifi_event_group = xEventGroupCreate();
 
   ESP_ERROR_CHECK(esp_netif_init());
@@ -139,12 +143,23 @@ void WiFi::wifi_init()
     ESP_LOGE(PUARA_WIFI_TAG,"wifi_init: UNEXPECTED EVENT");
   }
 
-  /* The event will not be processed after unregister */
+  // Unregister IP and WIFI event handlers as system is "configured"
   ESP_ERROR_CHECK(esp_event_handler_instance_unregister(
       IP_EVENT, IP_EVENT_STA_GOT_IP, instance_got_ip));
   ESP_ERROR_CHECK(esp_event_handler_instance_unregister(
       WIFI_EVENT, ESP_EVENT_ANY_ID, instance_any_id));
+  // Small delay to ensure any in-flight event handlers complete before deleting the event group
+  vTaskDelay(pdMS_TO_TICKS(100));
   vEventGroupDelete(this->s_wifi_event_group);
+  this->s_wifi_event_group = NULL;
+
+  // Register handler for FTM report events, which can come in at any time after
+  // connection to an AP is established, and will be used to populate FTM report 
+  // data in the FTM struct for retrieval by users of the API
+  esp_event_handler_instance_t instance_got_ftm_report;
+  ESP_ERROR_CHECK(esp_event_handler_instance_register(
+      WIFI_EVENT, WIFI_EVENT_FTM_REPORT, &WiFi::sta_event_handler, this, 
+      &instance_got_ftm_report));
 
   // getting extra info
   unsigned char temp_info[6] = {0};
@@ -186,16 +201,45 @@ void WiFi::wifi_scan(void)
   uint16_t ap_count = 0;
   memset(ap_info, 0, sizeof(ap_info));
 
-  esp_wifi_scan_start(NULL, true);
-  ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
-  ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
+  esp_err_t err = esp_wifi_scan_start(NULL, true);
+  if(err != ESP_OK)
+  {
+    ESP_LOGE(PUARA_WIFI_TAG,"wifi_scan: failed to start the scan: %s", esp_err_to_name(err));
+    return;
+  }
+  err = esp_wifi_scan_get_ap_num(&ap_count);
+  if(err != ESP_OK)
+  {
+    ESP_LOGE(PUARA_WIFI_TAG,"wifi_scan: failed to get the number of APs: %s", esp_err_to_name(err));
+  }
+  err = esp_wifi_scan_get_ap_records(&number, ap_info);
+  if(err != ESP_OK)
+  {
+    ESP_LOGE(PUARA_WIFI_TAG,"wifi_scan: failed to get the list of APs: %s", esp_err_to_name(err));
+    number = 0;
+  }
   ESP_LOGI(PUARA_WIFI_TAG,"wifi_scan: Total APs scanned = %d", ap_count);
   scan_results.clear();
+  ftm->scanned_responder_aps.clear();
   for(int i = 0; i < number; i++)
   {
     scan_results.push_back(
         {reinterpret_cast<const char*>(ap_info[i].ssid), ap_info[i].rssi,
          ap_info[i].primary});
+    if(ap_info[i].ftm_responder)
+    {
+      FTM::scanned_responder_ap_info ap;
+      ap.ssid = reinterpret_cast<const char*>(ap_info[i].ssid);
+      std::copy(std::begin(ap_info[i].bssid), std::end(ap_info[i].bssid), std::begin(ap.bssid));
+      ap.rssi = ap_info[i].rssi;
+      ap.primary_channel = ap_info[i].primary;
+      ftm->scanned_responder_aps.push_back(ap);
+
+      ESP_LOGD(PUARA_WIFI_TAG,"wifi_scan: AP %u is an FTM responder. SSID: %s, BSSID: %02x:%02x:%02x:%02x:%02x:%02x, RSSI: %d, Channel: %d",
+          (unsigned)ftm->scanned_responder_aps.size() - 1, ap.ssid.c_str(),
+          ap.bssid[0], ap.bssid[1], ap.bssid[2], ap.bssid[3], ap.bssid[4], ap.bssid[5],
+          ap.rssi, ap.primary_channel);
+    }
   }
 }
 
@@ -264,8 +308,11 @@ void WiFi::sta_event_handler(
     }
     else
     {
-      xEventGroupSetBits(self.s_wifi_event_group, self.wifi_fail_bit);
-      std::cout << "Connect to external AP failed. Creating own Access Point network\n" << std::endl;
+      if(self.s_wifi_event_group != NULL)
+      {
+        xEventGroupSetBits(self.s_wifi_event_group, self.wifi_fail_bit);
+      }
+      ESP_LOGW(PUARA_TAG, "Connect to external AP failed. Creating own Access Point network");
     }
   }
   else if(event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP)
@@ -278,9 +325,37 @@ void WiFi::sta_event_handler(
     tempBuf << esp_ip4_addr3_16(&event->ip_info.ip) << ".";
     tempBuf << esp_ip4_addr4_16(&event->ip_info.ip);
     self.currentSTA_IP = tempBuf.str();
-    std::cout << "Connected to external AP With ip " << self.currentSTA_IP  << std::endl;
+    ESP_LOGI(PUARA_TAG, "Connected to external AP with IP %s", self.currentSTA_IP.c_str());
     self.connect_counter = 0;
-    xEventGroupSetBits(self.s_wifi_event_group, self.wifi_connected_bit);
+    if(self.s_wifi_event_group != NULL)
+    {
+      xEventGroupSetBits(self.s_wifi_event_group, self.wifi_connected_bit);
+    }
+  }
+  // Management of FTM event  
+  else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_FTM_REPORT){
+    wifi_event_ftm_report_t* report = (wifi_event_ftm_report_t*) event_data;
+
+    if(report->status == FTM_STATUS_SUCCESS){
+      ESP_LOGV(PUARA_TAG, "FTM Report: RTT: %u ns, Distance: %u cm", report->rtt_est, report->dist_est);
+      self.ftm->last_ftm_report.rtt_est = report->rtt_est;
+      self.ftm->last_ftm_report.dist_est = report->dist_est;
+      // there are multiple ftm_report_data entries, but we will just take the RSSI from the first one for now as an indicator of signal strength of the FTM responder
+      wifi_ftm_report_entry_t first_entry{};
+      if(report->ftm_report_num_entries > 0 && esp_wifi_ftm_get_report(&first_entry, 1) == ESP_OK)
+      {
+        self.ftm->last_ftm_report.rssi = first_entry.rssi;
+      }
+      self.ftm->ftm_report_available = true;
+
+    }else{
+      ESP_LOGW(PUARA_TAG, "FTM Report received with non-success status: %d", report->status);
+    }
+
+  }
+  else {
+    // Debug: print unhandled events
+    ESP_LOGD(PUARA_TAG, "Unhandled WiFi event - base: %s, id: %ld", event_base, event_id);
   }
 }
 
