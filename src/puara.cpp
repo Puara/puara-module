@@ -87,7 +87,7 @@ struct PuaraGlobal
     if(config.persistentAP || !sta_connected)
       std::cout << "  http://" << wifi.currentAP_IP << "/ on the device network " << config.dmiName << "\n";
     if(sta_connected)
-      std::cout << "  http://" << wifi.currentSTA_IP << "/ on the network " << wifi.currentSSID << "\n";
+      std::cout << "  http://" << wifi.get_currentSTA_IP() << "/ on the network " << wifi.get_currentSSID() << "\n";
     if(mdns_started)
       std::cout << "  http://" << config.dmiName << ".local/ where the computer resolves .local names\n";
     if(webserver.password_required)
@@ -132,7 +132,7 @@ void Puara::set_version(unsigned int)
 
 std::string Puara::staIP()
 {
-  return g_puara.wifi.currentSTA_IP;
+  return g_puara.wifi.get_currentSTA_IP();
 }
 
 void Puara::mount() { }
