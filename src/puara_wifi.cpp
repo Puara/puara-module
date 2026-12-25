@@ -341,15 +341,15 @@ void WiFi::sta_event_handler(
       self.ftm->last_ftm_report.rtt_est = report->rtt_est;
       self.ftm->last_ftm_report.dist_est = report->dist_est;
       // there are multiple ftm_report_data entries, but we will just take the RSSI from the first one for now as an indicator of signal strength of the FTM responder
-      self.ftm->last_ftm_report.rssi = report->ftm_report_data[0].rssi;
+      wifi_ftm_report_entry_t first_entry{};
+      if(report->ftm_report_num_entries > 0 && esp_wifi_ftm_get_report(&first_entry, 1) == ESP_OK)
+      {
+        self.ftm->last_ftm_report.rssi = first_entry.rssi;
+      }
       self.ftm->ftm_report_available = true;
 
     }else{
       ESP_LOGW(PUARA_TAG, "FTM Report received with non-success status: %d", report->status);
-    }
-    // ftm_report_num_entries x sizeof(wifi_ftm_report_entry_t) allocated on heap every cycle to be freed by caller.
-    if (report->ftm_report_data != NULL){
-      free(report->ftm_report_data);
     }
 
   }

@@ -2,6 +2,8 @@
 #include "puara_logger.hpp"
 #include "puara_wifi.hpp"
 
+#include <esp_idf_version.h>
+
 #include <unordered_set>
 
 // #include <.h>
@@ -27,7 +29,10 @@ namespace PuaraAPI
         ftm_config.channel = ap.primary_channel;
         ftm_config.frm_count = frame_count;
         ftm_config.burst_period = burst_period;
-        ftm_config.use_get_report_api = false; // use WIFI_EVENT_FTM_REPORT to get FTM report
+// ESP-IDF 6 always uses esp_wifi_ftm_get_report, and removed this field (Arduino core 4.0)
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
+        ftm_config.use_get_report_api = true;
+#endif
         responder_configs[ap.ssid] = ftm_config;
 
         ESP_LOGI(PUARA_TAG, "Added FTM responder config for AP: SSID: %s, BSSID: %02x:%02x:%02x:%02x:%02x:%02x, Channel: %d", 
