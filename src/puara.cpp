@@ -26,7 +26,7 @@ Edu Meneses (2022) - https://www.edumeneses.com
 
 #include <puara.h>
 
-#include <iostream>
+#include <cstdio>
 #include <optional>
 
 struct PuaraGlobal
@@ -54,11 +54,11 @@ struct PuaraGlobal
     {
       esp_log_level_set(tag, debug_level);
     }
-    std::cout << "\n"
-              << "Puara Module Manager                                   \n"
-              << "Innovation - Société des Arts Technologiques (SAT)     \n"
-              << "Input Devices and Music Interaction Laboratory (IDMIL) \n"
-              << std::endl;
+    std::printf("\n"
+                "Puara Module Manager                                   \n"
+                "Innovation - Société des Arts Technologiques (SAT)     \n"
+                "Input Devices and Music Interaction Laboratory (IDMIL) \n"
+                "\n");
 
     // NVS holds the saved configuration and settings
     PuaraAPI::PuaraStorage::init();
@@ -74,8 +74,7 @@ struct PuaraGlobal
     }
     else
     {
-      std::cout << "The sketch turns the WiFi off, so the device has no configuration pages\n"
-                << std::endl;
+      std::printf("The sketch turns the WiFi off, so the device has no configuration pages\n\n");
     }
 
     serial.module_monitor = monitor;
@@ -89,24 +88,25 @@ struct PuaraGlobal
     ESP_LOGI(PuaraAPI::PUARA_TAG,"serial listening ready");
 
     started = true;
-    std::cout << "Puara Start Done!\n\n  Type /*/info in the serial monitor to see the state of "
-                 "the device, or /*/reboot to restart it.\n\n";
+    std::printf("Puara Start Done!\n\n  Type /*/info in the serial monitor to see the state of "
+                "the device, or /*/reboot to restart it.\n\n");
   }
 
   void print_addresses(bool mdns_started)
   {
     const bool sta_connected = wifi.get_StaIsConnected();
-    std::cout << "Open the configuration pages in a browser with one of these addresses:\n";
+    const char* name = config.dmiName.c_str();
+    std::printf("Open the configuration pages in a browser with one of these addresses:\n");
     // without persistentAP, the device opens its own network only when the external one fails
     if(config.persistentAP || !sta_connected)
-      std::cout << "  http://" << wifi.currentAP_IP << "/ on the device network " << config.dmiName << "\n";
+      std::printf("  http://%s/ on the device network %s\n", wifi.currentAP_IP.c_str(), name);
     if(sta_connected)
-      std::cout << "  http://" << wifi.get_currentSTA_IP() << "/ on the network " << wifi.get_currentSSID() << "\n";
+      std::printf("  http://%s/ on the network %s\n", wifi.get_currentSTA_IP().c_str(), wifi.get_currentSSID().c_str());
     if(mdns_started)
-      std::cout << "  http://" << config.dmiName << ".local/ where the computer resolves .local names\n";
+      std::printf("  http://%s.local/ where the computer resolves .local names\n", name);
     if(webserver.password_required)
-      std::cout << "The pages ask for the access point password (any user name works)\n";
-    std::cout << std::endl;
+      std::printf("The pages ask for the access point password (any user name works)\n");
+    std::printf("\n");
   }
 
 };

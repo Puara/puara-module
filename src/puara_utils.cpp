@@ -3,7 +3,6 @@
 #include "puara_logger.hpp"
 
 #include <cstdio>
-#include <iostream>
 
 namespace PuaraAPI
 {

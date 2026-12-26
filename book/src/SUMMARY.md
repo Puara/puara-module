@@ -22,3 +22,4 @@
 - [ESP-NOW](espnow.md)
 - [Serial and Debug Logging](serial.md)
 - [mDNS](mdns.md)
+- [Firmware Size](firmware_size.md)

@@ -16,9 +16,7 @@
 #include <strings.h>
 
 #include <cstring>
-#include <iomanip>
 #include <new>
-#include <iostream>
 #include <mutex>
 #include <optional>
 #include <string_view>
@@ -304,9 +302,9 @@ std::string Webserver::prepare_index()
   find_and_replace("%CURRENTAPIP%", wifi.currentAP_IP, contents);
   find_and_replace("%CURRENTSTAMAC%", wifi.currentSTA_MAC, contents);
   find_and_replace("%CURRENTAPMAC%", wifi.currentAP_MAC, contents);
-  std::ostringstream tempBuf;
-  tempBuf << std::setfill('0') << std::setw(3) << std::hex << config.id;
-  find_and_replace("%MODULEID%", tempBuf.str(), contents);
+  char module_id[16];
+  snprintf(module_id, sizeof(module_id), "%03x", config.id);
+  find_and_replace("%MODULEID%", module_id, contents);
   find_and_replace("%MODULEAUTH%", htmlEscape(config.author), contents);
   find_and_replace("%MODULEINST%", htmlEscape(config.institution), contents);
   // Pages written for older versions (such as the template data folders) may still

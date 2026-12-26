@@ -7,7 +7,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <iostream>
 
 namespace PuaraAPI
 {
@@ -76,8 +75,8 @@ bool EspNow::start(int channel)
   {
     start_receiver();
   }
-  std::cout << "ESP-NOW uses the channel " << static_cast<int>(wifi.get_wifi_channel())
-            << ". The address of this device is " << wifi.currentSTA_MAC << std::endl;
+  std::printf("ESP-NOW uses the channel %d. The address of this device is %s\n",
+              static_cast<int>(wifi.get_wifi_channel()), wifi.currentSTA_MAC.c_str());
   return true;
 }
 
