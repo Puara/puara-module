@@ -112,6 +112,7 @@ void Control::handle(const OSCMessage& request, const Reply& reply)
   {
     return;
   }
+  std::lock_guard<std::mutex> lock{mutex};
   const std::string address = address_of(*path);
   const std::size_t slash = path->find('/');
   const std::string command = path->substr(0, slash);

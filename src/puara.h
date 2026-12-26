@@ -129,9 +129,36 @@ public:
   void set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)>);
   /**
    * Send an OSC packet to the computer on the serial port, in the same frames as the replies
-   * of the module. Returns false when the data is not an OSC packet.
+   * of the module. A computer on the Bluetooth serial port receives it too. Returns false
+   * when the data is not an OSC packet.
    */
   bool send_serial_osc(const void* packet, std::size_t size);
+
+  /**
+   * The functions below use Bluetooth. They need the library NimBLE-Arduino in the project
+   * and puara_bluetooth.h in the sketch. On a chip without Bluetooth, such as the ESP32-S2,
+   * they do nothing and return false. Call the start functions after start().
+   *
+   * Start a MIDI port that computers, tablets, and phones find with Bluetooth.
+   */
+  bool start_ble_midi();
+  /**
+   * Send a MIDI message, for example send_ble_midi(PuaraAPI::MIDI_NOTE_ON, 1, 60, 100) for the
+   * channel 1, the note 60, and the velocity 100. The function limits the channel to 1 to 16,
+   * and the data to 0 to 127. It returns false when no device receives the message.
+   */
+  bool send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2 = 0);
+  /**
+   * Give the function that receives the MIDI messages. It runs in its own task, one message
+   * at a time. Call it once, before start_ble_midi().
+   */
+  void set_ble_midi_handler(std::function<void(const PuaraAPI::MidiMessage&)>);
+  /**
+   * Start a serial port over Bluetooth. It carries the same messages as the USB serial port,
+   * so a computer can control the device without a cable. The computer asks for the passkey
+   * (a number from 0 to 999999) at the first connection.
+   */
+  bool start_ble_serial(int passkey);
 
   bool set_wifi_tx_power(int8_t max_tx_power);
   bool set_wifi_channel(int8_t primary);
