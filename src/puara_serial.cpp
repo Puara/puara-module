@@ -6,7 +6,9 @@
 #include "puara_utils.hpp"
 
 #include <driver/uart.h>
-#if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
+#include <soc/soc_caps.h>
+// The ESP32 and the ESP32-S2 do not have this port
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
 #include <driver/usb_serial_jtag.h> // jtag module
 #endif
 
@@ -75,7 +77,7 @@ void Serial::send_frame(std::string_view packet)
   fflush(stdout);
   if(module_monitor == JTAG_MONITOR)
   {
-#if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
     static constexpr TickType_t timeout = pdMS_TO_TICKS(100);
     std::size_t sent = 0;
     while(sent < frame.size())
@@ -356,7 +358,7 @@ void Serial::uart_monitor()
 
 void Serial::jtag_monitor()
 {
-#if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
   // Setup jtag module for USB Serial reads
   usb_serial_jtag_driver_config_t jtag_config{
       .tx_buffer_size = jtag_tx_buffer_size,

@@ -38,12 +38,19 @@ jobs:
           - name: ESP32-C6
             board: esp32-c6-devkitc-1
             extra_flags: "-DBOARD_HAS_PSRAM"
-            # think about adding esp32 : e22, s2, c2, c5, c61, h2, h21, h4
+            # think about adding esp32 : e22, c2, c5, c61, h2, h21, h4
         exclude:
           # libmapper-osc is not built for the ESP32-C6
           - template: libmapper-osc
             environment:
               name: ESP32-C6
+        include:
+          # one build shows that the module works without the USB Serial JTAG port and Bluetooth
+          - template: basic
+            environment:
+              name: ESP32-S2
+              board: esp32-s2-saola-1
+              extra_flags: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
