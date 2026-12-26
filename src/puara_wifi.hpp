@@ -4,8 +4,10 @@
 #include <freertos/event_groups.h>
 #include <freertos/task.h>
 
+#include <esp_timer.h>
 #include <esp_wifi.h>
 
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -30,12 +32,15 @@ struct WiFi
   void wifi_scan(void);
   bool get_StaIsConnected();
 
+  // Name of the external network and address of the device on it, empty while the device
+  // is not connected
+  std::string get_currentSSID();
+  std::string get_currentSTA_IP();
+
   // Private API, accessed by web though
-  bool StaIsConnected = false;
+  std::atomic<bool> StaIsConnected{false};
   bool ApStarted = false;
 
-  std::string currentSSID;
-  std::string currentSTA_IP;
   std::string currentSTA_MAC;
   std::string currentAP_IP;
   std::string currentAP_MAC;
@@ -48,6 +53,9 @@ struct WiFi
   // Internal API
   static void sta_event_handler(
       void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data);
+  static void reconnect(void* arg);
+  void connect();
+  void schedule_reconnect();
   void wifi_init();
   bool set_wifi_tx_power(int8_t max_tx_power);
   bool set_wifi_channel(int8_t primary);
@@ -55,11 +63,22 @@ struct WiFi
   
   const int wifi_connected_bit = BIT0;
   const int wifi_fail_bit = BIT1;
-  EventGroupHandle_t s_wifi_event_group;
+  EventGroupHandle_t s_wifi_event_group = nullptr;
 
   wifi_config_t wifi_config_sta;
   wifi_config_t wifi_config_ap;
   short int connect_counter;
 
+  // The WiFi events can change these values at any time
+  std::mutex state_mutex;
+  std::string currentSSID;
+  std::string currentSTA_IP;
+
+  esp_timer_handle_t reconnect_timer = nullptr;
+  std::atomic<bool> scanning{false};
+  // true after the first connection to the external network
+  std::atomic<bool> was_connected{false};
+  // true while the access point is open only because the external network was not available
+  std::atomic<bool> fallback_ap{false};
 };
 } 

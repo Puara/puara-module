@@ -295,12 +295,12 @@ std::string Webserver::prepare_index()
     find_and_replace(
         "%STATUS%", "<span class=\"dot\"></span>Not connected to a network", contents);
   }
-  find_and_replace("%CURRENTSSID%", htmlEscape(wifi.currentSSID), contents);
+  find_and_replace("%CURRENTSSID%", htmlEscape(wifi.get_currentSSID()), contents);
   find_and_replace("%CURRENTPSK%", htmlEscape(config.wifiPSK), contents);
   checkmark("%CURRENTPERSISTENT%", config.persistentAP, contents);
   find_and_replace("%DEVICENAME%", htmlEscape(config.device), contents);
   find_and_replace("%CURRENTSSID2%", htmlEscape(config.wifiSSID), contents);
-  find_and_replace("%CURRENTIP%", wifi.currentSTA_IP, contents);
+  find_and_replace("%CURRENTIP%", wifi.get_currentSTA_IP(), contents);
   find_and_replace("%CURRENTAPIP%", wifi.currentAP_IP, contents);
   find_and_replace("%CURRENTSTAMAC%", wifi.currentSTA_MAC, contents);
   find_and_replace("%CURRENTAPMAC%", wifi.currentAP_MAC, contents);

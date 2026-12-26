@@ -18,6 +18,9 @@ static constexpr short int channel = 6;
 static constexpr short int max_connection = 5;
 static constexpr short int wifi_maximum_retry = 5;
 static constexpr int wifiScanSize = 20;
+// Time between two connection attempts after the first wifi_maximum_retry attempts. An
+// attempt takes about 3 seconds, and slows down the device network during this time.
+static constexpr uint64_t reconnect_interval_us = 10 * 1000 * 1000;
 
 // ESP-IDF 6 removed the WIFI_BW_HT20 name (Arduino core 4.0)
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
@@ -74,12 +77,17 @@ void WiFi::wifi_init()
     }
   }
 
-  esp_event_handler_instance_t instance_any_id;
-  esp_event_handler_instance_t instance_got_ip;
+  esp_timer_create_args_t timer_args{};
+  timer_args.callback = &WiFi::reconnect;
+  timer_args.arg = this;
+  timer_args.name = "puara_wifi";
+  ESP_ERROR_CHECK(esp_timer_create(&timer_args, &this->reconnect_timer));
+
+  // The handlers stay registered, because the connection can be lost at any time
   ESP_ERROR_CHECK(esp_event_handler_instance_register(
-      WIFI_EVENT, ESP_EVENT_ANY_ID, &WiFi::sta_event_handler, this, &instance_any_id));
+      WIFI_EVENT, ESP_EVENT_ANY_ID, &WiFi::sta_event_handler, this, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(
-      IP_EVENT, IP_EVENT_STA_GOT_IP, &WiFi::sta_event_handler, this, &instance_got_ip));
+      IP_EVENT, IP_EVENT_STA_GOT_IP, &WiFi::sta_event_handler, this, nullptr));
 
   ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: setting wifi mode");
   if(config.persistentAP)
@@ -113,38 +121,24 @@ void WiFi::wifi_init()
   if(bits & this->wifi_connected_bit)
   {
     ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: Connected to SSID: %s", config.wifiSSID.c_str());
-    currentSSID = config.wifiSSID;
-    this->StaIsConnected = true;
   }
   else if(bits & this->wifi_fail_bit)
   {
     ESP_LOGW(PUARA_WIFI_TAG,"wifi_init: Failed to connect to SSID: %s", config.wifiSSID.c_str());
     if(!config.persistentAP)
     {
-      ESP_LOGW(PUARA_WIFI_TAG,"wifi_init: Failed to connect to SSID: %s", config.wifiSSID.c_str());
       ESP_LOGI(PUARA_WIFI_TAG,"Switching to AP/STA mode");
+      this->fallback_ap = true;
       ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
       ESP_LOGI(PUARA_WIFI_TAG,"wifi_init: loading AP config");
       ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &this->wifi_config_ap));
-      ESP_LOGW(PUARA_WIFI_TAG,"wifi_init: Trying to connect one more time to SSID before giving up.");
       ESP_ERROR_CHECK(esp_wifi_start());
-    }
-    else
-    {
-      this->StaIsConnected = false;
     }
   }
   else
   {
     ESP_LOGE(PUARA_WIFI_TAG,"wifi_init: UNEXPECTED EVENT");
   }
-
-  /* The event will not be processed after unregister */
-  ESP_ERROR_CHECK(esp_event_handler_instance_unregister(
-      IP_EVENT, IP_EVENT_STA_GOT_IP, instance_got_ip));
-  ESP_ERROR_CHECK(esp_event_handler_instance_unregister(
-      WIFI_EVENT, ESP_EVENT_ANY_ID, instance_any_id));
-  vEventGroupDelete(this->s_wifi_event_group);
 
   // getting extra info
   unsigned char temp_info[6] = {0};
@@ -186,9 +180,25 @@ void WiFi::wifi_scan(void)
   uint16_t ap_count = 0;
   memset(ap_info, 0, sizeof(ap_info));
 
-  esp_wifi_scan_start(NULL, true);
+  // The driver refuses to scan during a connection attempt, so wait for its end. No new
+  // attempt starts while scanning is true.
+  this->scanning = true;
+  esp_err_t err = esp_wifi_scan_start(NULL, true);
+  for(int i = 0; i < 50 && err == ESP_ERR_WIFI_STATE; i++)
+  {
+    vTaskDelay(pdMS_TO_TICKS(100));
+    err = esp_wifi_scan_start(NULL, true);
+  }
+  if(err != ESP_OK)
+  {
+    this->scanning = false;
+    ESP_LOGE(PUARA_WIFI_TAG,"wifi_scan: failed to scan: %s", esp_err_to_name(err));
+    scan_results.clear();
+    return;
+  }
   ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
   ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
+  this->scanning = false;
   ESP_LOGI(PUARA_WIFI_TAG,"wifi_scan: Total APs scanned = %d", ap_count);
   scan_results.clear();
   for(int i = 0; i < number; i++)
@@ -249,23 +259,34 @@ void WiFi::sta_event_handler(
     void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
 {
   WiFi& self = *static_cast<WiFi*>(arg);
-  // int counter = 0;
   if(event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START)
   {
-    esp_wifi_connect();
+    self.connect();
   }
   else if(event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED)
   {
-    std::cout << "Trying to connect to AP " << self.connect_counter << "/" << PuaraAPI::wifi_maximum_retry << std::endl;
-    if(self.connect_counter < PuaraAPI::wifi_maximum_retry)
+    if(self.StaIsConnected)
+    {
+      ESP_LOGW(PUARA_WIFI_TAG,"Lost the connection to the external network. Reconnecting");
+      self.StaIsConnected = false;
+      std::lock_guard<std::mutex> lock{self.state_mutex};
+      self.currentSSID.clear();
+      self.currentSTA_IP.clear();
+    }
+    if(self.connect_counter < PuaraAPI::wifi_maximum_retry && !self.scanning)
     {
       self.connect_counter++;
-      esp_wifi_connect();
+      std::cout << "Trying to connect to AP " << self.connect_counter << "/" << PuaraAPI::wifi_maximum_retry << std::endl;
+      self.connect();
     }
     else
     {
-      xEventGroupSetBits(self.s_wifi_event_group, self.wifi_fail_bit);
-      std::cout << "Connect to external AP failed. Creating own Access Point network\n" << std::endl;
+      if(!(xEventGroupGetBits(self.s_wifi_event_group) & (self.wifi_connected_bit | self.wifi_fail_bit)))
+      {
+        std::cout << "Connect to external AP failed. Creating own Access Point network\n" << std::endl;
+        xEventGroupSetBits(self.s_wifi_event_group, self.wifi_fail_bit);
+      }
+      self.schedule_reconnect();
     }
   }
   else if(event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP)
@@ -277,16 +298,78 @@ void WiFi::sta_event_handler(
     tempBuf << esp_ip4_addr2_16(&event->ip_info.ip) << ".";
     tempBuf << esp_ip4_addr3_16(&event->ip_info.ip) << ".";
     tempBuf << esp_ip4_addr4_16(&event->ip_info.ip);
-    self.currentSTA_IP = tempBuf.str();
-    std::cout << "Connected to external AP With ip " << self.currentSTA_IP  << std::endl;
+    std::cout << "Connected to external AP With ip " << tempBuf.str() << std::endl;
+    {
+      const char* ssid = reinterpret_cast<const char*>(self.wifi_config_sta.sta.ssid);
+      std::lock_guard<std::mutex> lock{self.state_mutex};
+      self.currentSSID.assign(ssid, strnlen(ssid, sizeof(self.wifi_config_sta.sta.ssid)));
+      self.currentSTA_IP = tempBuf.str();
+    }
+    self.StaIsConnected = true;
+    self.was_connected = true;
     self.connect_counter = 0;
+    esp_timer_stop(self.reconnect_timer);
+    if(self.fallback_ap.exchange(false))
+    {
+      ESP_LOGI(PUARA_WIFI_TAG,"Closing the device network, because persistentAP is off");
+      esp_wifi_set_mode(WIFI_MODE_STA);
+    }
     xEventGroupSetBits(self.s_wifi_event_group, self.wifi_connected_bit);
   }
+}
+
+void WiFi::connect()
+{
+  // A failed attempt sends WIFI_EVENT_STA_DISCONNECTED. An attempt that could not start
+  // sends no event.
+  if(esp_wifi_connect() != ESP_OK)
+  {
+    schedule_reconnect();
+  }
+}
+
+void WiFi::schedule_reconnect()
+{
+  // returns an error when the timer already runs, which needs no action
+  esp_timer_start_once(this->reconnect_timer, PuaraAPI::reconnect_interval_us);
+}
+
+void WiFi::reconnect(void* arg)
+{
+  WiFi& self = *static_cast<WiFi*>(arg);
+  if(self.StaIsConnected)
+  {
+    return;
+  }
+  // Without any connection since the start, the device may be used only through its own
+  // network. In this case, wait until no computer uses it.
+  wifi_sta_list_t clients{};
+  const bool ap_in_use = !self.was_connected && esp_wifi_ap_get_sta_list(&clients) == ESP_OK
+                         && clients.num > 0;
+  if(self.scanning || ap_in_use)
+  {
+    self.schedule_reconnect();
+    return;
+  }
+  ESP_LOGI(PUARA_WIFI_TAG,"Trying to connect to the external network");
+  self.connect();
 }
 
 bool WiFi::get_StaIsConnected()
 {
   return StaIsConnected;
+}
+
+std::string WiFi::get_currentSSID()
+{
+  std::lock_guard<std::mutex> lock{state_mutex};
+  return currentSSID;
+}
+
+std::string WiFi::get_currentSTA_IP()
+{
+  std::lock_guard<std::mutex> lock{state_mutex};
+  return currentSTA_IP;
 }
 
 /*

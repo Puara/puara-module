@@ -28,6 +28,14 @@ Device is STA-AP by default:
 To deactivate STA, leave useless connection information (SSID, PSK) in the configuration (see [Configuration and Settings](storage.md)). 
 To deactivate AP mode, set `persistentAP` to `0` in the configuration, or untick the access point option on the config page of the web server.
 
+### Reconnection
+When the device loses the external network, or when the network is not available at the start (a router that takes longer to start than the device, for example), the `puara-module` keeps trying to connect:
+  - It makes 5 attempts in a row, then one attempt every 10 seconds.
+  - Each attempt takes a few seconds, and the device network (access point) is slower during this time. If the device has not connected to the external network since its start, it makes no attempt while a computer uses the device network.
+  - With `persistentAP` set to `0`, the device opens its access point when the external network is not available at the start, and closes it after the connection. The access point stays closed when the device loses the network later.
+
+While the device is not connected, `get_StaIsConnected()` returns `false` and `staIP()` returns an empty string.
+
 ---
 
 
@@ -55,4 +63,4 @@ The `puara-module` exposes the following public API functions for managing WiFi:
 ### `std::string staIP()`
 - **Description**: Retrieves the current IP address of the device when connected to an external WiFi network in STA-IP or STA modes.
 
-- **Returns**: The IP address as a string.
+- **Returns**: The IP address as a string, or an empty string if the device is not connected.
