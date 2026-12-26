@@ -31,6 +31,8 @@ The `start()` method initializes the following:
 *   mDNS service
 *   WiFi network scanning
 
+A sketch can start without the WiFi, the web server, mDNS, and the scan (see [`use_wifi()`](#use_wifi)).
+
 ## Public Methods
 
 ### Initialization & Core
@@ -242,6 +244,17 @@ Starts the mDNS (multicast DNS) service, allowing the device to be discovered on
 ---
 
 ### WiFi Management
+
+#### `use_wifi()`
+
+```cpp
+void use_wifi(bool use = true);
+```
+
+Chooses if `start()` starts the WiFi, the web server, and mDNS. The WiFi is on by default. Call this function before `start()` (see [Devices without WiFi](wifi.md#devices-without-wifi)).
+
+**Parameters:**
+- `use`: `false` keeps the WiFi off, and `true` (default) starts it.
 
 #### `start_wifi()`
 

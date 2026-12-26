@@ -39,6 +39,8 @@ struct PuaraGlobal
   PuaraAPI::Serial serial{config, control};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
+  // set by the sketch before start()
+  bool wifi_enabled = true;
 
   PuaraGlobal() { }
 
@@ -59,11 +61,19 @@ struct PuaraGlobal
     PuaraAPI::PuaraStorage::init();
     settings.read_config_json();
     settings.read_settings_json();
-    wifi.start_wifi();
-    webserver.start_webserver();
-    const bool mdns_started = mdns.start(config.dmiName, config.dmiName);
-    wifi.wifi_scan();
-    print_addresses(mdns_started);
+    if(wifi_enabled)
+    {
+      wifi.start_wifi();
+      webserver.start_webserver();
+      const bool mdns_started = mdns.start(config.dmiName, config.dmiName);
+      wifi.wifi_scan();
+      print_addresses(mdns_started);
+    }
+    else
+    {
+      std::cout << "The sketch turns the WiFi off, so the device has no configuration pages\n"
+                << std::endl;
+    }
 
     serial.module_monitor = monitor;
 
@@ -116,6 +126,11 @@ void Puara::stop_webserver(void)
 void Puara::require_web_password(bool required)
 {
   g_puara.webserver.password_required = required;
+}
+
+void Puara::use_wifi(bool use)
+{
+  g_puara.wifi_enabled = use;
 }
 
 std::string Puara::dmi_name()

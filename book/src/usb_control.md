@@ -160,7 +160,7 @@ The name part accepts the OSC wildcards `*` (any text) and `?` (any character). 
 | `/settings/<name>` | none | the current value |
 | `/settings/<name>` | the new value | the new value |
 | `/writesettings` | none | `/writesettings` |
-| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number |
+| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number. A device that keeps the WiFi off replies with an error |
 | `/factoryreset` | none | `/factoryreset`, then the device restarts after 3 seconds |
 | `/reboot` | none | `/reboot`, then the device restarts after 3 seconds |
 
@@ -176,8 +176,8 @@ The last reply to a request always has the address of the request, or `/<device 
 |------|-------|
 | `name` | Name of the device in the addresses |
 | `id`, `author`, `institution` | Identity of the device |
-| `connected` | 1 when the device joined the external network at boot, and 0 otherwise |
-| `currentSSID` | Network that the device joined at boot |
+| `connected` | 1 while the device is connected to the external network, and 0 otherwise |
+| `currentSSID` | External network of the device, empty while it is not connected |
 | `savedSSID` | Network of the configuration (`wifiSSID`) |
 | `staIP`, `staMAC` | Addresses on the external network |
 | `apIP`, `apMAC` | Addresses on the network of the device |
