@@ -32,6 +32,13 @@ public:
    */
   void require_web_password(bool required = true);
 
+  /**
+   * Choose if start() starts the WiFi, the web server and mDNS. On by default. With false,
+   * the device keeps its configuration, its settings and the control over the serial port.
+   * Call it before start().
+   */
+  void use_wifi(bool use = true);
+
   std::string dmi_name();
   [[deprecated("puara-module no longer stores a firmware version. version() returns 0 "
                "and will be removed in a future release.")]]

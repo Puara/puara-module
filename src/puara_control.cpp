@@ -242,6 +242,11 @@ void Control::info(const std::string& item, const Reply& reply)
 
 void Control::scan(const Reply& reply)
 {
+  if(!wifi.ApStarted)
+  {
+    reply_error(address_of("scan"), "the WiFi is off", reply);
+    return;
+  }
   // the scan page of the web server uses the same results
   std::lock_guard<std::mutex> lock{wifi.scan_mutex};
   wifi.wifi_scan();

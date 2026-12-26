@@ -160,7 +160,7 @@ The name part accepts the OSC wildcards `*` (any text) and `?` (any character). 
 | `/settings/<name>` | none | the current value |
 | `/settings/<name>` | the new value | the new value |
 | `/writesettings` | none | `/writesettings` |
-| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number |
+| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number. A device that keeps the WiFi off replies with an error |
 | `/factoryreset` | none | `/factoryreset`, then the device restarts after 3 seconds |
 | `/reboot` | none | `/reboot`, then the device restarts after 3 seconds |
 
