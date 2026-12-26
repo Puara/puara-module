@@ -10,6 +10,7 @@ Edu Meneses (2022) - https://www.edumeneses.com
 
 */
 
+#include "puara_ble.hpp"
 #include "puara_config.hpp"
 #include "puara_control.hpp"
 #include "puara_device.hpp"
@@ -39,6 +40,7 @@ struct PuaraGlobal
   PuaraAPI::EspNow espnow{wifi};
   PuaraAPI::Control control{config, device, settings, wifi};
   PuaraAPI::Serial serial{config, control};
+  PuaraAPI::Bluetooth bluetooth{config, control};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
   // set by the sketch before start()
@@ -221,6 +223,7 @@ bool Puara::start_serial_listening()
 }
 void Puara::send_serial_data(std::string data)
 {
+  g_puara.bluetooth.send_serial_data(data);
   return g_puara.serial.send_serial_data(data);
 }
 
@@ -262,7 +265,34 @@ void Puara::set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)
 }
 bool Puara::send_serial_osc(const void* packet, std::size_t size)
 {
-  return g_puara.serial.send_osc_packet({static_cast<const char*>(packet), size});
+  const std::string_view data{static_cast<const char*>(packet), size};
+  const bool sent_with_bluetooth = g_puara.bluetooth.send_osc_packet(data);
+  return g_puara.serial.send_osc_packet(data) || sent_with_bluetooth;
+}
+
+static bool can_start_bluetooth(const char* function)
+{
+  if(!g_puara.started)
+  {
+    ESP_LOGE(PuaraAPI::PUARA_TAG,"Call start() before %s()", function);
+  }
+  return g_puara.started;
+}
+bool Puara::start_ble_midi()
+{
+  return can_start_bluetooth("start_ble_midi") && g_puara.bluetooth.start_midi();
+}
+bool Puara::send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2)
+{
+  return g_puara.bluetooth.send_midi(type, channel, data1, data2);
+}
+void Puara::set_ble_midi_handler(std::function<void(const PuaraAPI::MidiMessage&)> func)
+{
+  g_puara.bluetooth.set_midi_handler(std::move(func));
+}
+bool Puara::start_ble_serial(int passkey)
+{
+  return can_start_bluetooth("start_ble_serial") && g_puara.bluetooth.start_serial(passkey);
 }
 
 bool Puara::set_wifi_tx_power(int8_t max_tx_power)

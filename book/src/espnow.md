@@ -1,6 +1,6 @@
 # ESP-NOW
 
-ESP-NOW (the connectionless protocol of Espressif) sends short packets between ESP32 boards without a router and without a WiFi network. It suits instruments that need a short delay, and places where we do not control the network. A computer cannot receive ESP-NOW packets, so a second ESP32 connected with a USB cable receives them and forwards them to the computer.
+ESP-NOW (the connectionless protocol of Espressif) sends short packets between ESP32 boards without a router and without a WiFi network. It suits instruments that need a short delay, and places where we do not control the network. A computer cannot receive ESP-NOW packets, so a second ESP32 connected with a USB cable receives them and forwards them to the computer. Boards that exchange data only with each other do not need this relay.
 
 ---
 
@@ -106,6 +106,8 @@ void setup() {
     puara.start_espnow();
 }
 ```
+
+The template [ESP-NOW-Receive](https://github.com/Puara/puara-module-templates/tree/main/ESP-NOW-Receive) is a complete relay.
 
 The computer receives them in the same frames as the replies of the module (SLIP), so every program that can [send messages to a device](usb_control.md#send-messages-from-a-program) can also receive this data. The function returns `false`, and sends nothing, when the data is not an OSC packet.
 

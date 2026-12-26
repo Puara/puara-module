@@ -37,7 +37,7 @@ When the device loses the external network, or when the network is not available
 While the device is not connected, `get_StaIsConnected()` returns `false` and `staIP()` returns an empty string.
 
 ### Devices without WiFi
-A device that uses another link ([ESP-NOW](espnow.md), BLE, USB, or serial, for example) can keep the WiFi off. The sketch calls `use_wifi(false)` before `start()`:
+A device that uses another link ([ESP-NOW](espnow.md), [Bluetooth](bluetooth.md), USB, or serial, for example) can keep the WiFi off. The sketch calls `use_wifi(false)` before `start()`:
 
 ```cpp
 void setup() {

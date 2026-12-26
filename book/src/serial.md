@@ -82,6 +82,7 @@ Each module logs with its own tag, and `start()` applies the debug level to all 
 |-----|--------|
 | `puara-module` | Startup (`puara.cpp`) |
 | `puara-config` | Configuration, settings and NVS |
+| `puara-bluetooth` | Bluetooth |
 | `puara-espnow` | ESP-NOW |
 | `puara-mdns` | mDNS |
 | `puara-serial` | Serial monitor and OSC messages |
