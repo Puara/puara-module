@@ -29,6 +29,9 @@ struct WiFi
 
   // Public API
   void start_wifi();
+  // Starts the radio without any network, on this channel, for a link such as ESP-NOW. Does
+  // nothing when the WiFi already runs.
+  bool start_radio(int channel);
   void wifi_scan(void);
   bool get_StaIsConnected();
 
@@ -40,6 +43,7 @@ struct WiFi
   // Private API, accessed by web though
   std::atomic<bool> StaIsConnected{false};
   bool ApStarted = false;
+  bool radio_only = false;
 
   std::string currentSTA_MAC;
   std::string currentAP_IP;
@@ -54,6 +58,7 @@ struct WiFi
   static void sta_event_handler(
       void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data);
   static void reconnect(void* arg);
+  esp_err_t start_driver();
   void connect();
   void schedule_reconnect();
   void wifi_init();

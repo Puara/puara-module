@@ -214,6 +214,16 @@ Starts listening for OSC messages on the serial port. This allows configuration 
 
 **Returns:** `true` if serial listening was successfully started, `false` otherwise.
 
+#### `send_serial_osc()`
+
+```cpp
+bool send_serial_osc(const void* packet, std::size_t size);
+```
+
+Sends an OSC packet to the computer on the serial port, in the same frames as the replies of the module (see [Frame format](usb_control.md#frame-format)).
+
+**Returns:** `false` when the data is not an OSC packet.
+
 #### `send_serial_data()`
 
 ```cpp
@@ -361,3 +371,43 @@ Removes a setting. Call `write_settings_json()` to remove it from the saved sett
 
 **Returns:** `true` if the setting existed, `false` otherwise.
 
+---
+
+### ESP-NOW
+
+See [ESP-NOW](espnow.md) for the channels, the limits, and examples.
+
+#### `start_espnow()`
+
+```cpp
+bool start_espnow(int channel = 6);
+```
+
+Starts ESP-NOW. Call this function after `start()`.
+
+**Parameters:**
+- `channel`: Channel of the radio when the WiFi is off. When the WiFi is on, ESP-NOW uses the channel of the WiFi.
+
+**Returns:** `false` when ESP-NOW could not start.
+
+#### `send_espnow()`
+
+```cpp
+bool send_espnow(const void* data, std::size_t size, const std::string& address = "");
+```
+
+Sends a packet to every device, or to the device with this address, and waits for the radio.
+
+**Parameters:**
+- `data`, `size`: Data of the packet, up to 250 bytes.
+- `address`: Address of the other device, for example `"24:0a:c4:00:00:01"`.
+
+**Returns:** With an address, `true` when the other device received the packet. Without an address, `true` when the radio sent the packet.
+
+#### `set_espnow_handler()`
+
+```cpp
+void set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)>);
+```
+
+Gives the function that receives the packets. Call it once.

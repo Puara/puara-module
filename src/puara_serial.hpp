@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 
 // Size of the buffer used for each read from the serial driver, and of the driver RX
 // buffers.
@@ -41,6 +42,8 @@ struct Serial
   // public API
   bool start_serial_listening();
   void send_serial_data(std::string data);
+  // Sends an OSC packet in a frame. Returns false when the data is not an OSC packet.
+  bool send_osc_packet(std::string_view packet);
 
   // private API
   void interpret_serial();
@@ -48,7 +51,7 @@ struct Serial
   void handle_line(const std::string& line);
   // A reply has the form of its request, binary or text
   void send_message(const OSCMessage& message, bool binary);
-  void send_frame(const OSCMessage& message);
+  void send_frame(std::string_view packet);
   void send_error(const std::string& reason, bool binary);
   void uart_monitor();
   void jtag_monitor();

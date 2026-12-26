@@ -29,6 +29,13 @@ static constexpr std::string_view data_end = ">>>";
 static constexpr uart_port_t monitor_uart = UART_NUM_0;
 static constexpr int jtag_tx_buffer_size = 256;
 
+// The size of an OSC packet is a multiple of 4. A message starts with "/", and a bundle
+// with "#bundle".
+static bool looks_like_osc(std::string_view packet)
+{
+  return !packet.empty() && packet.size() % 4 == 0 && (packet[0] == '/' || packet[0] == '#');
+}
+
 void Serial::send_serial_data(std::string data)
 {
   std::cout << PuaraAPI::data_start << data << PuaraAPI::data_end << std::endl;
@@ -37,7 +44,7 @@ void Serial::send_serial_data(std::string data)
 void Serial::send_message(const OSCMessage& message, bool binary)
 {
   if(binary)
-    send_frame(message);
+    send_frame(encode_osc(message));
   else
     send_serial_data(format_osc_text(message));
 }
@@ -48,9 +55,19 @@ void Serial::send_error(const std::string& reason, bool binary)
   control.reply_error("", reason, [this, binary](const OSCMessage& reply) { send_message(reply, binary); });
 }
 
-void Serial::send_frame(const OSCMessage& message)
+bool Serial::send_osc_packet(std::string_view packet)
 {
-  const std::string frame = slip_encode(encode_osc(message));
+  if(!listening || !looks_like_osc(packet))
+  {
+    return false;
+  }
+  send_frame(packet);
+  return true;
+}
+
+void Serial::send_frame(std::string_view packet)
+{
+  const std::string frame = slip_encode(packet);
   // The console replaces each "\n" with "\r\n", which would change the bytes of a frame, so
   // the frame goes to the driver directly. The lock of stdout keeps the text that other
   // tasks print out of the frame.
@@ -172,7 +189,7 @@ void Serial::end_frame()
     in_frame = false;
     return;
   }
-  if(line_buffer.size() % 4 != 0 || (line_buffer[0] != '/' && line_buffer[0] != '#'))
+  if(!looks_like_osc(line_buffer))
   {
     // Not an OSC packet, so an end byte was lost and this one starts the next frame
     send_error("invalid OSC packet", true);

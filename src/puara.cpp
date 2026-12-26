@@ -13,6 +13,7 @@ Edu Meneses (2022) - https://www.edumeneses.com
 #include "puara_config.hpp"
 #include "puara_control.hpp"
 #include "puara_device.hpp"
+#include "puara_espnow.hpp"
 #include "puara_logger.hpp"
 #include "puara_settings.hpp"
 #include "puara_mdns.hpp"
@@ -35,12 +36,14 @@ struct PuaraGlobal
   PuaraAPI::PuaraStorage storage;
   PuaraAPI::JSONSettings settings{config, storage};
   PuaraAPI::WiFi wifi{config};
+  PuaraAPI::EspNow espnow{wifi};
   PuaraAPI::Control control{config, device, settings, wifi};
   PuaraAPI::Serial serial{config, control};
   PuaraAPI::Webserver webserver{config, device, settings, wifi};
   PuaraAPI::MDNSService mdns;
   // set by the sketch before start()
   bool wifi_enabled = true;
+  bool started = false;
 
   PuaraGlobal() { }
 
@@ -85,6 +88,7 @@ struct PuaraGlobal
     vTaskDelay(50 / portTICK_RATE_MS);
     ESP_LOGI(PuaraAPI::PUARA_TAG,"serial listening ready");
 
+    started = true;
     std::cout << "Puara Start Done!\n\n  Type /*/info in the serial monitor to see the state of "
                  "the device, or /*/reboot to restart it.\n\n";
   }
@@ -237,6 +241,28 @@ void Puara::wifi_scan()
 bool Puara::get_StaIsConnected()
 {
   return g_puara.wifi.get_StaIsConnected();
+}
+
+bool Puara::start_espnow(int channel)
+{
+  if(!g_puara.started)
+  {
+    ESP_LOGE(PuaraAPI::PUARA_TAG,"Call start() before start_espnow()");
+    return false;
+  }
+  return g_puara.espnow.start(channel);
+}
+bool Puara::send_espnow(const void* data, std::size_t size, const std::string& address)
+{
+  return g_puara.espnow.send(data, size, address);
+}
+void Puara::set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)> func)
+{
+  g_puara.espnow.set_handler(std::move(func));
+}
+bool Puara::send_serial_osc(const void* packet, std::size_t size)
+{
+  return g_puara.serial.send_osc_packet({static_cast<const char*>(packet), size});
 }
 
 bool Puara::set_wifi_tx_power(int8_t max_tx_power)
