@@ -16,7 +16,7 @@
 
 3. **Open a puara template in Arduino IDE**: Open Arduino IDE, go to File/Examples/puara-module/ and select the template of your choice. 
 
-4. **Configure the board**: Ensure the `board` and `port` variables in the IDE match your board. 
+4. **Configure the board**: Ensure the `board` and `port` variables in the IDE match your board. The sketch stays the same for every board (see [One Sketch on Several Boards](boards.md)).
 
 5. **Check the partition table and the partition scheme**: The examples include a `partitions.csv` file with the partition table of our templates, and the Arduino IDE gives this file precedence over the **Tools/Partition Scheme** menu. Keep this file in the sketch folder (see [Configuration and Settings](storage.md#nvs-partitions)).
 

@@ -16,7 +16,7 @@ Both work with or without WiFi, and a sketch can start both.
 | ESP32 (TinyPICO, M5StickC), ESP32-S3, ESP32-C3, ESP32-C6 | yes |
 | ESP32-S2 | no, because the chip has no Bluetooth |
 
-The same sketch builds for every board. On a chip without Bluetooth, the functions print this in the serial monitor and return `false`, and the rest of the sketch works.
+The same sketch builds for every board. On a chip without Bluetooth, the functions print this in the serial monitor and return `false`, and the rest of the sketch works (see [One Sketch on Several Boards](boards.md)).
 
 ---
 

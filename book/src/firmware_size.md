@@ -24,6 +24,17 @@ These sizes come from the `basic` template with the Arduino core 4.0. WiFi, the 
 
 A function that the sketch never calls does not enter the firmware. For example, ESP-NOW adds about 11 KB to a sketch that calls `start_espnow()`, and nothing to the other sketches.
 
+### Larger projects
+
+We built two projects with [puara-gestures](https://github.com/Puara/puara-gestures) for a TinyPICO. The second one uses more than most instruments need:
+
+| Firmware | Size |
+|------|------|
+| Template `basic-gestures` | 1.12 MB (55 %) |
+| Every gesture and filter of puara-gestures, Bluetooth, ESP-NOW, and OSC | 1.47 MB (72 %) |
+
+The code that downloads an update over HTTPS adds about 180 KB. The second project then uses 81 % of the partition on the TinyPICO, and 92 % on the ESP32-C6.
+
 ---
 
 ## Keep a Sketch Small

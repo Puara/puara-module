@@ -8,6 +8,7 @@
 
 - [Arduino User](arduino_user.md)
 - [PlatformIO User](pio_user.md)
+- [One Sketch on Several Boards](boards.md)
 - [Browser Pages](browser.md)
 - [Control over USB](usb_control.md)
 
