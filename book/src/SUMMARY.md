@@ -20,6 +20,7 @@
 - [Web Server](web.md)
 - [WiFi](wifi.md)
 - [ESP-NOW](espnow.md)
+- [Bluetooth](bluetooth.md)
 - [Serial and Debug Logging](serial.md)
 - [mDNS](mdns.md)
 - [Firmware Size](firmware_size.md)

@@ -10,17 +10,17 @@ The second number is the size of the application partition in the partition tabl
 
 ---
 
-## Size of the Basic Template
+## Size by Chip
 
-These sizes come from the `basic` template with the Arduino core 4.0. WiFi, the network protocols, and the encryption of WiFi use most of this space.
+These sizes come from the `basic` template with the Arduino core 4.0. WiFi, the network protocols, and the encryption of WiFi use most of this space. The second column adds the MIDI port and the serial port of [Bluetooth](bluetooth.md). The percentages show the part of an application partition of our templates (2.03 MB).
 
-| Chip | Size | Part of an application partition of the templates |
+| Chip | Basic template | With Bluetooth |
 |------|------|------|
-| ESP32 (TinyPICO) | 1.11 MB | 54 % |
-| ESP32-S2 | 1.03 MB | 51 % |
-| ESP32-S3 | 1.07 MB | 53 % |
-| ESP32-C3 | 1.15 MB | 57 % |
-| ESP32-C6 | 1.18 MB | 58 % |
+| ESP32 (TinyPICO) | 1.11 MB (54 %) | 1.36 MB (67 %) |
+| ESP32-S2 | 1.03 MB (51 %) | no Bluetooth |
+| ESP32-S3 | 1.07 MB (53 %) | 1.27 MB (62 %) |
+| ESP32-C3 | 1.15 MB (57 %) | 1.37 MB (68 %) |
+| ESP32-C6 | 1.18 MB (58 %) | 1.54 MB (76 %) |
 
 A function that the sketch never calls does not enter the firmware. For example, ESP-NOW adds about 11 KB to a sketch that calls `start_espnow()`, and nothing to the other sketches.
 

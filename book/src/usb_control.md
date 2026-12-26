@@ -2,7 +2,7 @@
 
 A computer can control a Puara device through its USB cable, with OSC messages on the serial port. The messages give access to everything that the [Browser Pages](browser.md) show and change: the identity of the device, its network, its settings, the network scan, and the reboot. They work without WiFi, so they are also the way to repair the network configuration of a device that you cannot reach with a browser.
 
-You can type the messages in a serial monitor, or send them from a program.
+You can type the messages in a serial monitor, or send them from a program. A device can also receive them without a cable (see [Bluetooth](bluetooth.md#serial-port)).
 
 ---
 

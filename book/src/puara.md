@@ -220,7 +220,7 @@ Starts listening for OSC messages on the serial port. This allows configuration 
 bool send_serial_osc(const void* packet, std::size_t size);
 ```
 
-Sends an OSC packet to the computer on the serial port, in the same frames as the replies of the module (see [Frame format](usb_control.md#frame-format)).
+Sends an OSC packet to the computer on the serial port, in the same frames as the replies of the module (see [Frame format](usb_control.md#frame-format)). A computer on the [Bluetooth](bluetooth.md) serial port receives it too.
 
 **Returns:** `false` when the data is not an OSC packet.
 
@@ -230,7 +230,7 @@ Sends an OSC packet to the computer on the serial port, in the same frames as th
 void send_serial_data(std::string data);
 ```
 
-Sends data through the serial interface.
+Sends data through the serial interface, and through the [Bluetooth](bluetooth.md) serial port when a computer uses it.
 
 **Parameters:**
 - `data`: The string data to send.
@@ -411,3 +411,55 @@ void set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)>);
 ```
 
 Gives the function that receives the packets. Call it once.
+
+---
+
+### Bluetooth
+
+See [Bluetooth](bluetooth.md) for the setup of a project, the limits, and examples. These functions need the library NimBLE-Arduino and the file `puara_bluetooth.h`. On a chip without Bluetooth, they do nothing and return `false`.
+
+#### `start_ble_midi()`
+
+```cpp
+bool start_ble_midi();
+```
+
+Starts the MIDI port. Call this function after `start()`.
+
+**Returns:** `false` when the MIDI port could not start.
+
+#### `send_ble_midi()`
+
+```cpp
+bool send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2 = 0);
+```
+
+Sends a MIDI message to the connected devices.
+
+**Parameters:**
+- `type`: Type of the message, for example `PuaraAPI::MIDI_NOTE_ON` or `PuaraAPI::MIDI_CONTROL_CHANGE`.
+- `channel`: MIDI channel, from 1 to 16.
+- `data1`, `data2`: Data of the message, from 0 to 127.
+
+**Returns:** `false` when no device receives the message.
+
+#### `set_ble_midi_handler()`
+
+```cpp
+void set_ble_midi_handler(std::function<void(const PuaraAPI::MidiMessage&)>);
+```
+
+Gives the function that receives the MIDI messages. Call it once, before `start_ble_midi()`.
+
+#### `start_ble_serial()`
+
+```cpp
+bool start_ble_serial(int passkey);
+```
+
+Starts the serial port over Bluetooth, which carries the same messages as the USB serial port. Call this function after `start()`.
+
+**Parameters:**
+- `passkey`: Number from 0 to 999999 that a computer needs to pair with the device.
+
+**Returns:** `false` when the serial port could not start.
