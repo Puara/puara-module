@@ -3,13 +3,14 @@
 #include "puara_config.hpp"
 #include "puara_logger.hpp"
 #include "puara_storage.hpp"
+#include "puara_utils.hpp"
 
 #include <esp_idf_version.h>
 
 #include <algorithm>
 #include <cstring>
-#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 namespace PuaraAPI
 {
@@ -143,29 +144,13 @@ void WiFi::wifi_init()
   // getting extra info
   unsigned char temp_info[6] = {0};
   esp_wifi_get_mac(WIFI_IF_STA, temp_info);
-  std::ostringstream tempBuf;
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[0] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[1] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[2] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[3] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[4] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[5];
-  this->currentSTA_MAC = tempBuf.str();
-  tempBuf.clear();            // preparing the ostringstream
-  tempBuf.str(std::string()); // buffer for reuse
+  this->currentSTA_MAC = format_mac(temp_info);
   esp_wifi_get_mac(WIFI_IF_AP, temp_info);
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[0] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[1] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[2] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[3] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[4] << ":";
-  tempBuf << std::setfill('0') << std::setw(2) << std::hex << (int)temp_info[5];
-  this->currentAP_MAC = tempBuf.str();
+  this->currentAP_MAC = format_mac(temp_info);
 
   esp_netif_ip_info_t ip_temp_info;
   esp_netif_get_ip_info(ap_netif, &ip_temp_info);
-  tempBuf.clear();
-  tempBuf.str(std::string());
+  std::ostringstream tempBuf;
   tempBuf << std::dec << esp_ip4_addr1_16(&ip_temp_info.ip) << ".";
   tempBuf << std::dec << esp_ip4_addr2_16(&ip_temp_info.ip) << ".";
   tempBuf << std::dec << esp_ip4_addr3_16(&ip_temp_info.ip) << ".";

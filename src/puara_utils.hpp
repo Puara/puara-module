@@ -17,6 +17,8 @@ void find_and_replace(std::string old_text, unsigned int new_number, std::string
 void checkmark(std::string old_text, bool value, std::string& str);
 std::string urlDecode(std::string text);
 std::string htmlEscape(std::string_view text);
+// Text of a hardware address, for example "24:0a:c4:00:00:01"
+std::string format_mac(const unsigned char (&address)[6]);
 
 template <auto Method, typename T>
 void createTask(T* object, std::string_view name, uint32_t stack_depth)

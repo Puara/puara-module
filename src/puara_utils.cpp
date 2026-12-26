@@ -2,6 +2,7 @@
 #include "puara_config.hpp"
 #include "puara_logger.hpp"
 
+#include <cstdio>
 #include <iostream>
 
 namespace PuaraAPI
@@ -156,5 +157,14 @@ std::string htmlEscape(std::string_view text)
     }
   }
   return escaped;
+}
+
+std::string format_mac(const unsigned char (&address)[6])
+{
+  char text[18];
+  std::snprintf(
+      text, sizeof(text), "%02x:%02x:%02x:%02x:%02x:%02x", address[0], address[1], address[2],
+      address[3], address[4], address[5]);
+  return text;
 }
 }
