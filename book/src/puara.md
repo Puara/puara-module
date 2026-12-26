@@ -48,7 +48,7 @@ Initializes the Puara module and all its subsystems. This is the main entry poin
 **Parameters:**
 - `monitor`: Specifies the serial monitor type. Options are:
   - `PuaraAPI::UART_MONITOR` (default) - Standard UART serial monitor
-  - `PuaraAPI::JTAG_MONITOR` - JTAG-based debugging monitor
+  - `PuaraAPI::JTAG_MONITOR` - USB Serial JTAG port, which the ESP32 and the ESP32-S2 do not have (see [Monitor Types](serial.md#monitor-types))
   - `PuaraAPI::USB_MONITOR` - USB serial monitor (not currently functional)
 - `debug_level`: Sets the ESP-IDF logging level. Default is `ESP_LOG_WARN`. Other options include `ESP_LOG_NONE`, `ESP_LOG_ERROR`, `ESP_LOG_INFO`, `ESP_LOG_DEBUG`, `ESP_LOG_VERBOSE`.
 
