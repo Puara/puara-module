@@ -22,6 +22,8 @@
 
    However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example `ble-advertising`) stops with the error `Sketch too big`. Select **Tools/Partition Scheme/Minimal SPIFFS** or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB). [Firmware Size](firmware_size.md) explains how to keep a sketch small.
 
+   The partition table of the examples holds a firmware of up to 2.03 MB. When the scheme of the menu has a larger limit, the IDE also accepts a larger sketch, and the device then cannot start it.
+
 6. **Edit the template**: You are now ready to edit the template according to your board/needs.
 
 7. **Edit the defaults**: To modify the network configuration, or to add and modify the variables of the settings, open the `puara_defaults.h` tab of the sketch:

@@ -3,7 +3,7 @@
 The flash memory of a board holds the firmware and the saved values. PlatformIO prints the size of the firmware at the end of each build, and the Arduino IDE prints it when it verifies a sketch:
 
 ```
-Flash: [===       ]  27.2% (used 1105308 bytes from 4063232 bytes)
+Flash: [=====     ]  54.4% (used 1105308 bytes from 2031616 bytes)
 ```
 
 The second number is the size of the application partition in the partition table (`partitions.csv` in our templates).
@@ -14,13 +14,13 @@ The second number is the size of the application partition in the partition tabl
 
 These sizes come from the `basic` template with the Arduino core 4.0. WiFi, the network protocols, and the encryption of WiFi use most of this space.
 
-| Chip | Size | Part of the 4 MB partition table of the templates |
+| Chip | Size | Part of an application partition of the templates |
 |------|------|------|
-| ESP32 (TinyPICO) | 1.11 MB | 27 % |
-| ESP32-S2 | 1.03 MB | 25 % |
-| ESP32-S3 | 1.07 MB | 26 % |
-| ESP32-C3 | 1.15 MB | 28 % |
-| ESP32-C6 | 1.18 MB | 29 % |
+| ESP32 (TinyPICO) | 1.11 MB | 54 % |
+| ESP32-S2 | 1.03 MB | 51 % |
+| ESP32-S3 | 1.07 MB | 53 % |
+| ESP32-C3 | 1.15 MB | 57 % |
+| ESP32-C6 | 1.18 MB | 58 % |
 
 A function that the sketch never calls does not enter the firmware. For example, ESP-NOW adds about 11 KB to a sketch that calls `start_espnow()`, and nothing to the other sketches.
 
@@ -44,4 +44,8 @@ printf("Sensor: %g\n", sensor);
 
 ## Space for Updates over the Network
 
-puara-module does not update the firmware over the network (OTA) yet. An update of this kind needs two application partitions, because the device writes the new firmware in one partition while it runs from the other one. On a board with 4 MB of flash, each partition can then hold 2.03 MB. A firmware below this size leaves this option open.
+The partition table of our templates has two application partitions of 2.03 MB each, on a board with 4 MB of flash. The second one is for updates over the network (OTA), which puara-module does not offer yet. An update of this kind writes the new firmware in one partition while the device runs from the other one. A device that already has this table will be able to receive such an update without a cable.
+
+A device with the table of an older template (one application partition of 4.06 MB) gets the new table with the next upload over USB. It keeps its configuration and its settings, because the `puara` partition stays at the same address.
+
+The `filesystem` template has only one application partition, because its files use the rest of the space.
