@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
-#include <iostream>
 #include <memory>
 
 namespace PuaraAPI
@@ -40,7 +39,10 @@ static bool looks_like_osc(std::string_view packet)
 
 void Serial::send_serial_data(std::string data)
 {
-  std::cout << PuaraAPI::data_start << data << PuaraAPI::data_end << std::endl;
+  std::string line{data_start};
+  line.append(data).append(data_end).append("\n");
+  std::fwrite(line.data(), 1, line.size(), stdout);
+  std::fflush(stdout);
 }
 
 void Serial::send_message(const OSCMessage& message, bool binary)

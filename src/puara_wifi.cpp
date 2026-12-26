@@ -9,11 +9,17 @@
 
 #include <algorithm>
 #include <cstring>
-#include <iostream>
-#include <sstream>
+#include <cstdio>
 
 namespace PuaraAPI
 {
+
+static std::string format_ip(const esp_ip4_addr_t& address)
+{
+  char text[16];
+  std::snprintf(text, sizeof(text), IPSTR, IP2STR(&address));
+  return text;
+}
 
 static constexpr short int max_connection = 5;
 static constexpr short int wifi_maximum_retry = 5;
@@ -149,12 +155,7 @@ void WiFi::wifi_init()
 
   esp_netif_ip_info_t ip_temp_info;
   esp_netif_get_ip_info(ap_netif, &ip_temp_info);
-  std::ostringstream tempBuf;
-  tempBuf << std::dec << esp_ip4_addr1_16(&ip_temp_info.ip) << ".";
-  tempBuf << std::dec << esp_ip4_addr2_16(&ip_temp_info.ip) << ".";
-  tempBuf << std::dec << esp_ip4_addr3_16(&ip_temp_info.ip) << ".";
-  tempBuf << std::dec << esp_ip4_addr4_16(&ip_temp_info.ip);
-  this->currentAP_IP = tempBuf.str();
+  this->currentAP_IP = format_ip(ip_temp_info.ip);
 }
 
 void WiFi::wifi_scan(void)
@@ -317,14 +318,14 @@ void WiFi::sta_event_handler(
     if(self.connect_counter < PuaraAPI::wifi_maximum_retry && !self.scanning)
     {
       self.connect_counter++;
-      std::cout << "Trying to connect to AP " << self.connect_counter << "/" << PuaraAPI::wifi_maximum_retry << std::endl;
+      std::printf("Trying to connect to AP %d/%d\n", static_cast<int>(self.connect_counter), static_cast<int>(PuaraAPI::wifi_maximum_retry));
       self.connect();
     }
     else
     {
       if(!(xEventGroupGetBits(self.s_wifi_event_group) & (self.wifi_connected_bit | self.wifi_fail_bit)))
       {
-        std::cout << "Connect to external AP failed. Creating own Access Point network\n" << std::endl;
+        std::printf("Connect to external AP failed. Creating own Access Point network\n\n");
         xEventGroupSetBits(self.s_wifi_event_group, self.wifi_fail_bit);
       }
       self.schedule_reconnect();
@@ -334,17 +335,13 @@ void WiFi::sta_event_handler(
   {
     ip_event_got_ip_t* event = (ip_event_got_ip_t*)event_data;
 
-    std::stringstream tempBuf;
-    tempBuf << esp_ip4_addr1_16(&event->ip_info.ip) << ".";
-    tempBuf << esp_ip4_addr2_16(&event->ip_info.ip) << ".";
-    tempBuf << esp_ip4_addr3_16(&event->ip_info.ip) << ".";
-    tempBuf << esp_ip4_addr4_16(&event->ip_info.ip);
-    std::cout << "Connected to external AP With ip " << tempBuf.str() << std::endl;
+    const std::string address = format_ip(event->ip_info.ip);
+    std::printf("Connected to external AP With ip %s\n", address.c_str());
     {
       const char* ssid = reinterpret_cast<const char*>(self.wifi_config_sta.sta.ssid);
       std::lock_guard<std::mutex> lock{self.state_mutex};
       self.currentSSID.assign(ssid, strnlen(ssid, sizeof(self.wifi_config_sta.sta.ssid)));
-      self.currentSTA_IP = tempBuf.str();
+      self.currentSTA_IP = address;
     }
     self.StaIsConnected = true;
     self.was_connected = true;

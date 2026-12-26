@@ -8,9 +8,8 @@
 #include <strings.h>
 
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
-#include <iomanip>
-#include <iostream>
 #include <limits>
 
 namespace PuaraAPI
@@ -241,9 +240,9 @@ bool JSONSettings::apply_config_json(const std::string& contents)
 
   cJSON_Delete(root);
 
-  std::stringstream tempBuf;
-  tempBuf << config.device << "_" << std::setfill('0') << std::setw(3) << config.id;
-  config.dmiName = tempBuf.str();
+  char id[16];
+  std::snprintf(id, sizeof(id), "_%03u", config.id);
+  config.dmiName = config.device + id;
   return true;
 }
 
@@ -261,16 +260,11 @@ bool JSONSettings::load_config()
 
 void JSONSettings::print_config() const
 {
-  std::cout << "device: " << config.device << "\n"
-            << "id: " << config.id << "\n"
-            << "author: " << config.author << "\n"
-            << "institution: " << config.institution << "\n"
-            << "APpasswd: " << config.APpasswd << "\n"
-            << "wifiSSID: " << config.wifiSSID << "\n"
-            << "wifiPSK: " << config.wifiPSK << "\n"
-            << "persistentAP: " << config.persistentAP << "\n"
-            << std::endl;
-  std::cout << "Device unique name defined: " << config.dmiName.c_str() << std::endl;
+  std::printf("device: %s\nid: %u\nauthor: %s\ninstitution: %s\nAPpasswd: %s\n"
+              "wifiSSID: %s\nwifiPSK: %s\npersistentAP: %d\n\n",
+              config.device.c_str(), config.id, config.author.c_str(), config.institution.c_str(),
+              config.APpasswd.c_str(), config.wifiSSID.c_str(), config.wifiPSK.c_str(), config.persistentAP);
+  std::printf("Device unique name defined: %s\n", config.dmiName.c_str());
 }
 
 void JSONSettings::read_settings_json()
@@ -370,20 +364,15 @@ bool JSONSettings::load_settings()
 
 void JSONSettings::print_settings() const
 {
-  std::cout << "\nModule-specific settings:\n\n";
+  std::printf("\nModule-specific settings:\n\n");
   for(const auto& it : variables)
   {
-    std::cout << it.name << ": ";
     if(it.type == "text")
-    {
-      std::cout << it.textValue << "\n";
-    }
+      std::printf("%s: %s\n", it.name.c_str(), it.textValue.c_str());
     else if(it.type == "number")
-    {
-      std::cout << it.numberValue << "\n";
-    }
+      std::printf("%s: %g\n", it.name.c_str(), it.numberValue);
   }
-  std::cout << std::endl;
+  std::printf("\n");
 }
 
 std::string JSONSettings::config_to_json() const
@@ -424,16 +413,8 @@ std::string JSONSettings::settings_to_json() const
 
 bool JSONSettings::write_config_json()
 {
-  std::cout << "\njson: Data stored:\n"
-            << "\ndevice: " << config.device << "\n"
-            << "id: " << config.id << "\n"
-            << "author: " << config.author << "\n"
-            << "institution: " << config.institution << "\n"
-            << "APpasswd: " << config.APpasswd << "\n"
-            << "wifiSSID: " << config.wifiSSID << "\n"
-            << "wifiPSK: " << config.wifiPSK << "\n"
-            << "persistentAP: " << config.persistentAP << "\n"
-            << std::endl;
+  std::printf("\njson: Data stored:\n\n");
+  print_config();
 
   ESP_LOGI(PUARA_CONFIG_TAG,"write_config_json: Serializing json");
   const std::string contents = config_to_json();
