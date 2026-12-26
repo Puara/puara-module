@@ -109,6 +109,30 @@ public:
    */
   bool removeVar(std::string varName);
 
+  /**
+   * Start ESP-NOW, which sends packets between ESP32 boards without a router. Call it after
+   * start(). When the WiFi is off (see use_wifi()), the radio uses this channel. When the
+   * WiFi is on, ESP-NOW uses the channel of the WiFi. Two devices need the same channel.
+   */
+  bool start_espnow(int channel = PuaraAPI::default_wifi_channel);
+  /**
+   * Send a packet of up to 250 bytes to every device, or to the device with this address
+   * (for example "24:0a:c4:00:00:01"). The function waits for the radio. With an address, it
+   * returns true only when the other device received the packet. Without an address, no
+   * device confirms the packet, and true means that the radio sent it.
+   */
+  bool send_espnow(const void* data, std::size_t size, const std::string& address = "");
+  /**
+   * Give the function that receives the packets. It runs in its own task, one packet at a
+   * time. Call it once.
+   */
+  void set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)>);
+  /**
+   * Send an OSC packet to the computer on the serial port, in the same frames as the replies
+   * of the module. Returns false when the data is not an OSC packet.
+   */
+  bool send_serial_osc(const void* packet, std::size_t size);
+
   bool set_wifi_tx_power(int8_t max_tx_power);
   bool set_wifi_channel(int8_t primary);
   int8_t get_wifi_channel();

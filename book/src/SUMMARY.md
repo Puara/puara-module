@@ -19,5 +19,6 @@
 - [Configuration and Settings](storage.md)
 - [Web Server](web.md)
 - [WiFi](wifi.md)
+- [ESP-NOW](espnow.md)
 - [Serial and Debug Logging](serial.md)
 - [mDNS](mdns.md)

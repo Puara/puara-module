@@ -15,7 +15,6 @@
 namespace PuaraAPI
 {
 
-static constexpr short int channel = 6;
 static constexpr short int max_connection = 5;
 static constexpr short int wifi_maximum_retry = 5;
 static constexpr int wifiScanSize = 20;
@@ -194,8 +193,65 @@ void WiFi::wifi_scan(void)
   }
 }
 
+bool WiFi::start_radio(int channel)
+{
+  if(ApStarted)
+  {
+    // the radio already runs, on the channel of the external network or of the access point
+    return true;
+  }
+  esp_err_t err = radio_only ? ESP_OK : start_driver();
+  if(err == ESP_OK)
+  {
+    // a wrong channel does not prevent another call with a valid one
+    radio_only = true;
+    err = esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
+  }
+  if(err != ESP_OK)
+  {
+    ESP_LOGE(PUARA_WIFI_TAG,"start_radio: could not start the radio on the channel %d: %s", channel, esp_err_to_name(err));
+    return false;
+  }
+  unsigned char address[6] = {0};
+  esp_wifi_get_mac(WIFI_IF_STA, address);
+  this->currentSTA_MAC = format_mac(address);
+  return true;
+}
+
+esp_err_t WiFi::start_driver()
+{
+  esp_err_t err = PuaraStorage::init();
+  if(err == ESP_OK)
+    err = esp_netif_init();
+  if(err == ESP_OK)
+  {
+    err = esp_event_loop_create_default();
+    // the sketch can have its own use of the event loop
+    if(err == ESP_ERR_INVALID_STATE)
+      err = ESP_OK;
+  }
+  if(err == ESP_OK)
+  {
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    err = esp_wifi_init(&cfg);
+  }
+  // the next start of the device must not find this mode in NVS
+  if(err == ESP_OK)
+    err = esp_wifi_set_storage(WIFI_STORAGE_RAM);
+  if(err == ESP_OK)
+    err = esp_wifi_set_mode(WIFI_MODE_STA);
+  if(err == ESP_OK)
+    err = esp_wifi_start();
+  return err;
+}
+
 void WiFi::start_wifi()
 {
+  if(radio_only)
+  {
+    ESP_LOGE(PUARA_WIFI_TAG,"start_wifi: the radio already runs without the WiFi");
+    return;
+  }
   this->ApStarted = false;
 
   // Check if wifiSSID is empty and wifiPSK have less than 8 characteres
@@ -226,7 +282,7 @@ void WiFi::start_wifi()
   set_driver_field(this->wifi_config_ap.ap.ssid, config.dmiName, "device name");
   this->wifi_config_ap.ap.ssid_len
       = std::min(config.dmiName.length(), sizeof(this->wifi_config_ap.ap.ssid));
-  this->wifi_config_ap.ap.channel = PuaraAPI::channel;
+  this->wifi_config_ap.ap.channel = PuaraAPI::default_wifi_channel;
   set_driver_field(this->wifi_config_ap.ap.password, config.APpasswd, "access point password");
   this->wifi_config_ap.ap.max_connection = PuaraAPI::max_connection;
   this->wifi_config_ap.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
