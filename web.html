@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
+            window.path_to_searchindex_js = "searchindex-12d3efc0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-0a0a7514.js"></script>
+        <script src="toc-83fb3b4b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -199,6 +199,7 @@ puara.stop_webserver();
 <pre><code class="language-cpp">puara.require_web_password();
 puara.start();
 </code></pre>
+<p>A sketch that calls <code>allow_web_updates()</code> always has this protection (see <a href="updates.html#security">Updates over the Network</a>).</p>
 <p>The browser then asks for a user name and a password. Type the access point password, with any user name. Requests without the right password receive the error <code>401 Unauthorized</code>, and the device does not apply their changes.</p>
 <ul>
 <li><strong>Changing the password</strong>: Save a new Puara Password on the <a href="browser.html#config-page">config page</a>, then reboot the device. The access point and the pages use the new password after the reboot.</li>
@@ -219,7 +220,7 @@ puara.start();
 <tr><td><code>index.html</code></td><td>The main page of the web interface where users can configure WiFi SSID and device settings.</td></tr>
 <tr><td><code>scan.html</code></td><td>Displays available WiFi networks for connection.</td></tr>
 <tr><td><code>settings.html</code></td><td>Allows users to configure custom variable values for the device.</td></tr>
-<tr><td><code>update.html</code></td><td>Reserved for future Over-The-Air (OTA) update functionality.</td></tr>
+<tr><td><code>update.html</code></td><td>Receives a new firmware (see <a href="updates.html">Updates over the Network</a>). The device serves it only when the sketch calls <code>puara.allow_web_updates()</code>.</td></tr>
 <tr><td><code>reboot.html</code></td><td>Confirmation page displayed when the device is rebooting.</td></tr>
 <tr><td><code>saved.html</code></td><td>Confirmation page displayed after settings are saved. This triggers the callback registered via <code>puara.set_settings_changed_handler()</code>.</td></tr>
 </tbody>

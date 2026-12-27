@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
+            window.path_to_searchindex_js = "searchindex-12d3efc0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-0a0a7514.js"></script>
+        <script src="toc-83fb3b4b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,11 +191,12 @@
 <p><strong>Open a puara template in Arduino IDE</strong>: Open Arduino IDE, go to File/Examples/puara-module/ and select the template of your choice.</p>
 </li>
 <li>
-<p><strong>Configure the board</strong>: Ensure the <code>board</code> and <code>port</code> variables in the IDE match your board.</p>
+<p><strong>Configure the board</strong>: Ensure the <code>board</code> and <code>port</code> variables in the IDE match your board. The sketch stays the same for every board (see <a href="boards.html">One Sketch on Several Boards</a>).</p>
 </li>
 <li>
 <p><strong>Check the partition table and the partition scheme</strong>: The examples include a <code>partitions.csv</code> file with the partition table of our templates, and the Arduino IDE gives this file precedence over the <strong>Tools/Partition Scheme</strong> menu. Keep this file in the sketch folder (see <a href="storage.html#nvs-partitions">Configuration and Settings</a>).</p>
-<p>However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example <code>ble-advertising</code>) stops with the error <code>Sketch too big</code>. Select <strong>Tools/Partition Scheme/Minimal SPIFFS</strong> or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB).</p>
+<p>However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example <code>ble-advertising</code>) stops with the error <code>Sketch too big</code>. Select <strong>Tools/Partition Scheme/Minimal SPIFFS</strong> or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB). <a href="firmware_size.html">Firmware Size</a> explains how to keep a sketch small.</p>
+<p>The partition table of the examples holds a firmware of up to 2.03 MB. When the scheme of the menu has a larger limit, the IDE also accepts a larger sketch, and the device then cannot start it.</p>
 </li>
 <li>
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>

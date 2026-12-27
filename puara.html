@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
+            window.path_to_searchindex_js = "searchindex-12d3efc0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-0a0a7514.js"></script>
+        <script src="toc-83fb3b4b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -197,6 +197,7 @@ Puara puara;
 <li>mDNS service</li>
 <li>WiFi network scanning</li>
 </ul>
+<p>A sketch can start without the WiFi, the web server, mDNS, and the scan (see <a href="#use_wifi"><code>use_wifi()</code></a>).</p>
 <h2 id="public-methods"><a class="header" href="#public-methods">Public Methods</a></h2>
 <h3 id="initialization--core"><a class="header" href="#initialization--core">Initialization &amp; Core</a></h3>
 <h4 id="start"><a class="header" href="#start"><code>start()</code></a></h4>
@@ -208,7 +209,7 @@ Puara puara;
 <li><code>monitor</code>: Specifies the serial monitor type. Options are:
 <ul>
 <li><code>PuaraAPI::UART_MONITOR</code> (default) - Standard UART serial monitor</li>
-<li><code>PuaraAPI::JTAG_MONITOR</code> - JTAG-based debugging monitor</li>
+<li><code>PuaraAPI::JTAG_MONITOR</code> - USB Serial JTAG port, which the ESP32 and the ESP32-S2 do not have (see <a href="serial.html#monitor-types">Monitor Types</a>)</li>
 <li><code>PuaraAPI::USB_MONITOR</code> - USB serial monitor (not currently functional)</li>
 </ul>
 </li>
@@ -232,6 +233,14 @@ Puara puara;
 <p><strong>Parameters:</strong></p>
 <ul>
 <li><code>required</code>: <code>true</code> (default) protects the pages, and <code>false</code> opens them to everyone on the network.</li>
+</ul>
+<h4 id="allow_web_updates"><a class="header" href="#allow_web_updates"><code>allow_web_updates()</code></a></h4>
+<pre><code class="language-cpp">void allow_web_updates(bool allow = true);
+</code></pre>
+<p>Adds the page <code>/update.html</code>, which receives a new firmware from a browser. The updates are off by default. When they are on, every web page asks for the access point password, even without <code>require_web_password()</code>. The device refuses updates while this password is a public default, or when the partition table has only one partition for the firmware. Call this function before <code>start()</code> (see <a href="updates.html">Updates over the Network</a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>allow</code>: <code>true</code> (default) allows the updates, and <code>false</code> turns them off.</li>
 </ul>
 <hr>
 <h3 id="device-information"><a class="header" href="#device-information">Device Information</a></h3>
@@ -303,10 +312,15 @@ void set_default_settings_json(std::string_view json);
 </code></pre>
 <p>Starts listening for OSC messages on the serial port. This allows configuration and control from a serial monitor or from a program (see <a href="usb_control.html">Control over USB</a>).</p>
 <p><strong>Returns:</strong> <code>true</code> if serial listening was successfully started, <code>false</code> otherwise.</p>
+<h4 id="send_serial_osc"><a class="header" href="#send_serial_osc"><code>send_serial_osc()</code></a></h4>
+<pre><code class="language-cpp">bool send_serial_osc(const void* packet, std::size_t size);
+</code></pre>
+<p>Sends an OSC packet to the computer on the serial port, in the same frames as the replies of the module (see <a href="usb_control.html#frame-format">Frame format</a>). A computer on the <a href="bluetooth.html">Bluetooth</a> serial port receives it too.</p>
+<p><strong>Returns:</strong> <code>false</code> when the data is not an OSC packet.</p>
 <h4 id="send_serial_data"><a class="header" href="#send_serial_data"><code>send_serial_data()</code></a></h4>
 <pre><code class="language-cpp">void send_serial_data(std::string data);
 </code></pre>
-<p>Sends data through the serial interface.</p>
+<p>Sends data through the serial interface, and through the <a href="bluetooth.html">Bluetooth</a> serial port when a computer uses it.</p>
 <p><strong>Parameters:</strong></p>
 <ul>
 <li><code>data</code>: The string data to send.</li>
@@ -324,6 +338,14 @@ void set_default_settings_json(std::string_view json);
 </ul>
 <hr>
 <h3 id="wifi-management"><a class="header" href="#wifi-management">WiFi Management</a></h3>
+<h4 id="use_wifi"><a class="header" href="#use_wifi"><code>use_wifi()</code></a></h4>
+<pre><code class="language-cpp">void use_wifi(bool use = true);
+</code></pre>
+<p>Chooses if <code>start()</code> starts the WiFi, the web server, and mDNS. The WiFi is on by default. Call this function before <code>start()</code> (see <a href="wifi.html#devices-without-wifi">Devices without WiFi</a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>use</code>: <code>false</code> keeps the WiFi off, and <code>true</code> (default) starts it.</li>
+</ul>
 <h4 id="start_wifi"><a class="header" href="#start_wifi"><code>start_wifi()</code></a></h4>
 <pre><code class="language-cpp">void start_wifi();
 </code></pre>
@@ -392,12 +414,70 @@ puara.write_settings_json();
 <li><code>varName</code>: The name of the setting to remove.</li>
 </ul>
 <p><strong>Returns:</strong> <code>true</code> if the setting existed, <code>false</code> otherwise.</p>
+<hr>
+<h3 id="esp-now"><a class="header" href="#esp-now">ESP-NOW</a></h3>
+<p>See <a href="espnow.html">ESP-NOW</a> for the channels, the limits, and examples.</p>
+<h4 id="start_espnow"><a class="header" href="#start_espnow"><code>start_espnow()</code></a></h4>
+<pre><code class="language-cpp">bool start_espnow(int channel = 6);
+</code></pre>
+<p>Starts ESP-NOW. Call this function after <code>start()</code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>channel</code>: Channel of the radio when the WiFi is off. When the WiFi is on, ESP-NOW uses the channel of the WiFi.</li>
+</ul>
+<p><strong>Returns:</strong> <code>false</code> when ESP-NOW could not start.</p>
+<h4 id="send_espnow"><a class="header" href="#send_espnow"><code>send_espnow()</code></a></h4>
+<pre><code class="language-cpp">bool send_espnow(const void* data, std::size_t size, const std::string&amp; address = "");
+</code></pre>
+<p>Sends a packet to every device, or to the device with this address, and waits for the radio.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>data</code>, <code>size</code>: Data of the packet, up to 250 bytes.</li>
+<li><code>address</code>: Address of the other device, for example <code>"24:0a:c4:00:00:01"</code>.</li>
+</ul>
+<p><strong>Returns:</strong> With an address, <code>true</code> when the other device received the packet. Without an address, <code>true</code> when the radio sent the packet.</p>
+<h4 id="set_espnow_handler"><a class="header" href="#set_espnow_handler"><code>set_espnow_handler()</code></a></h4>
+<pre><code class="language-cpp">void set_espnow_handler(std::function&lt;void(const PuaraAPI::EspNowPacket&amp;)&gt;);
+</code></pre>
+<p>Gives the function that receives the packets. Call it once.</p>
+<hr>
+<h3 id="bluetooth"><a class="header" href="#bluetooth">Bluetooth</a></h3>
+<p>See <a href="bluetooth.html">Bluetooth</a> for the setup of a project, the limits, and examples. These functions need the library NimBLE-Arduino and the file <code>puara_bluetooth.h</code>. On a chip without Bluetooth, they do nothing and return <code>false</code>.</p>
+<h4 id="start_ble_midi"><a class="header" href="#start_ble_midi"><code>start_ble_midi()</code></a></h4>
+<pre><code class="language-cpp">bool start_ble_midi();
+</code></pre>
+<p>Starts the MIDI port. Call this function after <code>start()</code>.</p>
+<p><strong>Returns:</strong> <code>false</code> when the MIDI port could not start.</p>
+<h4 id="send_ble_midi"><a class="header" href="#send_ble_midi"><code>send_ble_midi()</code></a></h4>
+<pre><code class="language-cpp">bool send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2 = 0);
+</code></pre>
+<p>Sends a MIDI message to the connected devices.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>type</code>: Type of the message, for example <code>PuaraAPI::MIDI_NOTE_ON</code> or <code>PuaraAPI::MIDI_CONTROL_CHANGE</code>.</li>
+<li><code>channel</code>: MIDI channel, from 1 to 16.</li>
+<li><code>data1</code>, <code>data2</code>: Data of the message, from 0 to 127.</li>
+</ul>
+<p><strong>Returns:</strong> <code>false</code> when no device receives the message.</p>
+<h4 id="set_ble_midi_handler"><a class="header" href="#set_ble_midi_handler"><code>set_ble_midi_handler()</code></a></h4>
+<pre><code class="language-cpp">void set_ble_midi_handler(std::function&lt;void(const PuaraAPI::MidiMessage&amp;)&gt;);
+</code></pre>
+<p>Gives the function that receives the MIDI messages. Call it once, before <code>start_ble_midi()</code>.</p>
+<h4 id="start_ble_serial"><a class="header" href="#start_ble_serial"><code>start_ble_serial()</code></a></h4>
+<pre><code class="language-cpp">bool start_ble_serial(int passkey);
+</code></pre>
+<p>Starts the serial port over Bluetooth, which carries the same messages as the USB serial port. Call this function after <code>start()</code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>passkey</code>: Number from 0 to 999999 that a computer needs to pair with the device.</li>
+</ul>
+<p><strong>Returns:</strong> <code>false</code> when the serial port could not start.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="usb_control.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="updates.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -411,7 +491,7 @@ puara.write_settings_json();
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="usb_control.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="updates.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

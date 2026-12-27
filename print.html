@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
+            window.path_to_searchindex_js = "searchindex-12d3efc0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-0a0a7514.js"></script>
+        <script src="toc-83fb3b4b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -204,6 +204,8 @@
 <li><a href="#configuration-and-settings-1">Configuration and Settings</a> - Defaults, saved values and NVS partitions</li>
 <li><a href="#web-server-1">Web Server</a> - Integrated web server for device configuration</li>
 <li><a href="#wifi-considerations">WiFi</a> - WiFi connection management</li>
+<li><a href="#esp-now-1">ESP-NOW</a> - Data between ESP32 boards without a router</li>
+<li><a href="#bluetooth-1">Bluetooth</a> - MIDI and OSC messages over Bluetooth</li>
 <li><a href="#serial-and-debug-logging">Serial and Debug Logging</a> - Serial communication and debug output</li>
 <li><a href="#mdns">mDNS</a> - Local network device discovery</li>
 </ul>
@@ -225,11 +227,12 @@
 <p><strong>Open a puara template in Arduino IDE</strong>: Open Arduino IDE, go to File/Examples/puara-module/ and select the template of your choice.</p>
 </li>
 <li>
-<p><strong>Configure the board</strong>: Ensure the <code>board</code> and <code>port</code> variables in the IDE match your board.</p>
+<p><strong>Configure the board</strong>: Ensure the <code>board</code> and <code>port</code> variables in the IDE match your board. The sketch stays the same for every board (see <a href="#one-sketch-on-several-boards">One Sketch on Several Boards</a>).</p>
 </li>
 <li>
 <p><strong>Check the partition table and the partition scheme</strong>: The examples include a <code>partitions.csv</code> file with the partition table of our templates, and the Arduino IDE gives this file precedence over the <strong>Tools/Partition Scheme</strong> menu. Keep this file in the sketch folder (see <a href="#nvs-partitions">Configuration and Settings</a>).</p>
-<p>However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example <code>ble-advertising</code>) stops with the error <code>Sketch too big</code>. Select <strong>Tools/Partition Scheme/Minimal SPIFFS</strong> or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB).</p>
+<p>However, the IDE still compares the size of the sketch with the limit of the scheme selected in the menu. The default scheme of many boards allows 1.25 MB, and a larger sketch (for example <code>ble-advertising</code>) stops with the error <code>Sketch too big</code>. Select <strong>Tools/Partition Scheme/Minimal SPIFFS</strong> or another option with a larger application. Some boards do not have this option (for example the XIAO ESP32-S3, whose default scheme already allows more than 3 MB). <a href="#firmware-size">Firmware Size</a> explains how to keep a sketch small.</p>
+<p>The partition table of the examples holds a firmware of up to 2.03 MB. When the scheme of the menu has a larger limit, the IDE also accepts a larger sketch, and the device then cannot start it.</p>
 </li>
 <li>
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>
@@ -436,7 +439,7 @@ All examples are identical to the PlatformIO templates available in <a href="htt
 
 <ol start="4">
 <li>
-<p><strong>Configure the board</strong>: Ensure the <code>board</code> variable in the <code>platformio.ini</code> file matches your board’s name. If needed you can find valid board IDs in <a href="https://docs.platformio.org/en/latest/boards/index.html#boards">Boards</a> catalog, <a href="https://registry.platformio.org/search?t=platform">Boards Explorer</a> or by using the <a href="https://docs.platformio.org/en/latest/core/userguide/cmd_boards.html#cmd-boards">pio boards</a> terminal command.</p>
+<p><strong>Configure the board</strong>: Ensure the <code>board</code> variable in the <code>platformio.ini</code> file matches your board’s name. If needed you can find valid board IDs in <a href="https://docs.platformio.org/en/latest/boards/index.html#boards">Boards</a> catalog, <a href="https://registry.platformio.org/search?t=platform">Boards Explorer</a> or by using the <a href="https://docs.platformio.org/en/latest/core/userguide/cmd_boards.html#cmd-boards">pio boards</a> terminal command. The sketch stays the same for every board (see <a href="#one-sketch-on-several-boards">One Sketch on Several Boards</a>).</p>
 </li>
 <li>
 <p><strong>Edit the template</strong>: You are now ready to edit the template according to your board/needs.</p>
@@ -601,6 +604,66 @@ Each example keeps its default configuration and settings in <code>src/puara_def
 <li>Shows how to use the Puara framework with advanced mapping scenarios</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="one-sketch-on-several-boards"><a class="header" href="#one-sketch-on-several-boards">One Sketch on Several Boards</a></h1>
+<p>The same sketch works on every chip that puara-module supports (ESP32, ESP32-S2, ESP32-S3, ESP32-C3, and ESP32-C6). The chips have different processors, so each one needs its own build of this sketch. A firmware file built for an ESP32-S3 does not start on an ESP32-S2.</p>
+<hr>
+<h2 id="what-you-change"><a class="header" href="#what-you-change">What You Change</a></h2>
+<ol>
+<li><strong>The board</strong>: In PlatformIO, change the line <code>board</code> of <code>platformio.ini</code>. In the Arduino IDE, select the board in the menu <strong>Tools/Board</strong>.</li>
+<li><strong>The pins</strong>: The numbers of the pins depend on the board, so check the ones that your sketch uses for the sensors.</li>
+<li><strong>The serial port</strong>: On a board whose USB connector goes directly to the ESP32-S3, the ESP32-C3, or the ESP32-C6 (the Seeed Studio XIAO boards, for example), use <code>puara.start(PuaraAPI::JTAG_MONITOR)</code> to control the device over USB (see <a href="#monitor-types">Monitor Types</a>).</li>
+<li><strong>One build flag</strong>: <code>platformio.ini</code> contains <code>-mfix-esp32-psram-cache-issue</code> in our templates. Remove it for the ESP32-C3 and the ESP32-C6, because their compiler does not know it.</li>
+</ol>
+<hr>
+<h2 id="what-adapts-by-itself"><a class="header" href="#what-adapts-by-itself">What Adapts by Itself</a></h2>
+<p>The module checks the chip during the build, and leaves out what the chip does not have. The functions still exist, so the sketch needs no change. They print the reason in the serial monitor and return <code>false</code>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>ESP32</th><th>ESP32-S2</th><th>ESP32-S3</th><th>ESP32-C3</th><th>ESP32-C6</th></tr>
+</thead>
+<tbody>
+<tr><td>WiFi, web pages, settings, and OSC</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><a href="#esp-now-1">ESP-NOW</a></td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><a href="#bluetooth-1">MIDI and serial over Bluetooth</a></td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>JTAG_MONITOR</code></td><td>no</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+</tbody>
+</table>
+</div>
+<p>The template <code>USB-MIDI</code> is an exception, because it uses the USB library of the Arduino core. It builds for the ESP32-S3 and the ESP32-S2, which have the necessary USB port, and stops with an error on the other chips.</p>
+<hr>
+<h2 id="several-boards-in-one-platformio-project"><a class="header" href="#several-boards-in-one-platformio-project">Several Boards in one PlatformIO Project</a></h2>
+<p>A project can contain one environment for each board. The following <code>platformio.ini</code> builds the template <code>BLE-MIDI</code> for three boards. The sketch is the same, and the ESP32-S2 runs it without Bluetooth:</p>
+<pre><code class="language-ini">[common]
+platform = https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip
+framework = arduino
+lib_deps =
+    https://github.com/Puara/puara-module.git
+    h2zero/NimBLE-Arduino@2.6.1
+extra_scripts = pre:skip_bluetooth.py
+board_build.partitions = partitions.csv
+monitor_speed = 115200
+build_flags = -std=gnu++2a
+build_unflags = -std=c++11 -std=c++14 -std=c++17 -std=gnu++11 -std=gnu++14 -std=gnu++17
+
+[env:tinypico]
+extends = common
+board = tinypico
+
+[env:s2]
+extends = common
+board = esp32-s2-saola-1
+
+[env:s3]
+extends = common
+board = seeed_xiao_esp32s3
+</code></pre>
+<p>The first command builds the firmware for the three boards. The second one uploads it to the ESP32-S3:</p>
+<pre><code>pio run
+pio run -e s3 -t upload
+</code></pre>
+<p>Each device keeps its own saved values. Give another <code>id</code> to each of them on its web page, so that they have different names on the network and with Bluetooth.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="browser-pages"><a class="header" href="#browser-pages">Browser Pages</a></h1>
 <p>This document explains the browser-accessible pages available for configuring, scanning, and managing settings on your device. For technical details on the web server itself, see <a href="#web-server-1">Web Server</a>.</p>
 <p>The pages follow the light or dark appearance of the operating system, and they adapt to phone screens.</p>
@@ -708,10 +771,13 @@ float my_float = puara.getVarNumber("variable_name");
 <h3 id="example-osc-settings"><a class="header" href="#example-osc-settings">Example: OSC Settings</a></h3>
 <p>For projects using OSC communication, the settings page can be used to configure IP addresses and ports:</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="media/browser_settings_osc.png" alt="OSC Settings Page"><span class="img-wrapper"><img src="media/browser_settings_osc.png" alt="OSC Settings Page"></span></label></p>
+<hr>
+<h2 id="update-page"><a class="header" href="#update-page">Update Page</a></h2>
+<p>The <strong>Update Page</strong> (<code>/update.html</code>) sends a new firmware to the device. The config page shows the <strong>Update the firmware</strong> button when the sketch allows the updates (see <a href="#updates-over-the-network">Updates over the Network</a>).</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="control-over-usb"><a class="header" href="#control-over-usb">Control over USB</a></h1>
 <p>A computer can control a Puara device through its USB cable, with OSC messages on the serial port. The messages give access to everything that the <a href="#browser-pages">Browser Pages</a> show and change: the identity of the device, its network, its settings, the network scan, and the reboot. They work without WiFi, so they are also the way to repair the network configuration of a device that you cannot reach with a browser.</p>
-<p>You can type the messages in a serial monitor, or send them from a program.</p>
+<p>You can type the messages in a serial monitor, or send them from a program. A device can also receive them without a cable (see <a href="#serial-port">Bluetooth</a>).</p>
 <hr>
 <h2 id="find-the-serial-port"><a class="header" href="#find-the-serial-port">Find the Serial Port</a></h2>
 <p>Connect the device with a USB cable that carries data (some cables only charge). The computer gives a name to its serial port. To identify it, list the ports, disconnect the device, list them again, and look for the one that disappeared.</p>
@@ -843,7 +909,7 @@ $port.Close()
 <tr><td><code>/settings/&lt;name&gt;</code></td><td>none</td><td>the current value</td></tr>
 <tr><td><code>/settings/&lt;name&gt;</code></td><td>the new value</td><td>the new value</td></tr>
 <tr><td><code>/writesettings</code></td><td>none</td><td><code>/writesettings</code></td></tr>
-<tr><td><code>/scan</code></td><td>none</td><td><code>/scan/network</code> with the SSID, the RSSI in dBm, and the channel of each network, then <code>/scan</code> with their number</td></tr>
+<tr><td><code>/scan</code></td><td>none</td><td><code>/scan/network</code> with the SSID, the RSSI in dBm, and the channel of each network, then <code>/scan</code> with their number. A device that keeps the WiFi off replies with an error</td></tr>
 <tr><td><code>/factoryreset</code></td><td>none</td><td><code>/factoryreset</code>, then the device restarts after 3 seconds</td></tr>
 <tr><td><code>/reboot</code></td><td>none</td><td><code>/reboot</code>, then the device restarts after 3 seconds</td></tr>
 </tbody>
@@ -861,8 +927,8 @@ $port.Close()
 <tbody>
 <tr><td><code>name</code></td><td>Name of the device in the addresses</td></tr>
 <tr><td><code>id</code>, <code>author</code>, <code>institution</code></td><td>Identity of the device</td></tr>
-<tr><td><code>connected</code></td><td>1 when the device joined the external network at boot, and 0 otherwise</td></tr>
-<tr><td><code>currentSSID</code></td><td>Network that the device joined at boot</td></tr>
+<tr><td><code>connected</code></td><td>1 while the device is connected to the external network, and 0 otherwise</td></tr>
+<tr><td><code>currentSSID</code></td><td>External network of the device, empty while it is not connected</td></tr>
 <tr><td><code>savedSSID</code></td><td>Network of the configuration (<code>wifiSSID</code>)</td></tr>
 <tr><td><code>staIP</code>, <code>staMAC</code></td><td>Addresses on the external network</td></tr>
 <tr><td><code>apIP</code>, <code>apMAC</code></td><td>Addresses on the network of the device</td></tr>
@@ -964,7 +1030,7 @@ send(port, f"/{name}/writesettings")
 </ul>
 <hr>
 <h2 id="tools-written-for-earlier-versions"><a class="header" href="#tools-written-for-earlier-versions">Tools Written for Earlier Versions</a></h2>
-<p>puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them (for example <a href="https://github.com/Puara/puara-serial-manager">puara-serial-manager</a>) need an update before they can control a device with version 2.0.0.</p>
+<p>puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them need an update before they can control a device with version 2.0.0. The current version of <a href="https://github.com/Puara/puara-serial-manager">puara-serial-manager</a> sends the new messages, and its <a href="https://github.com/Puara/puara-serial-manager/releases/tag/0.1">release 0.1</a> works with puara-module 0.3 and earlier.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -979,6 +1045,87 @@ send(port, f"/{name}/writesettings")
 </tbody>
 </table>
 </div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="updates-over-the-network"><a class="header" href="#updates-over-the-network">Updates over the Network</a></h1>
+<p>A device can receive a new firmware from a web browser, without a USB cable. These updates are also called OTA (Over the Air). They are off by default, because someone who can send a firmware controls the whole device.</p>
+<hr>
+<h2 id="prepare-the-device"><a class="header" href="#prepare-the-device">Prepare the Device</a></h2>
+<p>The first upload needs a USB cable, because the firmware on the device has to contain the code that receives the updates. Do these steps once for each device:</p>
+<ol>
+<li>
+<p><strong>Allow the updates in the sketch.</strong> Call <code>allow_web_updates()</code> before <code>start()</code>:</p>
+<pre><code class="language-cpp">puara.allow_web_updates();
+puara.start();
+</code></pre>
+</li>
+<li>
+<p><strong>Use a partition table with two partitions for the firmware.</strong> The <code>partitions.csv</code> file of our templates has them. In the Arduino IDE, copy this file into the folder of the sketch. A sketch without this file uses the menu <strong>Tools/Partition Scheme</strong>, where the schemes with “No OTA” in their name have only one partition for the firmware. The <code>filesystem</code> template has only one partition for the firmware, so it cannot receive updates over the network.</p>
+</li>
+<li>
+<p><strong>Upload the firmware over USB.</strong> This upload also writes the partition table.</p>
+</li>
+<li>
+<p><strong>Choose your own access point password.</strong> Open the <a href="#config-page">config page</a>, type a new Puara Password, save it, and reboot the device. The default passwords of puara-module and of our templates are public, so the device refuses updates while it uses one of them.</p>
+</li>
+</ol>
+<p>Keep the call to <code>allow_web_updates()</code> in the next versions of the sketch. A firmware without this call has no update page, and the device then needs a USB cable for the following update.</p>
+<hr>
+<h2 id="find-the-firmware-file"><a class="header" href="#find-the-firmware-file">Find the Firmware File</a></h2>
+<p>The update needs the file of the application only:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tool</th><th>How to create the file</th><th>File</th></tr>
+</thead>
+<tbody>
+<tr><td>PlatformIO</td><td>Build</td><td><code>.pio/build/&lt;environment&gt;/firmware.bin</code></td></tr>
+<tr><td>Arduino IDE</td><td><strong>Sketch/Export Compiled Binary</strong></td><td><code>build/&lt;board&gt;/&lt;sketch&gt;.ino.bin</code>, in the folder of the sketch</td></tr>
+</tbody>
+</table>
+</div>
+<p>The other files of these folders (with <code>bootloader</code>, <code>partitions</code>, <code>factory</code>, or <code>merged</code> in their name) are for uploads over USB, and the device refuses them.</p>
+<p>Build the firmware for the chip of the device. A firmware for an ESP32-S3 does not run on an ESP32-S2 (see <a href="#one-sketch-on-several-boards">One Sketch on Several Boards</a>), and the device refuses a firmware for another chip.</p>
+<hr>
+<h2 id="update-the-device"><a class="header" href="#update-the-device">Update the Device</a></h2>
+<ol>
+<li>Connect the computer to the same network as the device, or to the access point of the device.</li>
+<li>Open the config page, and click <strong>Update the firmware</strong>. You can also open <code>/update.html</code> directly, for example <code>http://192.168.4.1/update.html</code> on the access point of the device. The browser asks for the access point password, and any user name works.</li>
+<li>Choose the file, and click <strong>Update</strong>.</li>
+<li>Wait until the page says that the update is finished. The device needs about 30 seconds after the end of the transfer.</li>
+</ol>
+<p>The configuration and the settings stay on the device. The sketch continues to run during the transfer, although it can pause for short moments while the device writes to the flash. The other web pages do not answer until the transfer ends.</p>
+<p>The device can use another address or another network after the restart. In this case, the page cannot find the device. Connect the computer to the network of the device, and load the update page again. The <strong>Firmware ID</strong> of the page shows which firmware the device runs. When you choose a file, the page also shows the ID of this file.</p>
+<hr>
+<h2 id="when-an-update-fails"><a class="header" href="#when-an-update-fails">When an Update Fails</a></h2>
+<p>The device writes the new firmware next to the current one, so an interrupted transfer or a damaged file does not change the firmware that runs.</p>
+<p>After the restart, the device accepts the new firmware when <code>start()</code> ends and the sketch then runs for 10 seconds. When the device restarts before this moment (for example after a crash in <code>setup()</code>), it returns to the previous firmware. If the new firmware freezes, turn the device off and on again to return to the previous one.</p>
+<p>This protection has three limits:</p>
+<ul>
+<li>A firmware that runs, but that cannot connect to your network, counts as a good firmware. The device then opens its access point, where the update page also works.</li>
+<li>A device that loses its power or enters deep sleep in the first 10 seconds returns to its previous firmware. A sketch that sleeps earlier can accept the firmware with <code>esp_ota_mark_app_valid_cancel_rollback()</code> (from <code>esp_ota_ops.h</code>) before it sleeps.</li>
+<li>A sketch that never calls <code>start()</code> never accepts the firmware.</li>
+</ul>
+<p><strong>Recovery over USB</strong>: a USB upload always works, and it replaces the firmware that the device runs. It keeps the configuration and the settings.</p>
+<hr>
+<h2 id="update-from-the-command-line"><a class="header" href="#update-from-the-command-line">Update from the Command Line</a></h2>
+<p>The device accepts the same request from <code>curl</code>. Replace the password and the address:</p>
+<pre><code class="language-bash">curl --fail-with-body -u "puara:YOUR_PASSWORD" -H "X-Puara-Update: 1" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @firmware.bin http://192.168.4.1/update.html
+</code></pre>
+<p>The answer is the name of the partition of the new firmware (<code>app0</code> or <code>app1</code>), or the reason of the refusal. The <code>X-Puara-Update</code> header is mandatory. It stops the pages of other sites from sending a firmware through your browser.</p>
+<p>With these lines in <code>platformio.ini</code>, the <strong>Upload</strong> button of PlatformIO uses the network. The password is then in the project, so keep this file private, or read the password from an environment variable as in this example:</p>
+<pre><code class="language-ini">upload_protocol = custom
+upload_command = curl --fail-with-body -u "puara:${sysenv.PUARA_PASSWORD}" -H "X-Puara-Update: 1" -H "Content-Type: application/octet-stream" --data-binary @$SOURCE http://192.168.4.1/update.html
+</code></pre>
+<hr>
+<h2 id="security"><a class="header" href="#security">Security</a></h2>
+<ul>
+<li><strong>Password</strong>: <code>allow_web_updates()</code> protects every web page with the access point password, as <a href="#password-protection"><code>require_web_password()</code></a> does. Without this protection, anyone on the network could change the password and then send a firmware.</li>
+<li><strong>Default password</strong>: While a device uses a default password, it refuses updates. However, someone on the same network who knows this password can still open the pages and change it. Choose your own password before you connect the device to a shared network.</li>
+<li><strong>No encryption</strong>: The web server uses HTTP. Someone who can capture the traffic of the network can read the password. Update the device on a network that you trust, or on its own access point.</li>
+<li><strong>No signature</strong>: The device checks that the file is complete and that it is for its chip. It does not check who built the firmware.</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="puara-api-documentation"><a class="header" href="#puara-api-documentation">Puara API Documentation</a></h1>
 <p>The <code>Puara</code> object is the main entry point for using the <code>puara-module</code> library. It provides a simple interface for managing the different modules of the library, including WiFi, the web server, the configuration and the settings, and more.</p>
@@ -1003,6 +1150,7 @@ Puara puara;
 <li>mDNS service</li>
 <li>WiFi network scanning</li>
 </ul>
+<p>A sketch can start without the WiFi, the web server, mDNS, and the scan (see <a href="#use_wifi"><code>use_wifi()</code></a>).</p>
 <h2 id="public-methods"><a class="header" href="#public-methods">Public Methods</a></h2>
 <h3 id="initialization--core"><a class="header" href="#initialization--core">Initialization &amp; Core</a></h3>
 <h4 id="start"><a class="header" href="#start"><code>start()</code></a></h4>
@@ -1014,7 +1162,7 @@ Puara puara;
 <li><code>monitor</code>: Specifies the serial monitor type. Options are:
 <ul>
 <li><code>PuaraAPI::UART_MONITOR</code> (default) - Standard UART serial monitor</li>
-<li><code>PuaraAPI::JTAG_MONITOR</code> - JTAG-based debugging monitor</li>
+<li><code>PuaraAPI::JTAG_MONITOR</code> - USB Serial JTAG port, which the ESP32 and the ESP32-S2 do not have (see <a href="#monitor-types">Monitor Types</a>)</li>
 <li><code>PuaraAPI::USB_MONITOR</code> - USB serial monitor (not currently functional)</li>
 </ul>
 </li>
@@ -1038,6 +1186,14 @@ Puara puara;
 <p><strong>Parameters:</strong></p>
 <ul>
 <li><code>required</code>: <code>true</code> (default) protects the pages, and <code>false</code> opens them to everyone on the network.</li>
+</ul>
+<h4 id="allow_web_updates"><a class="header" href="#allow_web_updates"><code>allow_web_updates()</code></a></h4>
+<pre><code class="language-cpp">void allow_web_updates(bool allow = true);
+</code></pre>
+<p>Adds the page <code>/update.html</code>, which receives a new firmware from a browser. The updates are off by default. When they are on, every web page asks for the access point password, even without <code>require_web_password()</code>. The device refuses updates while this password is a public default, or when the partition table has only one partition for the firmware. Call this function before <code>start()</code> (see <a href="#updates-over-the-network">Updates over the Network</a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>allow</code>: <code>true</code> (default) allows the updates, and <code>false</code> turns them off.</li>
 </ul>
 <hr>
 <h3 id="device-information"><a class="header" href="#device-information">Device Information</a></h3>
@@ -1109,10 +1265,15 @@ void set_default_settings_json(std::string_view json);
 </code></pre>
 <p>Starts listening for OSC messages on the serial port. This allows configuration and control from a serial monitor or from a program (see <a href="#control-over-usb">Control over USB</a>).</p>
 <p><strong>Returns:</strong> <code>true</code> if serial listening was successfully started, <code>false</code> otherwise.</p>
+<h4 id="send_serial_osc"><a class="header" href="#send_serial_osc"><code>send_serial_osc()</code></a></h4>
+<pre><code class="language-cpp">bool send_serial_osc(const void* packet, std::size_t size);
+</code></pre>
+<p>Sends an OSC packet to the computer on the serial port, in the same frames as the replies of the module (see <a href="#frame-format">Frame format</a>). A computer on the <a href="#bluetooth-1">Bluetooth</a> serial port receives it too.</p>
+<p><strong>Returns:</strong> <code>false</code> when the data is not an OSC packet.</p>
 <h4 id="send_serial_data"><a class="header" href="#send_serial_data"><code>send_serial_data()</code></a></h4>
 <pre><code class="language-cpp">void send_serial_data(std::string data);
 </code></pre>
-<p>Sends data through the serial interface.</p>
+<p>Sends data through the serial interface, and through the <a href="#bluetooth-1">Bluetooth</a> serial port when a computer uses it.</p>
 <p><strong>Parameters:</strong></p>
 <ul>
 <li><code>data</code>: The string data to send.</li>
@@ -1130,6 +1291,14 @@ void set_default_settings_json(std::string_view json);
 </ul>
 <hr>
 <h3 id="wifi-management"><a class="header" href="#wifi-management">WiFi Management</a></h3>
+<h4 id="use_wifi"><a class="header" href="#use_wifi"><code>use_wifi()</code></a></h4>
+<pre><code class="language-cpp">void use_wifi(bool use = true);
+</code></pre>
+<p>Chooses if <code>start()</code> starts the WiFi, the web server, and mDNS. The WiFi is on by default. Call this function before <code>start()</code> (see <a href="#devices-without-wifi">Devices without WiFi</a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>use</code>: <code>false</code> keeps the WiFi off, and <code>true</code> (default) starts it.</li>
+</ul>
 <h4 id="start_wifi"><a class="header" href="#start_wifi"><code>start_wifi()</code></a></h4>
 <pre><code class="language-cpp">void start_wifi();
 </code></pre>
@@ -1198,6 +1367,64 @@ puara.write_settings_json();
 <li><code>varName</code>: The name of the setting to remove.</li>
 </ul>
 <p><strong>Returns:</strong> <code>true</code> if the setting existed, <code>false</code> otherwise.</p>
+<hr>
+<h3 id="esp-now"><a class="header" href="#esp-now">ESP-NOW</a></h3>
+<p>See <a href="#esp-now-1">ESP-NOW</a> for the channels, the limits, and examples.</p>
+<h4 id="start_espnow"><a class="header" href="#start_espnow"><code>start_espnow()</code></a></h4>
+<pre><code class="language-cpp">bool start_espnow(int channel = 6);
+</code></pre>
+<p>Starts ESP-NOW. Call this function after <code>start()</code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>channel</code>: Channel of the radio when the WiFi is off. When the WiFi is on, ESP-NOW uses the channel of the WiFi.</li>
+</ul>
+<p><strong>Returns:</strong> <code>false</code> when ESP-NOW could not start.</p>
+<h4 id="send_espnow"><a class="header" href="#send_espnow"><code>send_espnow()</code></a></h4>
+<pre><code class="language-cpp">bool send_espnow(const void* data, std::size_t size, const std::string&amp; address = "");
+</code></pre>
+<p>Sends a packet to every device, or to the device with this address, and waits for the radio.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>data</code>, <code>size</code>: Data of the packet, up to 250 bytes.</li>
+<li><code>address</code>: Address of the other device, for example <code>"24:0a:c4:00:00:01"</code>.</li>
+</ul>
+<p><strong>Returns:</strong> With an address, <code>true</code> when the other device received the packet. Without an address, <code>true</code> when the radio sent the packet.</p>
+<h4 id="set_espnow_handler"><a class="header" href="#set_espnow_handler"><code>set_espnow_handler()</code></a></h4>
+<pre><code class="language-cpp">void set_espnow_handler(std::function&lt;void(const PuaraAPI::EspNowPacket&amp;)&gt;);
+</code></pre>
+<p>Gives the function that receives the packets. Call it once.</p>
+<hr>
+<h3 id="bluetooth"><a class="header" href="#bluetooth">Bluetooth</a></h3>
+<p>See <a href="#bluetooth-1">Bluetooth</a> for the setup of a project, the limits, and examples. These functions need the library NimBLE-Arduino and the file <code>puara_bluetooth.h</code>. On a chip without Bluetooth, they do nothing and return <code>false</code>.</p>
+<h4 id="start_ble_midi"><a class="header" href="#start_ble_midi"><code>start_ble_midi()</code></a></h4>
+<pre><code class="language-cpp">bool start_ble_midi();
+</code></pre>
+<p>Starts the MIDI port. Call this function after <code>start()</code>.</p>
+<p><strong>Returns:</strong> <code>false</code> when the MIDI port could not start.</p>
+<h4 id="send_ble_midi"><a class="header" href="#send_ble_midi"><code>send_ble_midi()</code></a></h4>
+<pre><code class="language-cpp">bool send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2 = 0);
+</code></pre>
+<p>Sends a MIDI message to the connected devices.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>type</code>: Type of the message, for example <code>PuaraAPI::MIDI_NOTE_ON</code> or <code>PuaraAPI::MIDI_CONTROL_CHANGE</code>.</li>
+<li><code>channel</code>: MIDI channel, from 1 to 16.</li>
+<li><code>data1</code>, <code>data2</code>: Data of the message, from 0 to 127.</li>
+</ul>
+<p><strong>Returns:</strong> <code>false</code> when no device receives the message.</p>
+<h4 id="set_ble_midi_handler"><a class="header" href="#set_ble_midi_handler"><code>set_ble_midi_handler()</code></a></h4>
+<pre><code class="language-cpp">void set_ble_midi_handler(std::function&lt;void(const PuaraAPI::MidiMessage&amp;)&gt;);
+</code></pre>
+<p>Gives the function that receives the MIDI messages. Call it once, before <code>start_ble_midi()</code>.</p>
+<h4 id="start_ble_serial"><a class="header" href="#start_ble_serial"><code>start_ble_serial()</code></a></h4>
+<pre><code class="language-cpp">bool start_ble_serial(int passkey);
+</code></pre>
+<p>Starts the serial port over Bluetooth, which carries the same messages as the USB serial port. Call this function after <code>start()</code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>passkey</code>: Number from 0 to 999999 that a computer needs to pair with the device.</li>
+</ul>
+<p><strong>Returns:</strong> <code>false</code> when the serial port could not start.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="configuration-and-settings-1"><a class="header" href="#configuration-and-settings-1">Configuration and Settings</a></h1>
 <p>A Puara device keeps two JSON documents:</p>
@@ -1257,7 +1484,7 @@ void setup() {
 </ul>
 <hr>
 <h2 id="nvs-partitions"><a class="header" href="#nvs-partitions">NVS Partitions</a></h2>
-<p>The partition table of our templates (<code>partitions.csv</code> in the folder of each template) has a 64 KB NVS partition labelled <code>puara</code> for the saved values. When the partition table has no <code>puara</code> partition (for example the schemes of the <strong>Tools/Partition Scheme</strong> menu of the Arduino IDE), the device saves in the default <code>nvs</code> partition, which the WiFi driver also uses. The serial monitor shows the partition at boot (<code>NVS: saving in the "puara" partition</code>). The Arduino IDE gives a <code>partitions.csv</code> file in the sketch folder precedence over the Partition Scheme menu, so the same file serves PlatformIO and the Arduino IDE. The IDE still takes the size limit of the sketch from the menu (see step 5 of <a href="#how-to-use">Puara Module for Arduino</a>).</p>
+<p>The partition table of our templates (<code>partitions.csv</code> in the folder of each template) has a 64 KB NVS partition labelled <code>puara</code> for the saved values, and two partitions for the firmware (see <a href="#space-for-updates-over-the-network">Firmware Size</a>). When the partition table has no <code>puara</code> partition (for example the schemes of the <strong>Tools/Partition Scheme</strong> menu of the Arduino IDE), the device saves in the default <code>nvs</code> partition, which the WiFi driver also uses. The serial monitor shows the partition at boot (<code>NVS: saving in the "puara" partition</code>). The Arduino IDE gives a <code>partitions.csv</code> file in the sketch folder precedence over the Partition Scheme menu, so the same file serves PlatformIO and the Arduino IDE. The IDE still takes the size limit of the sketch from the menu (see step 5 of <a href="#how-to-use">Puara Module for Arduino</a>).</p>
 <p>NVS keeps the previous copy of a document until the new one is written, and the WiFi driver uses part of the default partition. On a TinyPico, we measured the largest settings document that the device can save again and again:</p>
 <div class="table-wrapper">
 <table>
@@ -1308,6 +1535,7 @@ puara.stop_webserver();
 <pre><code class="language-cpp">puara.require_web_password();
 puara.start();
 </code></pre>
+<p>A sketch that calls <code>allow_web_updates()</code> always has this protection (see <a href="#security">Updates over the Network</a>).</p>
 <p>The browser then asks for a user name and a password. Type the access point password, with any user name. Requests without the right password receive the error <code>401 Unauthorized</code>, and the device does not apply their changes.</p>
 <ul>
 <li><strong>Changing the password</strong>: Save a new Puara Password on the <a href="#config-page">config page</a>, then reboot the device. The access point and the pages use the new password after the reboot.</li>
@@ -1328,7 +1556,7 @@ puara.start();
 <tr><td><code>index.html</code></td><td>The main page of the web interface where users can configure WiFi SSID and device settings.</td></tr>
 <tr><td><code>scan.html</code></td><td>Displays available WiFi networks for connection.</td></tr>
 <tr><td><code>settings.html</code></td><td>Allows users to configure custom variable values for the device.</td></tr>
-<tr><td><code>update.html</code></td><td>Reserved for future Over-The-Air (OTA) update functionality.</td></tr>
+<tr><td><code>update.html</code></td><td>Receives a new firmware (see <a href="#updates-over-the-network">Updates over the Network</a>). The device serves it only when the sketch calls <code>puara.allow_web_updates()</code>.</td></tr>
 <tr><td><code>reboot.html</code></td><td>Confirmation page displayed when the device is rebooting.</td></tr>
 <tr><td><code>saved.html</code></td><td>Confirmation page displayed after settings are saved. This triggers the callback registered via <code>puara.set_settings_changed_handler()</code>.</td></tr>
 </tbody>
@@ -1400,6 +1628,35 @@ puara.start();
 </ul>
 <p>To deactivate STA, leave useless connection information (SSID, PSK) in the configuration (see <a href="#configuration-and-settings-1">Configuration and Settings</a>).
 To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the configuration, or untick the access point option on the config page of the web server.</p>
+<h3 id="reconnection"><a class="header" href="#reconnection">Reconnection</a></h3>
+<p>When the device loses the external network, or when the network is not available at the start (a router that takes longer to start than the device, for example), the <code>puara-module</code> keeps trying to connect:</p>
+<ul>
+<li>It makes 5 attempts in a row, then one attempt every 10 seconds.</li>
+<li>Each attempt takes a few seconds, and the device network (access point) is slower during this time. If the device has not connected to the external network since its start, it makes no attempt while a computer uses the device network.</li>
+<li>With <code>persistentAP</code> set to <code>0</code>, the device opens its access point when the external network is not available at the start, and closes it after the connection. The access point stays closed when the device loses the network later.</li>
+</ul>
+<p>While the device is not connected, <code>get_StaIsConnected()</code> returns <code>false</code> and <code>staIP()</code> returns an empty string.</p>
+<h3 id="devices-without-wifi"><a class="header" href="#devices-without-wifi">Devices without WiFi</a></h3>
+<p>A device that uses another link (<a href="#esp-now-1">ESP-NOW</a>, <a href="#bluetooth-1">Bluetooth</a>, USB, or serial, for example) can keep the WiFi off. The sketch calls <code>use_wifi(false)</code> before <code>start()</code>:</p>
+<pre><code class="language-cpp">void setup() {
+    puara.set_default_config_json(puara_default_config);
+    puara.set_default_settings_json(puara_default_settings);
+    puara.use_wifi(false);
+    puara.start();
+}
+</code></pre>
+<p>The device keeps its configuration and its settings, and a computer reads and changes them with OSC messages on the serial port (see <a href="#control-over-usb">Control over USB</a>). The external network, the access point, the web pages, and mDNS stay off. Therefore, <code>get_StaIsConnected()</code> returns <code>false</code>, <code>staIP()</code> returns an empty string, and the message <code>/scan</code> replies with an error.</p>
+<p>The sketch can also choose from a saved setting. The next example reads a setting named <code>wifi</code>, and a change of this setting takes effect at the next start of the device:</p>
+<pre><code class="language-cpp">puara.set_default_settings_json(R"({"settings": [{"name": "wifi", "value": 1}]})");
+puara.read_settings_json();
+puara.use_wifi(puara.getVarNumber("wifi") != 0);
+puara.start();
+</code></pre>
+<p>In this case, keep the USB cable of the device at hand, because a device without WiFi has no web page to turn it on again:</p>
+<pre><code>/Puara_001/settings/wifi 1
+/Puara_001/writesettings
+/Puara_001/reboot
+</code></pre>
 <hr>
 <h2 id="public-api-functions"><a class="header" href="#public-api-functions">Public API Functions</a></h2>
 <p>The <code>puara-module</code> exposes the following public API functions for managing WiFi:</p>
@@ -1438,9 +1695,273 @@ To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the co
 <p><strong>Description</strong>: Retrieves the current IP address of the device when connected to an external WiFi network in STA-IP or STA modes.</p>
 </li>
 <li>
-<p><strong>Returns</strong>: The IP address as a string.</p>
+<p><strong>Returns</strong>: The IP address as a string, or an empty string if the device is not connected.</p>
 </li>
 </ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="esp-now-1"><a class="header" href="#esp-now-1">ESP-NOW</a></h1>
+<p>ESP-NOW (the connectionless protocol of Espressif) sends short packets between ESP32 boards without a router and without a WiFi network. It suits instruments that need a short delay, and places where we do not control the network. A computer cannot receive ESP-NOW packets, so a second ESP32 connected with a USB cable receives them and forwards them to the computer. Boards that exchange data only with each other do not need this relay.</p>
+<hr>
+<h2 id="send-packets"><a class="header" href="#send-packets">Send Packets</a></h2>
+<p>Start ESP-NOW after <code>start()</code>:</p>
+<pre><code class="language-cpp">void setup() {
+    puara.use_wifi(false);
+    puara.start();
+    puara.start_espnow();
+}
+
+void loop() {
+    float sensor = analogRead(7);
+    puara.send_espnow(&amp;sensor, sizeof(sensor));
+    delay(10);
+}
+</code></pre>
+<p>A packet holds any data. To forward it to a computer, use OSC packets (see <a href="#forward-osc-to-a-computer">Forward OSC to a Computer</a>).</p>
+<h3 id="one-device-or-every-device"><a class="header" href="#one-device-or-every-device">One device or every device</a></h3>
+<p>Without an address, <code>send_espnow()</code> sends the packet to every device on the same channel. No device confirms it, so a lost packet stays lost. The function returns <code>true</code> when the radio sent the packet.</p>
+<p>With an address, the packet goes to one device. The radio of the other device confirms the packet, and the radio of the sender repeats it when it is lost. The function returns <code>true</code> only when the other device received the packet:</p>
+<pre><code class="language-cpp">const bool received = puara.send_espnow(&amp;sensor, sizeof(sensor), "24:0a:c4:00:00:01");
+</code></pre>
+<p><code>start_espnow()</code> prints the address of the device in the serial monitor, and the message <code>/info/staMAC</code> returns it (see <a href="#control-over-usb">Control over USB</a>).</p>
+<h3 id="time-and-size"><a class="header" href="#time-and-size">Time and size</a></h3>
+<p>The function waits for the radio, because Espressif recommends sending a packet only after the result of the previous one. We measured these times on a TinyPICO:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Packet</th><th>Mean time</th></tr>
+</thead>
+<tbody>
+<tr><td>16 bytes to every device</td><td>2 to 2.5 ms</td></tr>
+<tr><td>250 bytes to every device</td><td>4 to 6 ms</td></tr>
+<tr><td>16 bytes to one device that confirms it</td><td>4 ms</td></tr>
+<tr><td>16 bytes to one device that is off</td><td>60 to 70 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p>A sketch that sends to one device slows down when this device is off. Send to every device when the rate of the loop matters more than the confirmation.</p>
+<p>Keep a packet at 250 bytes or less. Devices with version 2 of ESP-NOW (Arduino core 3.3 and 4.0 have it) also accept packets of up to 1470 bytes, and older ones lose or cut them.</p>
+<hr>
+<h2 id="receive-packets"><a class="header" href="#receive-packets">Receive Packets</a></h2>
+<p>Give a function to <code>set_espnow_handler()</code> before <code>start_espnow()</code>:</p>
+<pre><code class="language-cpp">puara.set_espnow_handler([](const PuaraAPI::EspNowPacket&amp; packet) {
+    if (packet.size == sizeof(float)) {
+        float sensor;
+        memcpy(&amp;sensor, packet.data, sizeof(sensor));
+        Serial.printf("%s %.2f (%d dBm)\n", packet.source.c_str(), sensor, packet.rssi);
+    }
+});
+puara.start_espnow();
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>source</code></td><td>Address of the device that sent the packet</td></tr>
+<tr><td><code>rssi</code></td><td>Strength of the signal, in dBm</td></tr>
+<tr><td><code>data</code>, <code>size</code></td><td>The data. It is valid only during the call, so copy what you need later</td></tr>
+</tbody>
+</table>
+</div>
+<p>The function runs in its own task, one packet at a time. Up to 32 packets wait while the function works. The device loses the packets over this limit, and it reports their number in the serial monitor.</p>
+<blockquote>
+<p>ESP-NOW packets are not encrypted. Any ESP32 on the same channel can read them and send others, so check the size and the content of a packet before you use it.</p>
+</blockquote>
+<hr>
+<h2 id="channel"><a class="header" href="#channel">Channel</a></h2>
+<p>Two devices must use the same channel:</p>
+<ul>
+<li><strong>WiFi off</strong> (<code>use_wifi(false)</code>): the radio uses the channel given to <code>start_espnow()</code>, which is 6 by default.</li>
+<li><strong>WiFi on, connected to a router</strong>: ESP-NOW uses the channel of the router, and ignores the one given to <code>start_espnow()</code>. The router can change its channel at any time.</li>
+<li><strong>WiFi on, not connected</strong>: ESP-NOW uses the channel of the access point of the device (6). However, the device looks for its external network every 10 seconds (see <a href="#reconnection">Reconnection</a>), and it can lose packets during a few seconds each time.</li>
+</ul>
+<p>We recommend keeping the WiFi off on the devices that use ESP-NOW. <code>start_espnow()</code> prints the channel in the serial monitor.</p>
+<hr>
+<h2 id="forward-osc-to-a-computer"><a class="header" href="#forward-osc-to-a-computer">Forward OSC to a Computer</a></h2>
+<p>When the packets are OSC messages or bundles, the receiver can forward them to the serial port with <code>send_serial_osc()</code>:</p>
+<pre><code class="language-cpp">void setup() {
+    puara.use_wifi(false);
+    puara.start();
+    puara.set_espnow_handler([](const PuaraAPI::EspNowPacket&amp; packet) {
+        puara.send_serial_osc(packet.data, packet.size);
+    });
+    puara.start_espnow();
+}
+</code></pre>
+<p>The template <a href="https://github.com/Puara/puara-module-templates/tree/main/ESP-NOW-Receive">ESP-NOW-Receive</a> is a complete relay.</p>
+<p>The computer receives them in the same frames as the replies of the module (SLIP), so every program that can <a href="#send-messages-from-a-program">send messages to a device</a> can also receive this data. The function returns <code>false</code>, and sends nothing, when the data is not an OSC packet.</p>
+<p>The serial port runs at 115200 baud, which carries about 11 kB per second. This is about 270 messages of 40 bytes per second for all the devices together.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="bluetooth-1"><a class="header" href="#bluetooth-1">Bluetooth</a></h1>
+<p>A device can offer two services with Bluetooth Low Energy (BLE):</p>
+<ul>
+<li>a <strong>MIDI port</strong>, which music software on computers, tablets, and phones uses like a MIDI controller,</li>
+<li>a <strong>serial port</strong>, which carries the same OSC messages as the USB cable (see <a href="#control-over-usb">Control over USB</a>).</li>
+</ul>
+<p>Both work with or without WiFi, and a sketch can start both.</p>
+<hr>
+<h2 id="boards"><a class="header" href="#boards">Boards</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Chip</th><th>Bluetooth MIDI and serial</th></tr>
+</thead>
+<tbody>
+<tr><td>ESP32 (TinyPICO, M5StickC), ESP32-S3, ESP32-C3, ESP32-C6</td><td>yes</td></tr>
+<tr><td>ESP32-S2</td><td>no, because the chip has no Bluetooth</td></tr>
+</tbody>
+</table>
+</div>
+<p>The same sketch builds for every board. On a chip without Bluetooth, the functions print this in the serial monitor and return <code>false</code>, and the rest of the sketch works (see <a href="#one-sketch-on-several-boards">One Sketch on Several Boards</a>).</p>
+<hr>
+<h2 id="set-up-a-project"><a class="header" href="#set-up-a-project">Set up a Project</a></h2>
+<p>The functions need the library <a href="https://github.com/h2zero/NimBLE-Arduino">NimBLE-Arduino</a>. Projects that do not use Bluetooth do not need it.</p>
+<p><strong>PlatformIO</strong>: Add the library to <code>lib_deps</code>:</p>
+<pre><code class="language-ini">lib_deps =
+    https://github.com/Puara/puara-module.git
+    h2zero/NimBLE-Arduino@2.6.1
+</code></pre>
+<p>PlatformIO builds every library of this list, and NimBLE-Arduino does not build for the ESP32-S2. Remove the line for this chip, or copy the script <code>skip_bluetooth.py</code> of our templates, which does it automatically.</p>
+<p><strong>Arduino IDE</strong>: Install <strong>NimBLE-Arduino</strong> by h2zero in the Library Manager. Bluetooth adds about 250 KB to a sketch, so select a partition scheme with a large application (for example <strong>Tools/Partition Scheme/Minimal SPIFFS</strong>).</p>
+<p>In both cases, include <code>puara_bluetooth.h</code> in the sketch:</p>
+<pre><code class="language-cpp">#include "Arduino.h"
+#include "puara.h"
+#include "puara_bluetooth.h"
+</code></pre>
+<hr>
+<h2 id="midi"><a class="header" href="#midi">MIDI</a></h2>
+<p>Start the MIDI port after <code>start()</code>, and send messages with <code>send_ble_midi()</code>:</p>
+<pre><code class="language-cpp">void setup() {
+    puara.start();
+    puara.start_ble_midi();
+}
+
+void loop() {
+    int value = analogRead(7) / 32;
+    puara.send_ble_midi(PuaraAPI::MIDI_CONTROL_CHANGE, 1, 74, value);
+    delay(10);
+}
+</code></pre>
+<p>The arguments are the type of the message, the channel (1 to 16), and one or two data values (0 to 127). The function limits the channel and the values to these ranges.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>First value</th><th>Second value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PuaraAPI::MIDI_NOTE_ON</code></td><td>note</td><td>velocity</td></tr>
+<tr><td><code>PuaraAPI::MIDI_NOTE_OFF</code></td><td>note</td><td>velocity</td></tr>
+<tr><td><code>PuaraAPI::MIDI_CONTROL_CHANGE</code></td><td>controller</td><td>value</td></tr>
+<tr><td><code>PuaraAPI::MIDI_PROGRAM_CHANGE</code></td><td>program</td><td>none</td></tr>
+<tr><td><code>PuaraAPI::MIDI_CHANNEL_PRESSURE</code></td><td>pressure</td><td>none</td></tr>
+<tr><td><code>PuaraAPI::MIDI_POLY_PRESSURE</code></td><td>note</td><td>pressure</td></tr>
+<tr><td><code>PuaraAPI::MIDI_PITCH_BEND</code></td><td>lower 7 bits</td><td>upper 7 bits (64 is the centre)</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>send_ble_midi()</code> returns <code>false</code> when no device receives the message.</p>
+<h3 id="receive-messages"><a class="header" href="#receive-messages">Receive messages</a></h3>
+<p>Give a function to <code>set_ble_midi_handler()</code> before <code>start_ble_midi()</code>. It runs in its own task, one message at a time:</p>
+<pre><code class="language-cpp">puara.set_ble_midi_handler([](const PuaraAPI::MidiMessage&amp; message) {
+    if (message.type == PuaraAPI::MIDI_NOTE_ON) {
+        Serial.printf("Note %d, velocity %d, channel %d\n", message.data1, message.data2, message.channel);
+    }
+});
+</code></pre>
+<p>A note on with the velocity 0 arrives as <code>MIDI_NOTE_OFF</code>, because many instruments end a note this way. The device ignores the system messages (clock, start, stop, and SysEx, for example).</p>
+<h3 id="connect-a-computer-a-tablet-or-a-phone"><a class="header" href="#connect-a-computer-a-tablet-or-a-phone">Connect a computer, a tablet, or a phone</a></h3>
+<p>The name of the device is its name in the configuration (<code>Puara_001</code> by default).</p>
+<ul>
+<li>
+<p><strong>macOS</strong>: Open <strong>Audio MIDI Setup</strong>, then the <strong>MIDI Studio</strong> window. Select the Bluetooth button, and connect the device in the list.</p>
+</li>
+<li>
+<p><strong>iPhone and iPad</strong>: Connect the device in the Bluetooth MIDI menu of the music app. The Bluetooth settings of the system do not list MIDI devices.</p>
+</li>
+<li>
+<p><strong>Linux</strong>: Use the following commands in <code>bluetoothctl</code>. The device then appears as a MIDI port of ALSA (<code>aconnect -l</code> lists it). The Bluetooth service of the distribution needs its MIDI option, which Ubuntu includes.</p>
+<pre><code>scan le
+connect &lt;address of Puara_001&gt;
+</code></pre>
+</li>
+<li>
+<p><strong>Windows</strong>: The support depends on the version of Windows and on the music software. See the documentation of <a href="https://microsoft.github.io/MIDI/">Windows MIDI Services</a> and of your software.</p>
+</li>
+</ul>
+<p>We tested the MIDI port with Linux only.</p>
+<blockquote>
+<p>The MIDI port has no password. Any device nearby can connect to it, receive its messages, and send others.</p>
+</blockquote>
+<h3 id="timing"><a class="header" href="#timing">Timing</a></h3>
+<p>Bluetooth sends the messages in groups, one group every 15 ms. We measured these values between a TinyPICO and a computer, at 200 messages per second:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>WiFi on</th><th>WiFi off</th></tr>
+</thead>
+<tbody>
+<tr><td>Usual time between two groups</td><td>15 ms</td><td>15 ms</td></tr>
+<tr><td>Longest time between two groups</td><td>59 ms</td><td>30 ms</td></tr>
+<tr><td>Most messages per second</td><td>about 550</td><td>about 1100</td></tr>
+</tbody>
+</table>
+</div>
+<p>The two radios share the antenna. For an instrument that needs a regular rhythm, keep the WiFi off with <code>use_wifi(false)</code> (see <a href="#devices-without-wifi">Devices without WiFi</a>).</p>
+<hr>
+<h2 id="serial-port"><a class="header" href="#serial-port">Serial Port</a></h2>
+<p>Start the serial port after <code>start()</code>, with a passkey (a number from 0 to 999999):</p>
+<pre><code class="language-cpp">void setup() {
+    puara.start();
+    puara.start_ble_serial(271828);
+}
+</code></pre>
+<p>A connected computer can then use every message of <a href="#messages">Control over USB</a>, as text or as binary OSC in SLIP frames. The replies go to the port that received the request. The data that the sketch sends with <code>send_serial_osc()</code> and <code>send_serial_data()</code> goes to both ports. The debug output of the firmware stays on the USB port.</p>
+<p>This port is the Nordic UART Service, which many Bluetooth apps support. It does not appear in the list of serial ports of the computer (<code>COM3</code> or <code>/dev/ttyUSB0</code>, for example).</p>
+<h3 id="connect-a-computer"><a class="header" href="#connect-a-computer">Connect a computer</a></h3>
+<p>The template <a href="https://github.com/Puara/puara-module-templates/tree/main/BLE-Serial">BLE-Serial</a> includes the Python script <code>bluetooth-to-osc.py</code>. It works on Linux, macOS, and Windows, and it forwards the messages between the device and UDP ports, for Max, Pure Data, SuperCollider, or ossia score.</p>
+<h3 id="passkey"><a class="header" href="#passkey">Passkey</a></h3>
+<p><code>/config</code> and the other messages can read and change the passwords of the device. For this reason, the device ignores a computer that did not pair with the passkey. The computer asks for the passkey at the first connection, then both sides save a key.</p>
+<ul>
+<li>Choose your own passkey, and do not publish it with your sketch. In our template, the passkey is a setting, so you can change it on the web page.</li>
+<li>The passkey has 6 digits, so it stops a person nearby, and a determined attack with special equipment can find it. Do not start the serial port on a device that needs a stronger protection.</li>
+<li>The device remembers 3 computers.</li>
+</ul>
+<p>If a computer that already paired cannot connect, remove the device from its Bluetooth settings and pair it again.</p>
+<h3 id="data-rate"><a class="header" href="#data-rate">Data rate</a></h3>
+<p>We measured 300 messages of 28 bytes per second on both ports at the same time, without a loss. The USB port, which runs at 115200 baud, sets this limit.</p>
+<hr>
+<h2 id="memory"><a class="header" href="#memory">Memory</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Part</th><th>Flash</th><th>RAM</th></tr>
+</thead>
+<tbody>
+<tr><td>MIDI port</td><td>about 250 KB</td><td>47 KB</td></tr>
+<tr><td>Serial port next to the MIDI port</td><td>less than 10 KB</td><td>10 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>These values come from a TinyPICO with the WiFi on. <a href="#firmware-size">Firmware Size</a> shows the size for each chip.</p>
+<hr>
+<h2 id="choose-the-radios-without-a-new-firmware"><a class="header" href="#choose-the-radios-without-a-new-firmware">Choose the Radios without a New Firmware</a></h2>
+<p>A sketch can read a setting before <code>start()</code> and choose its radios with it. The same firmware then works in several situations, and the user changes the setting on the web page or with an OSC message:</p>
+<pre><code class="language-cpp">void setup() {
+    puara.set_default_settings_json(R"({"settings": [
+        {"name": "wifi", "value": 1},
+        {"name": "midi", "value": 1}
+    ]})");
+    puara.read_settings_json();
+
+    puara.use_wifi(puara.getVarNumber("wifi") != 0);
+    puara.start();
+    if (puara.getVarNumber("midi") != 0) {
+        puara.start_ble_midi();
+    }
+}
+</code></pre>
+<p>A new value applies after a restart. With the WiFi off, the device has no web page, so turn it on again with the message <code>/&lt;device name&gt;/settings/wifi 1</code> on a serial port, followed by <code>/&lt;device name&gt;/writesettings</code> and <code>/&lt;device name&gt;/reboot</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="serial-and-debug-logging"><a class="header" href="#serial-and-debug-logging">Serial and Debug Logging</a></h1>
 <p>The <code>puara-module</code> library provides a simple interface for serial communication, allowing you to send data and receive OSC messages via the serial port.</p>
@@ -1486,9 +2007,9 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 <tr><th>Monitor</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>PuaraAPI::UART_MONITOR</code></td><td>Standard UART serial monitor (default).</td></tr>
-<tr><td><code>PuaraAPI::JTAG_MONITOR</code></td><td>JTAG-based debugging monitor.</td></tr>
-<tr><td><code>PuaraAPI::USB_MONITOR</code></td><td>USB serial monitor.</td></tr>
+<tr><td><code>PuaraAPI::UART_MONITOR</code></td><td>UART serial port (default). It works on every chip, and the board needs a USB chip (CP210x or CH9102, for example) to connect it to a computer.</td></tr>
+<tr><td><code>PuaraAPI::JTAG_MONITOR</code></td><td>USB Serial JTAG port of the ESP32-S3, ESP32-C3, and ESP32-C6. The ESP32 and the ESP32-S2 do not have this port.</td></tr>
+<tr><td><code>PuaraAPI::USB_MONITOR</code></td><td>Not implemented yet.</td></tr>
 </tbody>
 </table>
 </div>
@@ -1519,8 +2040,11 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 <tbody>
 <tr><td><code>puara-module</code></td><td>Startup (<code>puara.cpp</code>)</td></tr>
 <tr><td><code>puara-config</code></td><td>Configuration, settings and NVS</td></tr>
+<tr><td><code>puara-bluetooth</code></td><td>Bluetooth</td></tr>
+<tr><td><code>puara-espnow</code></td><td>ESP-NOW</td></tr>
 <tr><td><code>puara-mdns</code></td><td>mDNS</td></tr>
 <tr><td><code>puara-serial</code></td><td>Serial monitor and OSC messages</td></tr>
+<tr><td><code>puara-update</code></td><td>Updates over the network</td></tr>
 <tr><td><code>puara-web</code></td><td>Web server and pages</td></tr>
 <tr><td><code>puara-wifi</code></td><td>WiFi</td></tr>
 </tbody>
@@ -1588,6 +2112,59 @@ esp_log_level_set("puara-wifi", ESP_LOG_DEBUG);
 <blockquote>
 <p><strong>Tip:</strong> If you’re having trouble with mDNS, you can always access the device via its IP address. The serial monitor prints the addresses at boot, <code>puara.staIP()</code> returns the address on the external network, and a router that lists its connected devices can show the device under its name.</p>
 </blockquote>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="firmware-size"><a class="header" href="#firmware-size">Firmware Size</a></h1>
+<p>The flash memory of a board holds the firmware and the saved values. PlatformIO prints the size of the firmware at the end of each build, and the Arduino IDE prints it when it verifies a sketch:</p>
+<pre><code>Flash: [=====     ]  54.4% (used 1105308 bytes from 2031616 bytes)
+</code></pre>
+<p>The second number is the size of the application partition in the partition table (<code>partitions.csv</code> in our templates).</p>
+<hr>
+<h2 id="size-by-chip"><a class="header" href="#size-by-chip">Size by Chip</a></h2>
+<p>These sizes come from the <code>basic</code> template with the Arduino core 4.0. WiFi, the network protocols, and the encryption of WiFi use most of this space. The second column adds the MIDI port and the serial port of <a href="#bluetooth-1">Bluetooth</a>. The percentages show the part of an application partition of our templates (2.03 MB).</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Chip</th><th>Basic template</th><th>With Bluetooth</th></tr>
+</thead>
+<tbody>
+<tr><td>ESP32 (TinyPICO)</td><td>1.11 MB (54 %)</td><td>1.36 MB (67 %)</td></tr>
+<tr><td>ESP32-S2</td><td>1.03 MB (51 %)</td><td>no Bluetooth</td></tr>
+<tr><td>ESP32-S3</td><td>1.07 MB (53 %)</td><td>1.27 MB (62 %)</td></tr>
+<tr><td>ESP32-C3</td><td>1.15 MB (57 %)</td><td>1.37 MB (68 %)</td></tr>
+<tr><td>ESP32-C6</td><td>1.18 MB (58 %)</td><td>1.54 MB (76 %)</td></tr>
+</tbody>
+</table>
+</div>
+<p>A function that the sketch never calls does not enter the firmware. For example, ESP-NOW adds about 11 KB to a sketch that calls <code>start_espnow()</code>, and nothing to the other sketches.</p>
+<h3 id="larger-projects"><a class="header" href="#larger-projects">Larger projects</a></h3>
+<p>We built two projects with <a href="https://github.com/Puara/puara-gestures">puara-gestures</a> for a TinyPICO. The second one uses more than most instruments need:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Firmware</th><th>Size</th></tr>
+</thead>
+<tbody>
+<tr><td>Template <code>basic-gestures</code></td><td>1.12 MB (55 %)</td></tr>
+<tr><td>Every gesture and filter of puara-gestures, Bluetooth, ESP-NOW, and OSC</td><td>1.47 MB (72 %)</td></tr>
+</tbody>
+</table>
+</div>
+<p>The code that downloads an update over HTTPS adds about 180 KB. The second project then uses 81 % of the partition on the TinyPICO, and 92 % on the ESP32-C6.</p>
+<hr>
+<h2 id="keep-a-sketch-small"><a class="header" href="#keep-a-sketch-small">Keep a Sketch Small</a></h2>
+<p>Print with <code>printf()</code> or with <code>Serial.printf()</code>. The C++ streams (<code>std::cout</code>, <code>std::stringstream</code>, and <code>std::ostringstream</code>) add about 200 KB, because they bring the code for the languages and the calendars of the C++ library. One use in the sketch, or in a library of the sketch, is enough to add this code:</p>
+<pre><code class="language-cpp">// adds about 200 KB to the firmware
+std::cout &lt;&lt; "Sensor: " &lt;&lt; sensor &lt;&lt; std::endl;
+
+// prints the same text
+printf("Sensor: %g\n", sensor);
+</code></pre>
+<p><code>printf()</code> needs the type of each value: <code>%d</code> for an integer, <code>%g</code> for a <code>float</code> or a <code>double</code>, and <code>%s</code> for a text. A <code>std::string</code> needs <code>.c_str()</code>, for example <code>printf("%s\n", puara.dmi_name().c_str())</code>.</p>
+<hr>
+<h2 id="space-for-updates-over-the-network"><a class="header" href="#space-for-updates-over-the-network">Space for Updates over the Network</a></h2>
+<p>The partition table of our templates has two application partitions of 2.03 MB each, on a board with 4 MB of flash. The second one is for <a href="#updates-over-the-network">updates over the network</a> (OTA). An update writes the new firmware in one partition while the device runs from the other one. The updates add about 16 KB to a sketch that calls <code>allow_web_updates()</code>, and the firmware on the device has to contain this code. Therefore, each device needs one upload over USB before its first update over the network.</p>
+<p>A device with the table of an older template (one application partition of 4.06 MB) gets the new table with the next upload over USB. It keeps its configuration and its settings, because the <code>puara</code> partition stays at the same address.</p>
+<p>The <code>filesystem</code> template has only one application partition, because its files use the rest of the space.</p>
 
                     </main>
 

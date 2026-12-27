@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "ayu";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-1dcb2fe0.js";
+            window.path_to_searchindex_js = "searchindex-12d3efc0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-0a0a7514.js"></script>
+        <script src="toc-83fb3b4b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -216,6 +216,35 @@
 </ul>
 <p>To deactivate STA, leave useless connection information (SSID, PSK) in the configuration (see <a href="storage.html">Configuration and Settings</a>).
 To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the configuration, or untick the access point option on the config page of the web server.</p>
+<h3 id="reconnection"><a class="header" href="#reconnection">Reconnection</a></h3>
+<p>When the device loses the external network, or when the network is not available at the start (a router that takes longer to start than the device, for example), the <code>puara-module</code> keeps trying to connect:</p>
+<ul>
+<li>It makes 5 attempts in a row, then one attempt every 10 seconds.</li>
+<li>Each attempt takes a few seconds, and the device network (access point) is slower during this time. If the device has not connected to the external network since its start, it makes no attempt while a computer uses the device network.</li>
+<li>With <code>persistentAP</code> set to <code>0</code>, the device opens its access point when the external network is not available at the start, and closes it after the connection. The access point stays closed when the device loses the network later.</li>
+</ul>
+<p>While the device is not connected, <code>get_StaIsConnected()</code> returns <code>false</code> and <code>staIP()</code> returns an empty string.</p>
+<h3 id="devices-without-wifi"><a class="header" href="#devices-without-wifi">Devices without WiFi</a></h3>
+<p>A device that uses another link (<a href="espnow.html">ESP-NOW</a>, <a href="bluetooth.html">Bluetooth</a>, USB, or serial, for example) can keep the WiFi off. The sketch calls <code>use_wifi(false)</code> before <code>start()</code>:</p>
+<pre><code class="language-cpp">void setup() {
+    puara.set_default_config_json(puara_default_config);
+    puara.set_default_settings_json(puara_default_settings);
+    puara.use_wifi(false);
+    puara.start();
+}
+</code></pre>
+<p>The device keeps its configuration and its settings, and a computer reads and changes them with OSC messages on the serial port (see <a href="usb_control.html">Control over USB</a>). The external network, the access point, the web pages, and mDNS stay off. Therefore, <code>get_StaIsConnected()</code> returns <code>false</code>, <code>staIP()</code> returns an empty string, and the message <code>/scan</code> replies with an error.</p>
+<p>The sketch can also choose from a saved setting. The next example reads a setting named <code>wifi</code>, and a change of this setting takes effect at the next start of the device:</p>
+<pre><code class="language-cpp">puara.set_default_settings_json(R"({"settings": [{"name": "wifi", "value": 1}]})");
+puara.read_settings_json();
+puara.use_wifi(puara.getVarNumber("wifi") != 0);
+puara.start();
+</code></pre>
+<p>In this case, keep the USB cable of the device at hand, because a device without WiFi has no web page to turn it on again:</p>
+<pre><code>/Puara_001/settings/wifi 1
+/Puara_001/writesettings
+/Puara_001/reboot
+</code></pre>
 <hr>
 <h2 id="public-api-functions"><a class="header" href="#public-api-functions">Public API Functions</a></h2>
 <p>The <code>puara-module</code> exposes the following public API functions for managing WiFi:</p>
@@ -254,7 +283,7 @@ To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the co
 <p><strong>Description</strong>: Retrieves the current IP address of the device when connected to an external WiFi network in STA-IP or STA modes.</p>
 </li>
 <li>
-<p><strong>Returns</strong>: The IP address as a string.</p>
+<p><strong>Returns</strong>: The IP address as a string, or an empty string if the device is not connected.</p>
 </li>
 </ul>
 
@@ -266,7 +295,7 @@ To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the co
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="serial.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="espnow.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -280,7 +309,7 @@ To deactivate AP mode, set <code>persistentAP</code> to <code>0</code> in the co
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="serial.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="espnow.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
