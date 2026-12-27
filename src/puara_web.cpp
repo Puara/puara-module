@@ -57,6 +57,13 @@ ConfigField config_field_from_name(std::string_view name)
   return ConfigField::unknown;
 }
 
+// Part of the config page of a device that accepts updates over the network
+constexpr const char* update_section = R"(<h2>Firmware</h2>
+        <div class="actions">
+            <a class="button" href="/update.html">Update the firmware</a>
+        </div>
+)";
+
 // The settings form of a device at the limit of the "puara" partition (about 29 KB of
 // settings, see puara_settings.hpp) stays below this size, unless many characters of the
 // values need URL encoding.
@@ -170,6 +177,11 @@ httpd_handle_t Webserver::start_webserver()
     return NULL;
   }
   this->webserver = NULL;
+  // Without a password on every page, anyone could change the password and then send a firmware
+  if(add_update_page != nullptr)
+  {
+    password_required = true;
+  }
 
   this->webserver_config.task_priority = tskIDLE_PRIORITY + 5;
   this->webserver_config.stack_size = 8192;
@@ -229,11 +241,6 @@ httpd_handle_t Webserver::start_webserver()
   this->scan.handler = make_http_func(scan_get_handler, "/scan.html");
   this->scan.user_ctx = this;
 
-  // this->update.uri = "/update.html";
-  // this->update.method    = HTTP_GET;
-  // this->update.handler   = get_handler;
-  // this->update.user_ctx  = (char*)"update.html";
-
   this->settingsget.uri = "/settings.html";
   this->settingsget.method = HTTP_GET;
   this->settingsget.handler
@@ -259,9 +266,12 @@ httpd_handle_t Webserver::start_webserver()
     httpd_register_uri_handler(webserver, &this->scan);
     // httpd_register_uri_handler(webserver, &this->factory);
     httpd_register_uri_handler(webserver, &this->reboot);
-    // httpd_register_uri_handler(webserver, &this->update);
     httpd_register_uri_handler(webserver, &this->settingsget);
     httpd_register_uri_handler(webserver, &this->settingspost);
+    if(add_update_page != nullptr)
+    {
+      add_update_page(*this);
+    }
     return webserver;
   }
 
@@ -307,6 +317,7 @@ std::string Webserver::prepare_index()
   find_and_replace("%MODULEID%", module_id, contents);
   find_and_replace("%MODULEAUTH%", htmlEscape(config.author), contents);
   find_and_replace("%MODULEINST%", htmlEscape(config.institution), contents);
+  find_and_replace("%UPDATE%", add_update_page == nullptr ? "" : update_section, contents);
   // Pages written for older versions (such as the template data folders) may still
   // show the firmware version, which no longer exists.
   find_and_replace("%MODULEVER%", "", contents);

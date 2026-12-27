@@ -19,6 +19,7 @@ Edu Meneses (2022) - https://www.edumeneses.com
 #include "puara_settings.hpp"
 #include "puara_mdns.hpp"
 #include "puara_serial.hpp"
+#include "puara_update.hpp"
 #include "puara_web.hpp"
 #include "puara_wifi.hpp"
 #include <memory>
@@ -90,6 +91,7 @@ struct PuaraGlobal
     ESP_LOGI(PuaraAPI::PUARA_TAG,"serial listening ready");
 
     started = true;
+    PuaraAPI::confirm_firmware_later();
     std::printf("Puara Start Done!\n\n  Type /*/info in the serial monitor to see the state of "
                 "the device, or /*/reboot to restart it.\n\n");
   }
@@ -132,6 +134,11 @@ void Puara::stop_webserver(void)
 void Puara::require_web_password(bool required)
 {
   g_puara.webserver.password_required = required;
+}
+
+void Puara::allow_web_updates(bool allow)
+{
+  g_puara.webserver.add_update_page = allow ? &PuaraAPI::add_update_page : nullptr;
 }
 
 void Puara::use_wifi(bool use)

@@ -14,11 +14,13 @@ inline constexpr const char* PUARA_CONFIG_TAG = "puara-config";         // confi
 inline constexpr const char* PUARA_ESPNOW_TAG = "puara-espnow";
 inline constexpr const char* PUARA_MDNS_TAG = "puara-mdns";
 inline constexpr const char* PUARA_SERIAL_TAG = "puara-serial";
+inline constexpr const char* PUARA_UPDATE_TAG = "puara-update";         // updates over the network
 inline constexpr const char* PUARA_WEB_TAG = "puara-web";
 inline constexpr const char* PUARA_WIFI_TAG = "puara-wifi";
 
 // Puara::start() sets the log level of every tag in this list
 inline constexpr const char* PUARA_LOG_TAGS[] = {
     PUARA_TAG,        PUARA_CONFIG_TAG, PUARA_MDNS_TAG, PUARA_SERIAL_TAG,
-    PUARA_WEB_TAG,    PUARA_WIFI_TAG,   PUARA_ESPNOW_TAG, PUARA_BLUETOOTH_TAG};
+    PUARA_WEB_TAG,    PUARA_WIFI_TAG,   PUARA_ESPNOW_TAG, PUARA_BLUETOOTH_TAG,
+    PUARA_UPDATE_TAG};
 }

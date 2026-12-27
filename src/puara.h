@@ -33,6 +33,14 @@ public:
   void require_web_password(bool required = true);
 
   /**
+   * Accept a new firmware from the web page /update.html (see "Updates over the Network" in
+   * the book). Off by default. The web pages then always ask for the access point password,
+   * and the device refuses updates while this password is a public default. The partition
+   * table needs two partitions for the firmware. Call it before start().
+   */
+  void allow_web_updates(bool allow = true);
+
+  /**
    * Choose if start() starts the WiFi, the web server and mDNS. On by default. With false,
    * the device keeps its configuration, its settings and the control over the serial port.
    * Call it before start().
