@@ -85,6 +85,17 @@ Asks for the access point password (`APpasswd`) before showing the web pages. Th
 **Parameters:**
 - `required`: `true` (default) protects the pages, and `false` opens them to everyone on the network.
 
+#### `allow_web_updates()`
+
+```cpp
+void allow_web_updates(bool allow = true);
+```
+
+Adds the page `/update.html`, which receives a new firmware from a browser. The updates are off by default. When they are on, every web page asks for the access point password, even without `require_web_password()`. The device refuses updates while this password is a public default, or when the partition table has only one partition for the firmware. Call this function before `start()` (see [Updates over the Network](updates.md)).
+
+**Parameters:**
+- `allow`: `true` (default) allows the updates, and `false` turns them off.
+
 ---
 
 ### Device Information

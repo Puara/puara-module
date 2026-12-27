@@ -12,8 +12,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = ROOT / "src" / "puara_web_pages.hpp"
-# update.html stays in web/ for the OTA update (#66), and the web server does not serve it yet
-PAGES = ["index.html", "reboot.html", "saved.html", "scan.html", "settings.html", "style.css"]
+PAGES = ["index.html", "reboot.html", "saved.html", "scan.html", "settings.html", "style.css", "update.html"]
+# find() returns the other pages. The update page stays out of the firmware of a sketch that
+# does not allow updates, because only src/puara_update.cpp uses it.
+PAGES_WITHOUT_FIND = ["update.html"]
 DELIMITER = "puara"
 
 
@@ -44,6 +46,8 @@ def generate():
         "inline constexpr Page pages[] = {",
     ]
     for name in PAGES:
+        if name in PAGES_WITHOUT_FIND:
+            continue
         lines.append(f'    {{"/{name}", {name.replace(".", "_")}}},')
     lines += [
         "};",

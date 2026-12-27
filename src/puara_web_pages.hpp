@@ -86,6 +86,7 @@ inline constexpr std::string_view index_html = R"puara(<!DOCTYPE html>
             <tr><td>Institution</td><td>%MODULEINST%</td></tr>
         </table>
 
+        %UPDATE%
         <h2>Reboot</h2>
         <p class="hint">The device applies network changes after a reboot.</p>
         <form method="post" action="/">
@@ -624,6 +625,161 @@ td:first-child {
         width: 40%;
     }
 }
+
+/* Updates */
+
+input[type=file] {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+    font: inherit;
+}
+
+progress {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+input:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+)puara";
+
+inline constexpr std::string_view update_html = R"puara(<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Update</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+</head>
+
+<body>
+    <nav>
+        <a class="brand" href="/">puara</a>
+        <a href="/">Config</a>
+        <a href="/settings.html">Settings</a>
+        <a href="/scan.html">Scan</a>
+    </nav>
+
+    <main>
+        <h1>Update the firmware</h1>
+        <p class="status">The device keeps its configuration and its settings.</p>
+
+        <h2>This device</h2>
+        <table>
+            <tr><td>Chip</td><td>%CHIP%</td></tr>
+            <tr><td>Firmware ID</td><td id="id">%FIRMWAREID%</td></tr>
+            <tr><td>Partition</td><td id="partition" data-confirmed="%CONFIRMED%">%PARTITION%</td></tr>
+            <tr><td>Space for a firmware</td><td id="space">%MAXSIZE% bytes</td></tr>
+        </table>
+
+        <h2>New firmware</h2>
+        <p class="hint">Keep the device powered during the update. If the new firmware does not start, the device returns to the current one.</p>
+        <form id="form">
+            <div class="row">
+                <div class="col-25"><label for="file">File (.bin)</label></div>
+                <div class="col-75"><input type="file" id="file" accept=".bin" required %DISABLED%></div>
+            </div>
+            <progress id="progress" max="1" value="0" hidden></progress>
+            <p id="message" role="status">%OBSTACLE%</p>
+            <div class="actions">
+                <input type="submit" id="send" value="Update" %DISABLED%>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        // Without the user name and the password that the address of the page can contain
+        var address = location.origin + "/update.html";
+        var form = document.getElementById("form");
+        var file = document.getElementById("file");
+        var send = document.getElementById("send");
+        var progress = document.getElementById("progress");
+        var message = document.getElementById("message");
+
+        function finish(text) {
+            message.textContent = text;
+            progress.hidden = true;
+            file.disabled = send.disabled = false;
+        }
+
+        // The build tools write the ID of a firmware at this position of the file
+        file.addEventListener("change", function () {
+            var chosen = file.files[0];
+            if (!chosen) return;
+            chosen.slice(176, 192).arrayBuffer().then(function (bytes) {
+                var id = Array.from(new Uint8Array(bytes), function (b) {
+                    return b.toString(16).padStart(2, "0");
+                }).join("").slice(0, document.getElementById("id").textContent.length);
+                message.textContent = "Firmware ID of this file: " + id;
+            });
+        });
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            file.disabled = send.disabled = true;
+            progress.hidden = false;
+            message.textContent = "Sending the firmware.";
+            var request = new XMLHttpRequest();
+            request.open("POST", address);
+            request.setRequestHeader("X-Puara-Update", "1");
+            request.setRequestHeader("Content-Type", "application/octet-stream");
+            request.upload.onprogress = function (e) {
+                progress.value = e.loaded / e.total;
+                if (e.loaded === e.total) message.textContent = "Checking the firmware.";
+            };
+            request.onerror = function () {
+                finish("The connection stopped, and the device keeps its firmware. Try again.");
+            };
+            request.onload = function () {
+                if (request.status !== 200) return finish(request.responseText);
+                progress.removeAttribute("value");
+                message.textContent = "The device restarts with the new firmware. This takes about 30 seconds.";
+                // The device reboots 3 seconds after its answer
+                setTimeout(wait, 8000, request.responseText, Date.now() + 120000);
+            };
+            request.send(file.files[0]);
+        });
+
+        // Loads the page again until the device runs and accepts the new firmware
+        function wait(partition, deadline) {
+            var control = new AbortController();
+            var timer = setTimeout(function () { control.abort(); }, 5000);
+            fetch(address, { cache: "no-store", signal: control.signal }).then(function (reply) {
+                if (reply.status === 404) {
+                    finish("The device runs a firmware without this page. The next update needs a USB cable.");
+                    return true;
+                }
+                return reply.text().then(function (text) {
+                    var page = new DOMParser().parseFromString(text, "text/html");
+                    var running = page.getElementById("partition");
+                    if (!running) return false;
+                    document.getElementById("id").textContent = page.getElementById("id").textContent;
+                    document.getElementById("partition").textContent = running.textContent;
+                    if (running.textContent !== partition) {
+                        finish("The new firmware did not start, and the device returned to the previous one.");
+                        return true;
+                    }
+                    if (running.dataset.confirmed === "true") {
+                        finish("Update finished. The device runs the new firmware.");
+                        return true;
+                    }
+                    return false;
+                });
+            }).catch(function () { return false; }).then(function (done) {
+                clearTimeout(timer);
+                if (done) return;
+                if (Date.now() < deadline) return setTimeout(wait, 2000, partition, deadline);
+                finish("The device does not answer. Connect this computer to the network of the device, and load this page again.");
+            });
+        }
+    </script>
+</body>
+
+</html>
 )puara";
 
 struct Page

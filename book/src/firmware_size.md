@@ -55,7 +55,7 @@ printf("Sensor: %g\n", sensor);
 
 ## Space for Updates over the Network
 
-The partition table of our templates has two application partitions of 2.03 MB each, on a board with 4 MB of flash. The second one is for updates over the network (OTA), which puara-module does not offer yet. An update of this kind writes the new firmware in one partition while the device runs from the other one. The firmware on the device also needs the code that receives the update. Therefore, when puara-module offers this feature, each device will need one more upload over USB, and only the later updates will work without a cable.
+The partition table of our templates has two application partitions of 2.03 MB each, on a board with 4 MB of flash. The second one is for [updates over the network](updates.md) (OTA). An update writes the new firmware in one partition while the device runs from the other one. The updates add about 16 KB to a sketch that calls `allow_web_updates()`, and the firmware on the device has to contain this code. Therefore, each device needs one upload over USB before its first update over the network.
 
 A device with the table of an older template (one application partition of 4.06 MB) gets the new table with the next upload over USB. It keeps its configuration and its settings, because the `puara` partition stays at the same address.
 

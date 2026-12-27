@@ -123,3 +123,9 @@ The default settings of the sketch are an array of name-value pairs:
 For projects using OSC communication, the settings page can be used to configure IP addresses and ports:
 
 ![OSC Settings Page](media/browser_settings_osc.png)
+
+---
+
+## Update Page
+
+The **Update Page** (`/update.html`) sends a new firmware to the device. The config page shows the **Update the firmware** button when the sketch allows the updates (see [Updates over the Network](updates.md)).
