@@ -31,6 +31,8 @@ The `start()` method initializes the following:
 *   mDNS service
 *   WiFi network scanning
 
+A sketch can start without the WiFi, the web server, mDNS, and the scan (see [`use_wifi()`](#use_wifi)).
+
 ## Public Methods
 
 ### Initialization & Core
@@ -46,7 +48,7 @@ Initializes the Puara module and all its subsystems. This is the main entry poin
 **Parameters:**
 - `monitor`: Specifies the serial monitor type. Options are:
   - `PuaraAPI::UART_MONITOR` (default) - Standard UART serial monitor
-  - `PuaraAPI::JTAG_MONITOR` - JTAG-based debugging monitor
+  - `PuaraAPI::JTAG_MONITOR` - USB Serial JTAG port, which the ESP32 and the ESP32-S2 do not have (see [Monitor Types](serial.md#monitor-types))
   - `PuaraAPI::USB_MONITOR` - USB serial monitor (not currently functional)
 - `debug_level`: Sets the ESP-IDF logging level. Default is `ESP_LOG_WARN`. Other options include `ESP_LOG_NONE`, `ESP_LOG_ERROR`, `ESP_LOG_INFO`, `ESP_LOG_DEBUG`, `ESP_LOG_VERBOSE`.
 
@@ -82,6 +84,17 @@ Asks for the access point password (`APpasswd`) before showing the web pages. Th
 
 **Parameters:**
 - `required`: `true` (default) protects the pages, and `false` opens them to everyone on the network.
+
+#### `allow_web_updates()`
+
+```cpp
+void allow_web_updates(bool allow = true);
+```
+
+Adds the page `/update.html`, which receives a new firmware from a browser. The updates are off by default. When they are on, every web page asks for the access point password, even without `require_web_password()`. The device refuses updates while this password is a public default, or when the partition table has only one partition for the firmware. Call this function before `start()` (see [Updates over the Network](updates.md)).
+
+**Parameters:**
+- `allow`: `true` (default) allows the updates, and `false` turns them off.
 
 ---
 
@@ -212,13 +225,23 @@ Starts listening for OSC messages on the serial port. This allows configuration 
 
 **Returns:** `true` if serial listening was successfully started, `false` otherwise.
 
+#### `send_serial_osc()`
+
+```cpp
+bool send_serial_osc(const void* packet, std::size_t size);
+```
+
+Sends an OSC packet to the computer on the serial port, in the same frames as the replies of the module (see [Frame format](usb_control.md#frame-format)). A computer on the [Bluetooth](bluetooth.md) serial port receives it too.
+
+**Returns:** `false` when the data is not an OSC packet.
+
 #### `send_serial_data()`
 
 ```cpp
 void send_serial_data(std::string data);
 ```
 
-Sends data through the serial interface.
+Sends data through the serial interface, and through the [Bluetooth](bluetooth.md) serial port when a computer uses it.
 
 **Parameters:**
 - `data`: The string data to send.
@@ -242,6 +265,17 @@ Starts the mDNS (multicast DNS) service, allowing the device to be discovered on
 ---
 
 ### WiFi Management
+
+#### `use_wifi()`
+
+```cpp
+void use_wifi(bool use = true);
+```
+
+Chooses if `start()` starts the WiFi, the web server, and mDNS. The WiFi is on by default. Call this function before `start()` (see [Devices without WiFi](wifi.md#devices-without-wifi)).
+
+**Parameters:**
+- `use`: `false` keeps the WiFi off, and `true` (default) starts it.
 
 #### `start_wifi()`
 
@@ -348,3 +382,95 @@ Removes a setting. Call `write_settings_json()` to remove it from the saved sett
 
 **Returns:** `true` if the setting existed, `false` otherwise.
 
+---
+
+### ESP-NOW
+
+See [ESP-NOW](espnow.md) for the channels, the limits, and examples.
+
+#### `start_espnow()`
+
+```cpp
+bool start_espnow(int channel = 6);
+```
+
+Starts ESP-NOW. Call this function after `start()`.
+
+**Parameters:**
+- `channel`: Channel of the radio when the WiFi is off. When the WiFi is on, ESP-NOW uses the channel of the WiFi.
+
+**Returns:** `false` when ESP-NOW could not start.
+
+#### `send_espnow()`
+
+```cpp
+bool send_espnow(const void* data, std::size_t size, const std::string& address = "");
+```
+
+Sends a packet to every device, or to the device with this address, and waits for the radio.
+
+**Parameters:**
+- `data`, `size`: Data of the packet, up to 250 bytes.
+- `address`: Address of the other device, for example `"24:0a:c4:00:00:01"`.
+
+**Returns:** With an address, `true` when the other device received the packet. Without an address, `true` when the radio sent the packet.
+
+#### `set_espnow_handler()`
+
+```cpp
+void set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)>);
+```
+
+Gives the function that receives the packets. Call it once.
+
+---
+
+### Bluetooth
+
+See [Bluetooth](bluetooth.md) for the setup of a project, the limits, and examples. These functions need the library NimBLE-Arduino and the file `puara_bluetooth.h`. On a chip without Bluetooth, they do nothing and return `false`.
+
+#### `start_ble_midi()`
+
+```cpp
+bool start_ble_midi();
+```
+
+Starts the MIDI port. Call this function after `start()`.
+
+**Returns:** `false` when the MIDI port could not start.
+
+#### `send_ble_midi()`
+
+```cpp
+bool send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2 = 0);
+```
+
+Sends a MIDI message to the connected devices.
+
+**Parameters:**
+- `type`: Type of the message, for example `PuaraAPI::MIDI_NOTE_ON` or `PuaraAPI::MIDI_CONTROL_CHANGE`.
+- `channel`: MIDI channel, from 1 to 16.
+- `data1`, `data2`: Data of the message, from 0 to 127.
+
+**Returns:** `false` when no device receives the message.
+
+#### `set_ble_midi_handler()`
+
+```cpp
+void set_ble_midi_handler(std::function<void(const PuaraAPI::MidiMessage&)>);
+```
+
+Gives the function that receives the MIDI messages. Call it once, before `start_ble_midi()`.
+
+#### `start_ble_serial()`
+
+```cpp
+bool start_ble_serial(int passkey);
+```
+
+Starts the serial port over Bluetooth, which carries the same messages as the USB serial port. Call this function after `start()`.
+
+**Parameters:**
+- `passkey`: Number from 0 to 999999 that a computer needs to pair with the device.
+
+**Returns:** `false` when the serial port could not start.

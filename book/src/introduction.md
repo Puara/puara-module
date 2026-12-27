@@ -34,5 +34,7 @@ Technical documentation for understanding and extending the codebase:
 - [Configuration and Settings](storage.md) - Defaults, saved values and NVS partitions
 - [Web Server](web.md) - Integrated web server for device configuration
 - [WiFi](wifi.md) - WiFi connection management
+- [ESP-NOW](espnow.md) - Data between ESP32 boards without a router
+- [Bluetooth](bluetooth.md) - MIDI and OSC messages over Bluetooth
 - [Serial and Debug Logging](serial.md) - Serial communication and debug output
 - [mDNS](mdns.md) - Local network device discovery

@@ -372,3 +372,22 @@ td:first-child {
         width: 40%;
     }
 }
+
+/* Updates */
+
+input[type=file] {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+    font: inherit;
+}
+
+progress {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+input:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

@@ -24,7 +24,8 @@ public:
 
   // Initializes the default NVS partition, which the WiFi driver uses, and the "puara"
   // partition when the partition table has one. The Arduino core already initializes the
-  // default partition before setup(), and a second call returns ESP_OK.
+  // default partition before setup(), and a second call returns ESP_OK. The functions below
+  // call it when the sketch uses them before Puara::start().
   static esp_err_t init();
   // The label of the partition that holds the documents, known after init()
   static const char* partition();

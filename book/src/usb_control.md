@@ -2,7 +2,7 @@
 
 A computer can control a Puara device through its USB cable, with OSC messages on the serial port. The messages give access to everything that the [Browser Pages](browser.md) show and change: the identity of the device, its network, its settings, the network scan, and the reboot. They work without WiFi, so they are also the way to repair the network configuration of a device that you cannot reach with a browser.
 
-You can type the messages in a serial monitor, or send them from a program.
+You can type the messages in a serial monitor, or send them from a program. A device can also receive them without a cable (see [Bluetooth](bluetooth.md#serial-port)).
 
 ---
 
@@ -160,7 +160,7 @@ The name part accepts the OSC wildcards `*` (any text) and `?` (any character). 
 | `/settings/<name>` | none | the current value |
 | `/settings/<name>` | the new value | the new value |
 | `/writesettings` | none | `/writesettings` |
-| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number |
+| `/scan` | none | `/scan/network` with the SSID, the RSSI in dBm, and the channel of each network, then `/scan` with their number. A device that keeps the WiFi off replies with an error |
 | `/factoryreset` | none | `/factoryreset`, then the device restarts after 3 seconds |
 | `/reboot` | none | `/reboot`, then the device restarts after 3 seconds |
 
@@ -176,8 +176,8 @@ The last reply to a request always has the address of the request, or `/<device 
 |------|-------|
 | `name` | Name of the device in the addresses |
 | `id`, `author`, `institution` | Identity of the device |
-| `connected` | 1 when the device joined the external network at boot, and 0 otherwise |
-| `currentSSID` | Network that the device joined at boot |
+| `connected` | 1 while the device is connected to the external network, and 0 otherwise |
+| `currentSSID` | External network of the device, empty while it is not connected |
 | `savedSSID` | Network of the configuration (`wifiSSID`) |
 | `staIP`, `staMAC` | Addresses on the external network |
 | `apIP`, `apMAC` | Addresses on the network of the device |
@@ -305,7 +305,7 @@ This section is for programs without a SLIP library. A frame is the OSC packet b
 
 ## Tools Written for Earlier Versions
 
-puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them (for example [puara-serial-manager](https://github.com/Puara/puara-serial-manager)) need an update before they can control a device with version 2.0.0.
+puara-module 1.0.1 and earlier used text commands without an address. Version 2.0.0 replaces them with the messages of this page, and answers with an error to the old commands. Tools that use them need an update before they can control a device with version 2.0.0. The current version of [puara-serial-manager](https://github.com/Puara/puara-serial-manager) sends the new messages, and its [release 0.1](https://github.com/Puara/puara-serial-manager/releases/tag/0.1) works with puara-module 0.3 and earlier.
 
 | Command until 1.0.1 | Message |
 |---------------------|---------|

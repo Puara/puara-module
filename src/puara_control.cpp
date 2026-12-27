@@ -112,6 +112,7 @@ void Control::handle(const OSCMessage& request, const Reply& reply)
   {
     return;
   }
+  std::lock_guard<std::mutex> lock{mutex};
   const std::string address = address_of(*path);
   const std::size_t slash = path->find('/');
   const std::string command = path->substr(0, slash);
@@ -214,9 +215,9 @@ void Control::info(const std::string& item, const Reply& reply)
       {"author", config.author},
       {"institution", config.institution},
       {"connected", wifi.StaIsConnected ? 1.0 : 0.0},
-      {"currentSSID", wifi.currentSSID},
+      {"currentSSID", wifi.get_currentSSID()},
       {"savedSSID", config.wifiSSID},
-      {"staIP", wifi.currentSTA_IP},
+      {"staIP", wifi.get_currentSTA_IP()},
       {"staMAC", wifi.currentSTA_MAC},
       {"apIP", wifi.currentAP_IP},
       {"apMAC", wifi.currentAP_MAC},
@@ -242,6 +243,11 @@ void Control::info(const std::string& item, const Reply& reply)
 
 void Control::scan(const Reply& reply)
 {
+  if(!wifi.ApStarted)
+  {
+    reply_error(address_of("scan"), "the WiFi is off", reply);
+    return;
+  }
   // the scan page of the web server uses the same results
   std::lock_guard<std::mutex> lock{wifi.scan_mutex};
   wifi.wifi_scan();

@@ -2,6 +2,7 @@
 #include "puara_osc.hpp"
 
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -36,6 +37,8 @@ struct Control
   void reply_error(const std::string& address, const std::string& reason, const Reply& reply) const;
 
   // private API
+  // The serial port and the Bluetooth serial port can receive messages at the same time
+  std::mutex mutex;
   // The part of the address after the device name, when the message is for this device
   std::optional<std::string> command_path(std::string_view address) const;
   std::string address_of(std::string_view path) const;

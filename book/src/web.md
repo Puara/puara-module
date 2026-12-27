@@ -34,6 +34,8 @@ puara.require_web_password();
 puara.start();
 ```
 
+A sketch that calls `allow_web_updates()` always has this protection (see [Updates over the Network](updates.md#security)).
+
 The browser then asks for a user name and a password. Type the access point password, with any user name. Requests without the right password receive the error `401 Unauthorized`, and the device does not apply their changes.
 
 - **Changing the password**: Save a new Puara Password on the [config page](browser.md#config-page), then reboot the device. The access point and the pages use the new password after the reboot.
@@ -54,7 +56,7 @@ The web pages are part of the firmware. Their sources are in the `web/` folder o
 | `index.html` | The main page of the web interface where users can configure WiFi SSID and device settings. |
 | `scan.html` | Displays available WiFi networks for connection. |
 | `settings.html` | Allows users to configure custom variable values for the device. |
-| `update.html` | Reserved for future Over-The-Air (OTA) update functionality. |
+| `update.html` | Receives a new firmware (see [Updates over the Network](updates.md)). The device serves it only when the sketch calls `puara.allow_web_updates()`. |
 | `reboot.html` | Confirmation page displayed when the device is rebooting. |
 | `saved.html` | Confirmation page displayed after settings are saved. This triggers the callback registered via `puara.set_settings_changed_handler()`. |
 

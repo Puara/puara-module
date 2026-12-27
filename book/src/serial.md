@@ -57,9 +57,9 @@ puara.start(PuaraAPI::JTAG_MONITOR, ESP_LOG_DEBUG);
 
 | Monitor | Description |
 |---------|-------------|
-| `PuaraAPI::UART_MONITOR` | Standard UART serial monitor (default). |
-| `PuaraAPI::JTAG_MONITOR` | JTAG-based debugging monitor. |
-| `PuaraAPI::USB_MONITOR` | USB serial monitor. |
+| `PuaraAPI::UART_MONITOR` | UART serial port (default). It works on every chip, and the board needs a USB chip (CP210x or CH9102, for example) to connect it to a computer. |
+| `PuaraAPI::JTAG_MONITOR` | USB Serial JTAG port of the ESP32-S3, ESP32-C3, and ESP32-C6. The ESP32 and the ESP32-S2 do not have this port. |
+| `PuaraAPI::USB_MONITOR` | Not implemented yet. |
 
 ### Debug Levels
 
@@ -82,8 +82,11 @@ Each module logs with its own tag, and `start()` applies the debug level to all 
 |-----|--------|
 | `puara-module` | Startup (`puara.cpp`) |
 | `puara-config` | Configuration, settings and NVS |
+| `puara-bluetooth` | Bluetooth |
+| `puara-espnow` | ESP-NOW |
 | `puara-mdns` | mDNS |
 | `puara-serial` | Serial monitor and OSC messages |
+| `puara-update` | Updates over the network |
 | `puara-web` | Web server and pages |
 | `puara-wifi` | WiFi |
 

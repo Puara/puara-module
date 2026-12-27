@@ -26,6 +26,10 @@ struct Webserver
   // The pages ask for the AP password
   bool password_required = false;
 
+  // Adds the page for updates over the network. Puara::allow_web_updates() sets it, and the
+  // pages then always ask for the password.
+  void (*add_update_page)(Webserver& server) = nullptr;
+
   // public API
   httpd_handle_t start_webserver();
   void stop_webserver();
@@ -47,7 +51,6 @@ struct Webserver
   httpd_uri_t style;
   // httpd_uri_t factory;
   httpd_uri_t scan;
-  // httpd_uri_t update;
   httpd_uri_t indexpost;
   httpd_uri_t settingsget;
   httpd_uri_t settingspost;

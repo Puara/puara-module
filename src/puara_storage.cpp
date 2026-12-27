@@ -12,6 +12,14 @@ namespace
 constexpr const char* storage_namespace = "puara";
 constexpr const char* puara_partition = "puara";
 const char* storage_partition = NVS_DEFAULT_PART_NAME;
+bool initialized = false;
+
+// The sketch can read or save its settings before start()
+void init_once()
+{
+  if(!initialized)
+    PuaraStorage::init();
+}
 
 // start() and start_wifi() both call init(), and the partition is reported once
 void use_partition(const char* label)
@@ -33,6 +41,7 @@ const char* key_of(PuaraStorage::Document document)
 
 esp_err_t PuaraStorage::init()
 {
+  initialized = true;
   esp_err_t ret = nvs_flash_init();
   if(ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
   {
@@ -80,6 +89,7 @@ const char* PuaraStorage::partition()
 
 std::string PuaraStorage::load(Document document)
 {
+  init_once();
   const char* key = key_of(document);
   nvs_handle_t handle;
   esp_err_t ret = nvs_open_from_partition(storage_partition, storage_namespace, NVS_READONLY, &handle);
@@ -114,6 +124,7 @@ std::string PuaraStorage::load(Document document)
 
 bool PuaraStorage::save(Document document, const std::string& contents)
 {
+  init_once();
   const char* key = key_of(document);
   nvs_handle_t handle;
   esp_err_t ret = nvs_open_from_partition(storage_partition, storage_namespace, NVS_READWRITE, &handle);
@@ -135,6 +146,7 @@ bool PuaraStorage::save(Document document, const std::string& contents)
 
 bool PuaraStorage::erase()
 {
+  init_once();
   nvs_handle_t handle;
   esp_err_t ret = nvs_open_from_partition(storage_partition, storage_namespace, NVS_READWRITE, &handle);
   if(ret == ESP_OK)

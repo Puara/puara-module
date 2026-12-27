@@ -32,6 +32,21 @@ public:
    */
   void require_web_password(bool required = true);
 
+  /**
+   * Accept a new firmware from the web page /update.html (see "Updates over the Network" in
+   * the book). Off by default. The web pages then always ask for the access point password,
+   * and the device refuses updates while this password is a public default. The partition
+   * table needs two partitions for the firmware. Call it before start().
+   */
+  void allow_web_updates(bool allow = true);
+
+  /**
+   * Choose if start() starts the WiFi, the web server and mDNS. On by default. With false,
+   * the device keeps its configuration, its settings and the control over the serial port.
+   * Call it before start().
+   */
+  void use_wifi(bool use = true);
+
   std::string dmi_name();
   [[deprecated("puara-module no longer stores a firmware version. version() returns 0 "
                "and will be removed in a future release.")]]
@@ -101,6 +116,57 @@ public:
    * comes back with its default value at the next boot.
    */
   bool removeVar(std::string varName);
+
+  /**
+   * Start ESP-NOW, which sends packets between ESP32 boards without a router. Call it after
+   * start(). When the WiFi is off (see use_wifi()), the radio uses this channel. When the
+   * WiFi is on, ESP-NOW uses the channel of the WiFi. Two devices need the same channel.
+   */
+  bool start_espnow(int channel = PuaraAPI::default_wifi_channel);
+  /**
+   * Send a packet of up to 250 bytes to every device, or to the device with this address
+   * (for example "24:0a:c4:00:00:01"). The function waits for the radio. With an address, it
+   * returns true only when the other device received the packet. Without an address, no
+   * device confirms the packet, and true means that the radio sent it.
+   */
+  bool send_espnow(const void* data, std::size_t size, const std::string& address = "");
+  /**
+   * Give the function that receives the packets. It runs in its own task, one packet at a
+   * time. Call it once.
+   */
+  void set_espnow_handler(std::function<void(const PuaraAPI::EspNowPacket&)>);
+  /**
+   * Send an OSC packet to the computer on the serial port, in the same frames as the replies
+   * of the module. A computer on the Bluetooth serial port receives it too. Returns false
+   * when the data is not an OSC packet.
+   */
+  bool send_serial_osc(const void* packet, std::size_t size);
+
+  /**
+   * The functions below use Bluetooth. They need the library NimBLE-Arduino in the project
+   * and puara_bluetooth.h in the sketch. On a chip without Bluetooth, such as the ESP32-S2,
+   * they do nothing and return false. Call the start functions after start().
+   *
+   * Start a MIDI port that computers, tablets, and phones find with Bluetooth.
+   */
+  bool start_ble_midi();
+  /**
+   * Send a MIDI message, for example send_ble_midi(PuaraAPI::MIDI_NOTE_ON, 1, 60, 100) for the
+   * channel 1, the note 60, and the velocity 100. The function limits the channel to 1 to 16,
+   * and the data to 0 to 127. It returns false when no device receives the message.
+   */
+  bool send_ble_midi(PuaraAPI::MidiType type, int channel, int data1, int data2 = 0);
+  /**
+   * Give the function that receives the MIDI messages. It runs in its own task, one message
+   * at a time. Call it once, before start_ble_midi().
+   */
+  void set_ble_midi_handler(std::function<void(const PuaraAPI::MidiMessage&)>);
+  /**
+   * Start a serial port over Bluetooth. It carries the same messages as the USB serial port,
+   * so a computer can control the device without a cable. The computer asks for the passkey
+   * (a number from 0 to 999999) at the first connection.
+   */
+  bool start_ble_serial(int passkey);
 
   bool set_wifi_tx_power(int8_t max_tx_power);
   bool set_wifi_channel(int8_t primary);
