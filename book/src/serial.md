@@ -86,6 +86,7 @@ Each module logs with its own tag, and `start()` applies the debug level to all 
 | `puara-espnow` | ESP-NOW |
 | `puara-mdns` | mDNS |
 | `puara-serial` | Serial monitor and OSC messages |
+| `puara-update` | Updates over the network |
 | `puara-web` | Web server and pages |
 | `puara-wifi` | WiFi |
 
